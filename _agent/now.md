@@ -36,6 +36,15 @@ sign-in stands where `author` stands. The contract is in [`schema/time.md`](../s
 writer. Not in this change: the reading "is this ask open", and one address for an actor. No
 release carries it yet.
 
+## A Thread's own `_assets/` (not released)
+
+A Thread folder may hold `_assets/`: the files its posts link to, such as a screenshot shown as
+`![…](_assets/<file>)`. They are never posts, and a reader of posts skips the folder as it skips
+`notes/` (the human, 2026-11-17: "We should allow _assets in threads"). It adds no field and no
+operation; the line is item 5 of the payload in [`schema/threads.md`](../schema/threads.md). The
+thread-reader fixture keeps a picture and a post-shaped Markdown file in `_assets/`, and the
+Thread's children are still its two posts.
+
 ## A Map about anything, v0.34.0 (released 2026-11-21, #112)
 
 A Map is about what its carrier is about: the Note or entry whose frontmatter holds the `map`

@@ -52,6 +52,9 @@ Each thread folder (e.g. `_threads/<thread>/`) contains:
    ordinary Notes, never posts. Only a Thread's direct Markdown files are posts, so a reader of posts
    skips every folder in it. A writer puts a Note it keeps inside a Thread here, not loose beside the
    posts, where it would be read as an unreadable post.
+5. `_assets/` — optional: the files the Thread's posts link to, such as a screenshot a post shows
+   as `![…](_assets/<file>)`. They are never posts, and a reader of posts skips the folder as it
+   skips `notes/`. A writer puts a file it keeps inside a Thread here, not loose beside the posts.
 
 ### Where a Thread sits and what it is about: `parent` and `about`
 
