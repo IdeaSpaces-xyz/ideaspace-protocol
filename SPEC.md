@@ -359,6 +359,20 @@ Plus a diff-as-Note: the interpretation of a change, captured as a searchable No
 
 ---
 
+<a id="access"></a>
+
+## Access is the host's
+
+Who may read, copy or change an item is decided by the host that holds it, under the host's own
+grant system. The protocol has no grant system and no levels of its own. It keeps three rules,
+which hold on any host:
+
+1. **Nothing in the shape grants access:** a Map, `to`, `about`, a trailer, `written_by`, a listed name. Each names or points at something, and none of them lets anyone reach what it names.
+2. **A level in any answer is the host's word, or `other`.** Where an answer says how far someone may go with an item, the value is the word the host itself uses, or `other` when the host has no word for it that the answer can carry.
+3. **An agent never holds more than its person does, and never takes on the person's audience or ownership.** What an agent may reach is at most what its person may reach, narrowed further wherever the host narrows it; what is open to a group or a public the person belongs to does not reach the agent by that alone, and an agent owns nothing.
+
+---
+
 ## Local effects
 
 The shape includes one language-neutral boundary for safely maintaining local Markdown and Git history. It defines two effects and one read-only concurrency fact:
@@ -407,7 +421,7 @@ the person's own take back always works. The one push that carries the credentia
 bounded in the same place. `publish` creates the item private and says it went with its history; `share` never hands out
 history. Where the verbs write history they follow [Identity](#identity): author = the person,
 `Co-authored-by` = the agent, `Conversation:` names the session, no signatures, and a trailer is
-attribution a service never decides by.
+attribution a service never decides by ([Access is the host's](#access)).
 
 `map` from `ideaspaces`, from an org (`hostname:<host>`) or from a person (`person:<handle>`) is a
 **list**: Personal, each org and Shared with you for the account; an org's Spaces; what a person

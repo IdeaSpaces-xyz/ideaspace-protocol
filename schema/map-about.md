@@ -34,7 +34,7 @@ Three rules hold everywhere on this page:
    `map` block is a Map about that file; a post's Map is the Thread's frame.
 2. **About is declared, never inferred.** A Map that lists X as a member is not about X, and a Map
    about X need not list X. A filename such as `x.map.md` declares nothing; the field does.
-3. **About grants nothing.** A Map is a view, never a grant ([`SPEC.md`](../SPEC.md), [`access.md`](access.md)).
+3. **About grants nothing.** A Map is a view, never a grant ([`SPEC.md`, Access is the host's](../SPEC.md#access), [`access.md`](access.md)).
    Declaring that a Map is about X gives its readers no access to X, and X's readers no access to
    the Map or its members. Each content owner grants separately, and a reader without access knocks.
 

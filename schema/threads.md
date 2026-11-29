@@ -183,7 +183,7 @@ post keeps its own kind.
 - **What an entry means.** A name as an `author` would write it, or a typed `<type>:<id>` address.
   Like `author`, it is the writer's claim: readers compare entries exactly and never resolve them to
   accounts. A host may map names to its own identities; that is host policy, outside this format.
-- **What it does not do.** `to` grants no access, sends no notification, and does not restrict who
+- **What it does not do.** `to` grants no access ([SPEC, Access is the host's](../SPEC.md#access)), sends no notification, and does not restrict who
   may read or reply. What wakes its addressee is a host rule, not part of the post format.
 - **Where an ask stands.** For one reader an ask is open, answered or withdrawn: answered by a
   reply the one asked wrote, withdrawn when a correction supersedes it

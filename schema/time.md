@@ -147,7 +147,7 @@ author.
   something. It does not say whose side an entry is on: whose Map counts for reach stays with
   `author` ([the current Map](#the-current-map)'s `authors`), because a firefly writes on its
   person's side.
-- **Still two claims.** The reading resolves nothing and grants nothing. On a hosted service the
+- **Still two claims.** The reading resolves nothing and grants nothing ([SPEC, Access is the host's](../SPEC.md#access)). On a hosted service the
   signer comes from the sign-in and never from the entry's text; there the signer stands where
   `author` stands here, and the reading is otherwise the same.
 - **Entries written before the field** are unchanged: with no `written_by`, the writer is the
