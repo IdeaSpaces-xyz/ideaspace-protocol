@@ -364,13 +364,13 @@ Plus a diff-as-Note: the interpretation of a change, captured as a searchable No
 
 ## Access is the host's
 
-Who may read, copy or change an item is decided by the host that holds it, under the host's own
+Who may reach an item, and how far, is decided by the host that holds it, under the host's own
 grant system. The protocol has no grant system and no levels of its own. It keeps three rules,
 which hold on any host:
 
 1. **Nothing in the shape grants access:** a Map, `to`, `about`, a trailer, `written_by`, a listed name. Each names or points at something, and none of them lets anyone reach what it names.
 2. **A level in any answer is the host's word, or `other`.** Where an answer says how far someone may go with an item, the value is the word the host itself uses, or `other` when the host has no word for it that the answer can carry.
-3. **An agent never holds more than its person does, and never takes on the person's audience or ownership.** What an agent may reach is at most what its person may reach, narrowed further wherever the host narrows it; what is open to a group or a public the person belongs to does not reach the agent by that alone, and an agent owns nothing.
+3. **An agent never holds more than its person does, and never takes on the person's audience or ownership.** What an agent may reach is at most what its person may reach, narrowed further wherever the host narrows it; what is open to a group the person belongs to does not reach the agent because the person belongs to it, and the person's ownership is never the agent's.
 
 ---
 

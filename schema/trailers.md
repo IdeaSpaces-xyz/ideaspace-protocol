@@ -32,7 +32,7 @@ Stamped at the foot of the commit message, after the body, one per line.
 
 Author is always the **person** (`person:<username>`), per [`../SPEC.md#identity`](../SPEC.md) — agents ride in `Co-authored-by`, never as author.
 
-A trailer is attribution, never access: no trailer lets anyone reach anything ([`../SPEC.md`, Access is the host's](../SPEC.md#access), rule 1).
+What a trailer grants: [`../SPEC.md`, Access is the host's](../SPEC.md#access), rule 1.
 
 ### Example
 
