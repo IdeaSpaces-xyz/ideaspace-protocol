@@ -2,9 +2,9 @@
   "format": "ideaspaces-maps/v3",
   "depths": ["name", "summary", "surface", "children", "full"],
   "subject_kinds": ["person", "team", "organisation", "agent", "public"],
-  "capability_ladder": ["discover", "view", "comment", "edit"],
-  "capability_options": ["history", "fork", "pull", "reshare"],
-  "capability_option_implied_at": { "history": "edit", "fork": "edit", "pull": "edit" },
+  "capability_ladder": ["discover", "view", "fork", "edit"],
+  "capability_options": ["reshare"],
+  "capability_option_implied_at": {},
   "map_disclosure_capability": "view",
   "about_vectors": "about.json",
   "required_coverage": [

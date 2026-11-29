@@ -6,14 +6,15 @@ credentials, store grants, filter exports or implement transport. No engine is c
 
 ## Vocabulary reference
 
-For the words people see, the reference is **The access pattern across surfaces**, version one,
-2026-11-07 (Git decision updated 2026-11-09, Collaborate and history 2026-11-27), section **The words of access**. Refer to that
-section rather than creating another label map here. This contract defines machine relations, not display text or translations.
+For the words people see, the reference is **The access model, simplified**, as agreed on
+2026-11-29: the one page every layer cites. It replaces **The access pattern across surfaces**,
+section **The words of access**, wherever the two differ. Refer to it rather than creating another
+label map here. This contract defines machine relations, not display text or translations.
 
 ## Relations
 
 `discover` knows an object exists; `view` reads its current snapshot; `history` browses past
-versions in IdeaSpaces, separately from view; `comment` posts; `edit` changes content;
+versions in IdeaSpaces, separately from view; `comment` posts in a hosted Thread; `edit` changes content;
 `fork` takes an independent current-state copy without history; `pull` takes whole Git history;
 `reshare` passes on rights already held. `owner` is ownership, never a grant.
 
@@ -21,16 +22,27 @@ Implications: `pull → history`; `edit → comment, fork, history, pull`;
 `history, comment, fork, reshare → view`;
 `view → discover`. `expandCapabilities` returns this closure without duplicates in the order
 `discover, view, history, comment, edit, fork, pull, reshare`. Neither fork nor pull implies the other.
-The closure is target-agnostic: pull from edit on a folder or Note is inapplicable there and is filtered out.
+The closure is target-agnostic: comment from edit is inapplicable on content, and pull on a folder or Note, so both are filtered out there.
 Inapplicable source capabilities are discarded before closure; they do not manufacture view.
 No implication widens scope: a Note Editor gains nothing on the Repo root. Applicability always
 filters the closure: edit on a Space's Map does not give comment, fork or pull on what it points at.
 
-`CAPABILITY_LADDER` is the display spine `discover, view, comment, edit`, not a privilege rank.
-`CAPABILITY_OPTIONS` is `history, fork, pull, reshare`. `capabilityRank` is deprecated and never authority.
-`CAPABILITY_OPTION_IMPLIED_AT` is `{history: edit, fork: edit, pull: edit}`: the options a person's
-Editor grant includes. `isValidCapability` accepts the eight
+`CAPABILITY_LADDER` is content's display spine `discover, view, fork, edit` (find, Read, Copy,
+Collaborate), not a privilege rank; a Thread's is `discover, view, comment`. `CAPABILITY_OPTIONS`
+is `reshare` alone, Allow sharing: copy is a level and the past is Collaborate's, never ticks.
+`CAPABILITY_OPTION_IMPLIED_AT` is `{}`: no level implies an option. `capabilityRank` is deprecated
+and never authority. `isValidCapability` accepts the eight
 names, not owner or stored aliases. History implies view, never Git access; view never implies history.
+
+**Settled 2026-11-29: three levels on content, Read, Copy and Collaborate** ("I think this model is
+the right one"). Read sees it as it is now: no copy, no past, no Git. Copy takes a snapshot that is
+the taker's own, on whatever is shared, with no past. Collaborate changes it, with its past, and Git
+on a whole Repo. "No, git history is part of collaboration": **on content, a grant's `history` and
+`pull` count only beside `edit`.** A history row on a person's, group's or the public's grant
+without edit gives nothing, not even view; beside view or fork it adds nothing. Copy is a level, not
+a tick. "There actually are no comments. There are threads about something": content has no
+Commenter and no `comment` relation; a hosted Thread keeps Viewer and Commenter. No public cloning:
+a public grant never holds edit, so its `pull` gives nothing.
 
 **Settled 2026-11-27, replacing 2026-11-09's "does not include history":** "Collaborate
 should include history. Copy is just a snapshot. That's the whole point." Collaborate (`edit`)
@@ -38,15 +50,18 @@ includes the past (`history`) and, on a whole Repo, Git (`pull`). Git access is 
 Collaborate: both fetch and push require edit **and** pull on the whole Repo, and a person's edit
 now supplies both. A folder or Note Editor browses the past below it and has no Git. Copy (`fork`)
 is the snapshot: it never implies history, and a writer never puts history or pull on a grant that
-holds fork without edit (a host refuses it, as `copy_is_without_history`). A Viewer may hold
-history, which allows browsing the past, not Git transport. Push is not a ninth capability. A
-downloaded Git history cannot be revoked.
+holds fork without edit (a host refuses it, as `copy_is_without_history`). Push is not a ninth
+capability. A downloaded Git history cannot be revoked. *Superseded 2026-11-29:* "A Viewer may hold
+history, which allows browsing the past, not Git transport."
 
 **The agent's half names history and pull itself.** For an agent, its ceiling grants and its
 consented acts close with `edit → comment, fork` only: an agent holds history or Git only when its
 ceiling and its consent both name them, whatever its person holds. Handing out version history
 stays the person's own step (settled 2026-11-20). So `intersectAccessCapabilities` closes its
-two arguments differently and is not symmetric.
+two arguments differently and is not symmetric. **Not fixed here:** 2026-11-29's rule is about
+the levels people are given, so it does not filter an agent's ceiling: an agent whose ceiling and
+consent name `history` browses the past its person can browse. The vectors that pin the agent's half
+stand unchanged.
 
 *Superseded, kept for the record (2026-11-09):* Collaborate changes the current state in
 IdeaSpaces; it does not include hosted history or Git access; Editor alone includes neither pull
@@ -58,14 +73,15 @@ nor history.
 |---|---|
 | Space, as owned (API kind `vault`, its name until 2026-11-14) | Its owner. Being in the Space is access to its Map, not to its items. No grants on this kind; membership grants are on its Map. |
 | A Space's Map (API kind `space`; the API's Home Space is the Space's own Map) | Viewer views the Map; Editor adds items (`edit`); Allow sharing adds people (`reshare`). No Commenter. No content inheritance. |
-| Repo | All relations. Viewer is view; Commenter is comment; Editor is edit. |
-| Folder, Note | All except pull. Profiles as Repo; the Repo's owner owns everything below. No independent ownership row. |
-| Hosted Thread | Viewer, Commenter, Owner, Allow sharing. No Editor, fork or pull. Only its owner manages its Agreement, name and closure. |
+| Repo | All relations except comment. Levels: `viewer` is Read (view); `copy` is Copy (view, fork); `editor` is Collaborate (edit). No Commenter. |
+| Folder, Note | All except comment and pull. Levels as Repo; the Repo's owner owns everything below. No independent ownership row. |
+| Hosted Thread | Viewer, Commenter, Owner, Allow sharing. No Editor, Copy, fork or pull. Only its owner manages its Agreement, name and closure. |
 | Conversation | Its canonical human owner only: discover, view, owner. No grants, export or agent access. |
 
 `accessLevelProfile` returns `grantable` with the applicable expanded rights (a Repo Editor's
-include history and pull; a folder or Note Editor's include history, not pull), `owner` (not a
-transferable set), or `not_applicable`. On content, `{companyVault: true}` adds reshare to Editor.
+include history and pull; a folder or Note Editor's include history, not pull; a Copy's are view and
+fork), `owner` (not a transferable set), or `not_applicable` (a Commenter on content, a Copy on a
+Space's Map or a Thread). On content, `{companyVault: true}` adds reshare to Editor.
 It does not add sharing to the Editor of a Space's Map. Company context is supplied, never authenticated here.
 `owner` on a folder/Note profile describes the inherited Repo relationship, not a new owner row.
 
@@ -185,8 +201,8 @@ alone describes history entitlement, not approval of a Git operation. No descend
 to root. The portable `git_access` vectors express this conjunction. A person's Repo edit supplies
 both halves; history alone supplies neither edit nor pull, and fork supplies neither; Git access
 supplies history through pull.
-Public read, state copying and full-history grants are explicit, separate choices. The served
-public Git gate's human-only restriction is a host transport constraint, not a new relation.
+Public read and state copying are explicit, separate choices. Full history and Git are
+Collaborate's, which the public never holds: no public cloning (settled 2026-11-29).
 
 `canPassAccess(held, requested)` checks reshare and every requested right within the held closure.
 The host must still check actor, scope, target applicability and fresh authority. An invitation into
@@ -198,7 +214,8 @@ a Space passes Map rights only. `intersectAccessCapabilities` is a set helper, n
 Thread write→comment, Space write→Map edit, space_copy→fork, git_fetch→pull (including history),
 copy/allow_copying→fork+pull, manage/manage_access→reshare. Canonical names map to themselves.
 It ignores unsupported names/families and Conversation/Vault grant aliases. Stored `history`
-maps to the separate history relation, never to view alone.
+maps to the separate history relation, never to view alone; a mapped `history` or `git_fetch`
+without edit gives nothing when evaluated (2026-11-29).
 The Git push aliases name both halves of full Collaborate; since 2026-11-27 content write does too,
 through edit. This mapping never grants owner, widens scope or makes copying applicable on a Space's Map or a Thread.
 **Not fixed here, and no new vector holds it:** a legacy combined copy (`copy`, `allow_copying`)
@@ -217,14 +234,13 @@ mechanism is still in development. A same-user process can read local files; rem
 
 ## Open — named, not filled with defaults
 
-The history/Editor implication questions were settled above, on 2026-11-09 and again, reversed
-for Editor, on 2026-11-27. Remaining:
+The history/Editor implication questions were settled above, on 2026-11-09, reversed for Editor on
+2026-11-27, and closed for every reader on 2026-11-29. Remaining:
 
 1. Whose person half does an agent's act take on a hosted Thread: responsible person, the owner
    who added it, or the person whose post woke it? The host must supply an authenticated person;
    this check does not select one. Removed-person agent membership is not inferred either.
-2. Public full history has no shipped choice; public Git transport is not offered today.
-3. Local agent mechanism: how a Map limits an agent's sight/tools; not designed here.
+2. Local agent mechanism: how a Map limits an agent's sight/tools; not designed here.
 
 Copy at any content depth is settled; the Share sheet's Repo-only offering catches up later.
 

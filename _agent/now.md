@@ -200,7 +200,10 @@ The 2026-11-27 decision ("Collaborate should include history. Copy is just a sna
 2026-11-09's for Editor: a person's edit implies history and pull, so a Repo Editor has Git and a
 folder or Note Editor has the past; fork never implies history; Git fetch/push still require edit
 plus pull on the Repo root; pull implies history. The agent's half (ceiling and consent) still names
-history and pull itself. Not fixed, no vector: the legacy combined copy (`copy`, `allow_copying`)
+history and pull itself. 2026-11-29 ("I think this model is the right one"): content takes Read
+(viewer), Copy (copy) and Collaborate (editor); no reader gets the past, so on content a grant's
+history or pull counts only beside edit; copy is a level, not a tick; content has no Commenter.
+Not fixed, no new vector: whether that rule also filters an agent's ceiling; it doesn't today. Not fixed, no vector: the legacy combined copy (`copy`, `allow_copying`)
 still reads as fork+pull until its stored rows are counted.
 A Space's Map lists the Space's discoverable items; hosted Threads have no export.
 

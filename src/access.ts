@@ -11,16 +11,21 @@ export function isActingSubjectKind(input: unknown): input is ActingSubjectKind 
 
 export const CAPABILITIES = ["discover", "view", "history", "comment", "edit", "fork", "pull", "reshare"] as const;
 export type Capability = (typeof CAPABILITIES)[number];
-/** The ordered spine only, not a total order over rights. Never authorize by rank. */
-export const CAPABILITY_LADDER = ["discover", "view", "comment", "edit"] as const;
-export const CAPABILITY_OPTIONS = ["history", "fork", "pull", "reshare"] as const;
+/**
+ * Content's display spine since 2026-11-29: find, Read (view), Copy (fork), Collaborate (edit). Not a
+ * total order over rights; never authorize by rank. A Thread's spine is discover, view, comment.
+ */
+export const CAPABILITY_LADDER = ["discover", "view", "fork", "edit"] as const;
+/** The one option a grant carries: Allow sharing. Copy is a level and the past is Collaborate's, never ticks. */
+export const CAPABILITY_OPTIONS = ["reshare"] as const;
 export type CapabilityOption = (typeof CAPABILITY_OPTIONS)[number];
-/** Where a person's grant includes an option: Collaborate (edit) includes history, copy and pull (2026-11-27). */
-export const CAPABILITY_OPTION_IMPLIED_AT: Partial<Record<CapabilityOption, Capability>> = { history: "edit", fork: "edit", pull: "edit" };
+/** No level implies an option; Allow sharing comes with Collaborate only in a Company Space (accessLevelProfile). */
+export const CAPABILITY_OPTION_IMPLIED_AT: Partial<Record<CapabilityOption, Capability>> = {};
 /** Company membership grants discovery, never an implicit content-reading default. */
 export const COMPANY_MEMBER_CAPABILITIES = ["discover"] as const;
 export const MAP_DISCLOSURE_CAPABILITY: Capability = "view";
-export const ACCESS_LEVELS = ["viewer", "commenter", "editor", "owner"] as const;
+/** Content takes viewer (Read), copy (Copy) and editor (Collaborate); a Thread takes viewer and commenter. */
+export const ACCESS_LEVELS = ["viewer", "copy", "commenter", "editor", "owner"] as const;
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 export const ACCESS_TARGET_KINDS = ["vault", "space", "repo", "folder", "note", "thread", "conversation"] as const;
 export type AccessTargetKind = (typeof ACCESS_TARGET_KINDS)[number];
@@ -60,8 +65,10 @@ function closeCapabilities(input: readonly Capability[], collaborateIncludesHist
   const rights = new Set(input);
   if (rights.has("edit")) {
     rights.add("comment");
-    for (const [option, impliedAt] of Object.entries(CAPABILITY_OPTION_IMPLIED_AT)) {
-      if (impliedAt === "edit" && (collaborateIncludesHistory || option === "fork")) rights.add(option as CapabilityOption);
+    rights.add("fork");
+    if (collaborateIncludesHistory) {
+      rights.add("history");
+      rights.add("pull");
     }
   }
   if (rights.has("pull")) rights.add("history");
@@ -84,11 +91,12 @@ export function accessLevelProfile(
   if (level === "owner") return { status: "owner" };
   if (target === "conversation") return { status: "not_applicable" };
   if (target === "vault") return { status: "not_applicable" };
-  if (target === "space") return level === "commenter" ? { status: "not_applicable" }
+  if (target === "space") return level === "commenter" || level === "copy" ? { status: "not_applicable" }
     : { status: "grantable", capabilities: level === "editor" ? ["discover", "view", "edit"] : ["discover", "view"] };
-  if (target === "thread" && level === "editor") return { status: "not_applicable" };
-  const capability = { viewer: "view", commenter: "comment", editor: "edit" }[level] as Capability;
-  const rights: Capability[] = [capability];
+  if (target === "thread" && (level === "editor" || level === "copy")) return { status: "not_applicable" };
+  // Content has no comments, only Threads about it (2026-11-29), so no Commenter.
+  if (target !== "thread" && level === "commenter") return { status: "not_applicable" };
+  const rights: Capability[] = { viewer: ["view"], copy: ["view", "fork"], commenter: ["comment"], editor: ["edit"] }[level] as Capability[];
   if (level === "editor" && context.companyVault) rights.push("reshare");
   // Applicable rights only: an Editor of a folder or Note has its past, never Git.
   return { status: "grantable", capabilities: expandCapabilities(rights).filter((r) => applicableRelations(target).includes(r)) };
@@ -264,7 +272,8 @@ const applicableRelations = (kind: AccessTargetKind): AccessRelation[] => {
   if (kind === "space") return ["discover", "view", "edit", "reshare", "owner"];
   if (kind === "thread") return ["discover", "view", "comment", "reshare", "owner"];
   if (kind === "vault") return ["owner"];
-  return [...CAPABILITIES.filter((r) => r !== "pull" || kind === "repo"), "owner"];
+  // Content: no comment (Threads carry it), and pull on a whole Repo only.
+  return [...CAPABILITIES.filter((r) => r !== "comment" && (r !== "pull" || kind === "repo")), "owner"];
 };
 
 /** Validate the supplied identity/ancestry, never repair or guess it. */
@@ -327,7 +336,11 @@ function relationPaths(facts: AccessFacts, object: AccessObject, relation: Acces
   for (const grant of facts.grants) {
     if (parseAccessGrant(grant).status !== "valid" || !subjectMatches(facts, grant.subject, person, agent)) continue;
     const index = chain.findIndex((t) => sameTarget(t, grant.target));
-    const applicable = grant.capabilities.filter((r) => applicableRelations(grant.target.kind).includes(r));
+    const held = grant.capabilities.filter((r) => applicableRelations(grant.target.kind).includes(r));
+    // The past is Collaborate's (2026-11-29): on content a person's, group's or the public's history or
+    // pull counts only beside edit. A reader's history row gives nothing. The agent's half names its own.
+    const applicable = !agent && CONTENT_COPY_TARGETS.includes(grant.target.kind) && !held.includes("edit")
+      ? held.filter((r) => r !== "history" && r !== "pull") : held;
     if (index < 0 || !(agent ? expandAgentCapabilities : expandCapabilities)(applicable).includes(relation)) continue;
     paths.push({ source: "grant", target: grant.target, subject: grant.subject, via: chain.slice(index) });
   }
