@@ -399,34 +399,54 @@ export function who(facts: AccessFacts, requester: AccessActor, candidates: read
   });
 }
 
-/** A hosted Thread's acts and the relations each needs (2026-11-29, 13:37), on the Thread or on its new parent. */
+/**
+ * A hosted Thread's acts and the relations each needs (2026-11-29, 13:37), on the Thread or on its new
+ * parent. A check asks the actor, or with `by: "thread_owner"` the Thread's owner: a Collaborator's move
+ * needs the owner able to Participate in the new parent too (2026-11-29, 14:01, choice 3).
+ */
 export const THREAD_ACT_CHECKS = {
   read: [{ on: "thread", relation: "view" }],
   post: [{ on: "thread", relation: "comment" }],
   rename: [{ on: "thread", relation: "edit" }],
   set_about: [{ on: "thread", relation: "edit" }],
-  set_parent: [{ on: "thread", relation: "edit" }, { on: "parent", relation: "comment" }],
+  set_parent: [
+    { on: "thread", relation: "edit" },
+    { on: "parent", relation: "comment" },
+    { on: "parent", relation: "comment", by: "thread_owner" },
+  ],
   invite: [{ on: "thread", relation: "reshare" }],
   remove_member: [{ on: "thread", relation: "owner" }],
   close: [{ on: "thread", relation: "owner" }],
   delete: [{ on: "thread", relation: "owner" }],
-} as const satisfies Record<string, readonly { on: "thread" | "parent"; relation: AccessRelation }[]>;
+} as const satisfies Record<string, readonly { on: "thread" | "parent"; relation: AccessRelation; by?: "thread_owner" }[]>;
 export type ThreadAct = keyof typeof THREAD_ACT_CHECKS;
+
+/**
+ * The Thread's owner as an actor: the person in its one valid ownership row. A missing, conflicting or
+ * organisation owner is no actor, so a check asked of it refuses; a company's Thread is moved by nobody.
+ */
+function threadOwnerActor(facts: AccessFacts, thread: AccessTarget): AccessActor | null {
+  const rows = (facts?.ownership ?? []).filter((o) => sameTarget(o.target, thread));
+  if (rows.length !== 1 || parseAccessOwnership(rows[0]).status !== "valid" || rows[0].owner.kind !== "person") return null;
+  return { person: rows[0].owner.id };
+}
 
 /**
  * Whether one actor may do one act on a hosted Thread, by its checks on one supplied snapshot. Hanging a
  * Thread under a parent (`set_parent`) asks Collaborate on the Thread and Participate (comment) on the
- * parent, since a child shows its words to the parent's people. Each check intersects person, agent and
- * consent inside `check`, as everywhere.
+ * parent, of the actor and of the Thread's owner, since a child shows its words to the parent's people.
+ * Each check intersects person, agent and consent inside `check`, as everywhere; the owner's check asks
+ * the owner as a person.
  */
 export function threadAct(facts: AccessFacts, actor: AccessActor, act: ThreadAct, thread: AccessTarget, now: number, parent?: AccessTarget): boolean {
   const checks = THREAD_ACT_CHECKS[act];
   if (!checks || thread?.kind !== "thread") return false;
-  return checks.every(({ on, relation }) => {
-    const target = on === "thread" ? thread : parent;
+  return checks.every((c) => {
+    const target = c.on === "thread" ? thread : parent;
     // A parent is another hosted Thread; a Thread is never its own parent.
-    if (target?.kind !== "thread" || (on === "parent" && sameTarget(target, thread))) return false;
-    return check(facts, actor, target, relation, now).allowed;
+    if (target?.kind !== "thread" || (c.on === "parent" && sameTarget(target, thread))) return false;
+    const asked = "by" in c ? threadOwnerActor(facts, thread) : actor;
+    return !!asked && check(facts, asked, target, c.relation, now).allowed;
   });
 }
 

@@ -285,7 +285,7 @@ No reader gets the past: on content a grant's history or pull counts only beside
 level, not a tick, and content has no Commenter or comment. A hosted Thread takes Read (`viewer`,
 view), Participate (`commenter`, comment) and Collaborate (`editor`, edit and reshare: renames, sets
 about and parent, invites); its owner closes, deletes and removes people; hanging it under a parent
-asks Collaborate on it and Participate on the parent. Git fetch and push require edit plus pull on the Repo root, so a person's Repo Editor has
+asks Collaborate on it and Participate on the parent, of whoever hangs it and of its owner. Git fetch and push require edit plus pull on the Repo root, so a person's Repo Editor has
 Git, a folder or Note Editor has the past without Git, and the public never clones. An agent's
 ceiling and consented acts name history and pull themselves: edit there implies neither. Scope never grows.
 Company content Editor includes sharing.

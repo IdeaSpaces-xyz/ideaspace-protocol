@@ -12,7 +12,7 @@ interface Input {
 }
 const { vectors, git_access, thread_acts } = JSON.parse(readFileSync(new URL(manifest.evaluation_vectors, manifestUrl), "utf8")) as {
   git_access: { target_kind: AccessTargetKind; checks: AccessRelation[]; combine: string; same_snapshot: boolean };
-  thread_acts: Record<string, { on: "thread" | "parent"; relation: AccessRelation }[]>;
+  thread_acts: Record<string, { on: "thread" | "parent"; relation: AccessRelation; by?: "thread_owner" }[]>;
   vectors: { id: string; coverage: string[]; operation: string; input: Input; expected: unknown }[];
 };
 describe("version-one evaluator vectors (language-neutral)", () => {
@@ -37,11 +37,15 @@ describe("version-one evaluator vectors (language-neutral)", () => {
       case "check": actual = check(i.facts, i.actor, i.target, i.relation, i.now); break;
       case "thread_act": {
         actual = threadAct(i.facts, i.actor, i.act, i.thread, i.now, i.parent);
-        // The language-neutral reading: every listed check, on the Thread or on another Thread as parent.
-        const byTable = thread_acts[i.act].every(({ on, relation }) => {
+        // The language-neutral reading: every listed check, on the Thread or on another Thread as parent,
+        // asked of the actor or, with by: thread_owner, of the person in the Thread's one ownership row.
+        const owners = i.facts.ownership.filter((o) => o.target.kind === "thread" && o.target.id === i.thread.id);
+        const owner: AccessActor | null = owners.length === 1 && owners[0].owner.kind === "person" ? { person: owners[0].owner.id } : null;
+        const byTable = thread_acts[i.act].every(({ on, relation, by }) => {
           const target = on === "thread" ? i.thread : i.parent;
-          return !!target && target.kind === "thread" && (on === "thread" || target.id !== i.thread.id) &&
-            check(i.facts, i.actor, target, relation, i.now).allowed;
+          const asked = by === "thread_owner" ? owner : i.actor;
+          return !!asked && !!target && target.kind === "thread" && (on === "thread" || target.id !== i.thread.id) &&
+            check(i.facts, asked, target, relation, i.now).allowed;
         });
         expect(byTable).toBe(actual);
         break;

@@ -187,19 +187,23 @@ step differs, Copy for content and Participate for a Thread. A Thread's Collabor
 together: it invites by its level, while content's shares onward only in a Company Space.
 
 `THREAD_ACT_CHECKS` (in the evaluation vectors as `thread_acts`) names what each act asks, on the Thread
-and, for `set_parent`, on the new parent. `threadAct(facts, actor, act, thread, now, parent?)` is true
-only when every check allows, on one supplied snapshot:
+and, for `set_parent`, on the new parent. A check asks the actor, or with `by: "thread_owner"` the
+Thread's owner: the person in the Thread's one valid ownership row, asked as a person. A missing,
+conflicting or organisation owner is no one, so that check refuses. `threadAct(facts, actor, act,
+thread, now, parent?)` is true only when every check allows, on one supplied snapshot:
 
 | Act | Checks |
 |---|---|
 | `read` | view on the Thread |
 | `post` | comment on the Thread |
 | `rename`, `set_about` | edit on the Thread |
-| `set_parent` | edit on the Thread **and** comment on the parent, another hosted Thread: a child shows its words to the parent's people, so whoever hangs it must be able to post there |
+| `set_parent` | edit on the Thread, comment on the parent (another hosted Thread), **and** the Thread's owner's comment on the parent: a child shows its words to the parent's people, so whoever hangs it must be able to post there, and a Collaborator never carries the owner's Thread where the owner cannot follow (settled 2026-11-29, 14:01, choice 3) |
 | `invite` | reshare on the Thread |
 | `remove_member`, `close`, `delete` | owner of the Thread |
 
-Opening a subthread is `set_parent` by its new owner. **Not fixed here:** whether a child takes its
+Opening a subthread is `set_parent` by its new owner, for whom the third check is the second again.
+A company's Thread has no person owner, so nobody moves it. **Not fixed here:** taking a Thread off its
+parent (settled 2026-11-29: the owner's alone) is not an act in this table yet; whether a child takes its
 parent's people, at which level, and how stored Viewer, Commenter and Allow sharing rows map onto the
 three levels. Those wait on the service's scope; this contract still has no Thread-to-Thread inheritance.
 

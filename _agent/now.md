@@ -206,7 +206,9 @@ history or pull counts only beside edit; copy is a level, not a tick; content ha
 Not fixed, no new vector: whether that rule also filters an agent's ceiling; it doesn't today.
 2026-11-29, 13:37: a hosted Thread takes Read, Participate (commenter) and Collaborate (editor: edit and
 reshare); `THREAD_ACT_CHECKS` and `threadAct` say what each act asks, and hanging a Thread under a
-parent asks comment on the parent. Not fixed: Thread-to-Thread inheritance and how stored rows map. Not fixed, no vector: the legacy combined copy (`copy`, `allow_copying`)
+parent asks comment on the parent, of the actor and (14:01, choice 3) of the Thread's owner, so a
+Collaborator never moves it where its owner cannot post. Not fixed: Thread-to-Thread inheritance,
+how stored rows map, and taking a Thread off its parent as an act. Not fixed, no vector: the legacy combined copy (`copy`, `allow_copying`)
 still reads as fork+pull until its stored rows are counted.
 A Space's Map lists the Space's discoverable items; hosted Threads have no export.
 
