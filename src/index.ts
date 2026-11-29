@@ -376,6 +376,7 @@ export type {
   Entry,
   Ask,
   AskState,
+  AsksToOptions,
   EntryParseResult,
   EntryReadResult,
   ParseEntryOptions,

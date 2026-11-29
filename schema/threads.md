@@ -52,6 +52,9 @@ Each thread folder (e.g. `_threads/<thread>/`) contains:
    ordinary Notes, never posts. Only a Thread's direct Markdown files are posts, so a reader of posts
    skips every folder in it. A writer puts a Note it keeps inside a Thread here, not loose beside the
    posts, where it would be read as an unreadable post.
+5. `_assets/` — optional: the files the Thread's posts link to, such as a screenshot a post shows
+   as `![…](_assets/<file>)`. They are never posts, and a reader of posts skips the folder as it
+   skips `notes/`. A writer puts a file it keeps inside a Thread here, not loose beside the posts.
 
 ### Where a Thread sits and what it is about: `parent` and `about`
 
@@ -185,9 +188,15 @@ post keeps its own kind.
   accounts. A host may map names to its own identities; that is host policy, outside this format.
 - **What it does not do.** `to` grants no access, sends no notification, and does not restrict who
   may read or reply. What wakes its addressee is a host rule, not part of the post format.
-- **Where an ask stands.** For one reader an ask is open, answered or withdrawn: answered by a
-  reply the one asked wrote, withdrawn when a correction supersedes it
-  ([`time.md`](time.md#when-an-ask-is-open)). It is one reading over the Thread's posts, `asksTo`,
+- **Where an ask stands.** An ask is open until the one asked next writes in that Thread, the
+  asker withdraws it, or the Thread closes. For one reader it reads open, answered, withdrawn or
+  closed: answered once the one asked has written anything in the Thread after it (a reply
+  anywhere, a mark), or once their firefly ticked it off with a `done` mark on that ask, signed
+  for them (that ask alone, whichever firefly wrote it, and not where only they end asks; any
+  other post the firefly writes ends nothing of theirs), withdrawn when the asker's own correction supersedes it (never anyone else's), closed
+  while the Thread is closed
+  ([`time.md`](time.md#when-an-ask-is-open)). It is one reading over the
+  Thread's posts, `asksTo`,
   with vectors in [`../conformance/threads/asks.json`](../conformance/threads/asks.json).
 - **The operation.** `parse_addressees` (`parseAddressees`) reads a `to` value as `parseThreadPost`
   does: the trimmed addressees in authored order without repeats, an empty list when no one is
@@ -207,7 +216,9 @@ field ([`time.md`](time.md#entries) carries the row): `{ agent: "agent:<id>", na
   the person: the writer is `written_by.agent`, else the `author`
   ([`time.md`](time.md#who-wrote-an-entry)). Marks fold by that writer, so two fireflies that write
   for one person keep separate marks, and a reply a firefly writes is the firefly's and not its
-  person's. Whose Map counts for reach is a different question and stays with `author`.
+  person's. Whose Map counts for reach is a different question and stays with `author`. Whose
+  writing ends an ask reads the writer: a firefly's post ends an ask to its person only as a tick,
+  a `done` mark on that ask ([`time.md`](time.md#when-an-ask-is-open)).
 - **Tolerance.** Any other shape (a string, a list, a person's address as `agent`, a blank, too long
   or multi-line `name`, a control or format character) drops the field with warning
   `invalid_written_by`, and the post stays valid. Other keys in the object are ignored.

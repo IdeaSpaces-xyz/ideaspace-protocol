@@ -1,25 +1,117 @@
 ---
 name: Now
-summary: "On main and not released: who wrote a post (`written_by`, and the writer a reader takes for who did this), and when an ask is open for a reader. v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one. The CLI pins v0.34.0."
+summary: "Gathered for v0.35.0 and not released: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one. The CLI pins v0.34.0."
 ---
 # Now
 
-## When an ask is open (on main, not released)
+## v0.35.0 (gathered, not released)
+
+v0.35.0 carries three things: when an ask is open, with an agent's tick; a Thread's own
+`_assets/`; and who wrote a post (`written_by`), in the text since #119 and in no release yet.
+Each is below.
+
+**When an ask is open.** `asksTo` reads where each ask to one reader stands. An ask is open until
+the one asked next writes in that Thread, the asker withdraws it, or the Thread closes, and it
+reads `open`, `answered`, `withdrawn` or `closed`. It adds no field to a post. Thirty-two cases in
+`conformance/threads/asks.json`. What changed, and what a reader should know:
+
+- **The meaning changed, so the cases have a new name: `ideaspaces-thread-asks/v2`.** Under `v1`,
+  in the text since #120 and in no release, an ask was answered only by a reply naming it, a mark
+  answered nothing, and any correction withdrew it. A reader that checks the name knows which
+  rule it runs.
+- **An agent's posts no longer end its person's asks, except by a tick.** A tick is a `done` mark
+  whose one `in_reply_to` is the ask, signed for the person and written by an agent. It ends that
+  ask and no other, whichever agent wrote the ask, and the result names the agent in `agent`. An
+  agent's replies, its other marks, its reactions and its corrections end nothing of its
+  person's.
+- **`done` on an ask, signed for the person, is a tick,** even when the agent is itself named in
+  the ask and means that its own part is done. Don't use `done` there as a status of work.
+- **`author` and `written_by` are claims in a local folder.** A host takes who signed a post and
+  who wrote it from the credential, never from the post's text.
+- **An entry with no well-formed `written_by` reads as the person's** when it is signed as the
+  person, and it ends every earlier ask to them in that Thread.
+- **A tick that is taken back still ended its ask.** A correction of the `done` mark takes the mark
+  away; the ask stays answered.
+- **"Only the reader ends asks" is the caller's to pass,** as `onlyReaderEnds`. Where it is kept
+  and who sets it are not in the protocol. When it is not passed, ticks count.
+- **A hosted service can't run this reading yet.** It can once it returns marks and corrections as
+  posts, in its own order of posts.
+
+**A Thread's own `_assets/`.** A Thread folder may hold the files its posts link to, such as a
+screenshot. They are never posts, and a reader of posts skips the folder. It adds no field and no
+operation.
+
+**Who wrote a post.** A post keeps `author`, who signs it, and an optional `written_by`, the agent
+that did the writing. For "who did this", a reader takes the agent when one is named. It is a
+claim, as `author` is. Since this release it also decides whether a post on the person's sign-in
+ends their asks: see the tick.
+
+## When an ask is open (in v0.35.0, not released)
 
 Where an ask stands is one reading over a folder's entries, for one reader at a time (the human,
 2026-11-23: "Agreed", in its smallest form). The reader is every name one actor goes by, as the
 caller supplies them. An entry asks the reader when its `to` holds one of those names and the
-reader did not write it. It is `withdrawn` when a correction supersedes it, else `answered` when
-an entry the reader wrote replies to it, else `open`. "Wrote" is the writer rule below, so a reply
-by a person's firefly leaves an ask to the person open, and an ask to a firefly is answered by
-that firefly. A mark answers nothing, a reply to a reply does not answer the ask, and an ask to
-two stands for each on its own. `asksTo` is the reading; ten vectors in
-`conformance/threads/asks.json`. It adds no field and changes nothing that is written. Not in it:
-delivery, waking, a read position, a host's inbox, and a mark that changes an ask. No consumer
-reads it yet and no release carries it. The contract is in
+reader did not write it.
+
+**One rule for when it ends** (the human, 2026-11-27: "I agree on this collapse"): an ask is open
+until the one asked next writes in that folder, the asker withdraws it, or the folder closes. It
+replaces "only a direct reply answers", which `main` carried from 2026-11-24. So any entry of the
+reader's after the ask ends it: a reply anywhere in the folder, a reply to a reply, a mark. An
+entry is the reader's when its writer is one of the reader's names, so an ask to a firefly ends
+when that firefly writes. One entry ends every earlier ask the folder holds for that reader. A
+firefly's entry on its person's sign-in is not the person's: it ends an ask to the person only as
+a tick (below). A
+closed folder has no open asks. What stands: a correction that supersedes an ask withdraws it
+(the asker's own, as below), a corrected answer still ended it, an ask to two stands for each on its own, and an entry is never
+an ask to its own writer.
+
+Four points the human settled the same day ("Yes" to each):
+
+- **"After"** is the folder's order: file names, then ids, never an authored `date`. An entry that
+  names the ask in `in_reply_to` is after it.
+- **A reopened folder opens its asks again.** The reading takes `closed` as the entries leave it,
+  so an ask that ended only by the closing is open once the folder reopens.
+- **Four states:** `open`, `answered` where the one asked wrote, `withdrawn`, and `closed` for an
+  ask that ended because its folder closed.
+- **An entry by the ask's own writer ends that ask only as a tick.** A firefly that asks its
+  person does not end the ask by writing again on the person's sign-in; since 2026-11-29 its tick
+  does (below), as any firefly's tick does.
+
+One edge follows the state rule: when an entry newer than the closing can't be read, the folder's
+`closed` reads `unknown`, and no ask reads `closed`. The ask stays `open`, because that entry may
+have reopened the folder. `asksTo` takes the unreadable entries for it, each by its file name or
+any path that ends in it; only the file name is compared.
+
+**Only the asker withdraws** (the human, 2026-11-28: "yes"). A correction withdraws an ask when it
+is on the ask's sign-in and was written by the ask's own writer or by the person who signed the
+ask. A second firefly's correction, a firefly's correction of its person's own ask, and anyone
+else's leave the ask where it stood.
+
+**A firefly ticks an ask off for its person** (the human, 2026-11-28: "Yes on the agent to tick
+off an ask to me"; with their answers to the open questions of the inbox's contract the same
+minute). A firefly's ordinary entries end nothing of its person's. One entry does: a `done` mark
+whose one target is the ask, signed with the person's name and written by the firefly. It ends
+that ask and no other, and the result names the firefly in `agent`. A caller may say that only the
+reader ends asks (the person's "only I end asks in this Topic", `onlyReaderEnds`); then a tick ends
+nothing. The ask's own writer ticks it off as any firefly does (the human, 2026-11-29: "Agent
+should be able to tick my ask off. Because there might be cases where I have an agent which
+operates on my behalf of these tasks/notifications."). Not fixed, and no vector holds them, each
+for its owner: what witnesses that a firefly
+signs for the person, on a local folder and on a host; how a tick written with nobody present is
+told from one written in a conversation, so a list can say it was ticked off while the person was
+away; where "only I end asks" is kept and who sets it; and how another session of the same agent
+ends an ask the agent addressed to itself, since an entry is never an ask to its own writer and
+nothing in an entry tells one session from another.
+
+`asksTo` is the reading; thirty-two vectors in `conformance/threads/asks.json`. Each ask carries its
+state and what ended it: `answer` (the first entry that ended it: the reader's own after it, or a
+tick), `mark` (that entry's value when it is a mark), `agent` (the firefly, when it is a tick) and
+`closed` (the entry that closed the folder). It adds no field to an entry
+and changes nothing that is written. Not in it: delivery, waking, a read position, a host's inbox.
+No consumer reads it yet; v0.35.0 carries it once released. The contract is in
 [`schema/time.md`](../schema/time.md) ("When an ask is open").
 
-## Who wrote a post: `written_by` and the writer (on main, not released)
+## Who wrote a post: `written_by` and the writer (on main; in v0.35.0, not released)
 
 An entry keeps two facts: `author`, the person who signs it and answers for it, and an optional
 `written_by: { agent: "agent:<id>", name }`, the firefly that did the writing, as the writer's
@@ -27,7 +119,8 @@ client reports it. For "who did this", a reader takes the firefly when one is na
 person (the human, 2026-11-23: "Agreed"). `entryWriter` (Thread name `threadPostWriter`) is that
 reading. Marks fold by it, so two fireflies that write for one person keep separate marks, and a
 reply a firefly writes is the firefly's and not its person's. Whose Map counts for reach stays with
-`author`: a firefly writes on its person's side. A malformed `written_by` warns
+`author`: a firefly writes on its person's side. Whose writing ends an ask reads the writer: a
+firefly's entry ends an ask to its person only as a tick (above). A malformed `written_by` warns
 `invalid_written_by` and is dropped, and the entry reads as its author's. Both fields are claims:
 the reading resolves nothing and grants nothing, and on a hosted service the signer from the
 sign-in stands where `author` stands. The contract is in [`schema/time.md`](../schema/time.md)
@@ -35,6 +128,15 @@ sign-in stands where `author` stands. The contract is in [`schema/time.md`](../s
 `conformance/threads/written-by.json` cover the field, who wrote each post, and marks folded by
 writer. Not in this change: the reading "is this ask open", and one address for an actor. No
 release carries it yet.
+
+## A Thread's own `_assets/` (in v0.35.0, not released)
+
+A Thread folder may hold `_assets/`: the files its posts link to, such as a screenshot shown as
+`![…](_assets/<file>)`. They are never posts, and a reader of posts skips the folder as it skips
+`notes/` (the human, 2026-11-17: "We should allow _assets in threads"). It adds no field and no
+operation; the line is item 5 of the payload in [`schema/threads.md`](../schema/threads.md). The
+thread-reader fixture keeps a picture and a post-shaped Markdown file in `_assets/`, and the
+Thread's children are still its two posts.
 
 ## A Map about anything, v0.34.0 (released 2026-11-21, #112)
 

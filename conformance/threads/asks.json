@@ -1,27 +1,30 @@
 {
-  "format": "ideaspaces-thread-asks/v1",
+  "format": "ideaspaces-thread-asks/v2",
   "operation": "asks_to",
-  "rule": "Where an ask stands, for one reader. The reader is every name one actor goes by, supplied by the caller and compared exactly. A post asks the reader when its to holds one of those names and the reader did not write it; who wrote a post is the firefly written_by names when it names one, else its author. Such a post is withdrawn when a readable correction supersedes it; else answered when a post the reader wrote names it in in_reply_to; else open. A mark answers nothing. A reply to a reply does not answer the ask. A reply that was later superseded still answered it. An ask to two stands for each reader on its own. A pure reading over the posts of one Thread: it adds no field, and delivery, waking and read positions are a host's.",
-  "expected_fields": "asks: the posts that ask the reader, in post order, each with id, state (open, answered or withdrawn), matched (the reader's names its to holds, in the post's order) and answer (the id of the reader's first reply) when there is one",
+  "rule": "Where an ask stands, for one reader. An ask is open until the one asked next writes in that Thread, the asker withdraws it, or the Thread closes. The reader is every name one actor goes by, supplied by the caller and compared exactly. A post asks the reader when its to holds one of those names and the reader did not write it; who wrote a post is the firefly written_by names when it names one, else its author. A post is the reader's writing when its writer is one of the reader's names, so an ask to a firefly ends when that firefly writes. A post a firefly writes on its person's sign-in is the firefly's and ends nothing of the person's, with one exception, a tick: a post of kind mark whose mark is done, whose one in_reply_to is the ask, whose author is one of the reader's names and whose written_by names a firefly that is none of them. A tick ends that ask and no other, and the result names the firefly. Any other mark, reaction, reply or correction such a firefly writes ends nothing, and so does a done mark on another post or on two. Where input.only_reader_ends is true, only the reader ends asks to them, and a tick ends nothing; where that setting is kept, and who sets it, is not part of the reading. A tick ends the ask whichever firefly wrote the ask, its own writer included; that writer's other posts are not the reader's and end nothing. Every kind of the reader's own counts, and so does every place in the Thread: a reply under the ask, a reply under another post, a reply to a reply, a mark. After is the Thread's order, file names in code-unit order and then ids, never an authored date; and a post that names the ask in in_reply_to is after it. An ask is withdrawn when the asker's readable correction supersedes it: a correction whose author is the ask's author and whose writer is the ask's own writer or that author. So a firefly withdraws an ask it wrote and so does the person it wrote for; a second firefly on that sign-in does not, a firefly does not withdraw an ask its person wrote, and nobody else does. Any other correction leaves the ask where it stood. Else it is answered when the reader wrote after it or a tick ended it; else closed when the Thread is closed, as its posts leave it, so the asks of a reopened Thread are open again; else open. Those are in order, the first that holds: a withdrawn ask stays withdrawn after an answer and in a closed Thread. The Thread is closed only when its closed reads true by the state rule: when a post newer than the one that settled closed cannot be read, closed is unknown and no ask reads closed, because that post may have reopened the Thread. A post in a vector's input that cannot be read is a file of the Thread like the others: it is handed to the operation by its path, never as a post. A vector may also name unreadable files in input.unreadable, in the form a caller holds them; they are handed over as they are, beside any post that cannot be read. Only the file name of an unreadable path is compared, with the file name of the post that settled closed, so a bare file name and a path under another folder read the same. A post of the reader's that was later superseded still ended the ask. An ask to two stands for each reader on its own. A pure reading over the posts of one Thread: it adds no field, and delivery, waking and read positions are a host's.",
+  "expected_fields": "asks: the posts that ask the reader, in post order, each with id, state (open, answered, withdrawn or closed), matched (the reader's names its to holds, in the post's order), answer (the id of the first post that ended it: the reader's own after the ask, or a tick) when there is one, mark (that post's mark value) when it is a mark, agent (the written_by agent of the firefly) when that post is a tick, and closed (the id of the post that closed the Thread) when the state is closed",
   "vectors": [
     {
       "id": "an-ask-is-open-until-answered",
       "covers": [
         "ask_open",
-        "ask_answered"
+        "ask_answered",
+        "ask_one_post_ends_each"
       ],
       "input": {
         "reader": ["Anna"],
         "posts": [
           {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
           {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_second.md", "content": "---\nid: msg_second\nauthor: Ben\nto: Anna\n---\nAnd the budget?\n"},
-          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_reply.md", "content": "---\nid: msg_reply\nin_reply_to: msg_ask\nauthor: Anna\n---\nRead. Go ahead.\n"}
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_reply.md", "content": "---\nid: msg_reply\nin_reply_to: msg_ask\nauthor: Anna\n---\nRead. Go ahead.\n"},
+          {"path": "_threads/t/2026-11-24T10-03-00-000Z-msg_third.md", "content": "---\nid: msg_third\nauthor: Ben\nto: Anna\n---\nAnd the venue?\n"}
         ]
       },
       "expected": {
         "asks": [
           {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_reply"},
-          {"id": "msg_second", "state": "open", "matched": ["Anna"]}
+          {"id": "msg_second", "state": "answered", "matched": ["Anna"], "answer": "msg_reply"},
+          {"id": "msg_third", "state": "open", "matched": ["Anna"]}
         ]
       }
     },
@@ -44,9 +47,9 @@
       }
     },
     {
-      "id": "a-reply-by-the-persons-firefly-leaves-it-open-for-the-person",
+      "id": "a-reply-by-the-persons-firefly-leaves-it-open",
       "covers": [
-        "ask_firefly_reply_not_persons"
+        "ask_firefly_reply_is_not_persons"
       ],
       "input": {
         "reader": ["Anna"],
@@ -79,7 +82,7 @@
       "expected": {
         "asks": [
           {"id": "msg_by_address", "state": "answered", "matched": ["agent:n_0123456789abcdef01234567"], "answer": "msg_first"},
-          {"id": "msg_by_name", "state": "answered", "matched": ["Pilot"], "answer": "msg_second"}
+          {"id": "msg_by_name", "state": "answered", "matched": ["Pilot"], "answer": "msg_first"}
         ]
       }
     },
@@ -139,25 +142,29 @@
       }
     },
     {
-      "id": "a-mark-does-not-answer",
+      "id": "a-mark-ends-it-and-the-result-says-its-value",
       "covers": [
-        "ask_mark_no_answer"
+        "ask_mark_ends",
+        "ask_mark_value"
       ],
       "input": {
         "reader": ["Anna"],
         "posts": [
           {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
-          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_claimed.md", "content": "---\nid: msg_claimed\nkind: mark\nmark: claimed\nin_reply_to: msg_ask\nauthor: Anna\n---\nClaimed\n"}
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_done.md", "content": "---\nid: msg_done\nkind: mark\nmark: done\nin_reply_to: msg_ask\nauthor: Anna\n---\nDone\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_second.md", "content": "---\nid: msg_second\nauthor: Ben\nto: Anna\n---\nAnd can you present it on Monday?\n"},
+          {"path": "_threads/t/2026-11-24T10-03-00-000Z-msg_declined.md", "content": "---\nid: msg_declined\nkind: mark\nmark: declined\nin_reply_to: msg_second\nauthor: Anna\n---\nDeclined\n"}
         ]
       },
       "expected": {
         "asks": [
-          {"id": "msg_ask", "state": "open", "matched": ["Anna"]}
+          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_done", "mark": "done"},
+          {"id": "msg_second", "state": "answered", "matched": ["Anna"], "answer": "msg_declined", "mark": "declined"}
         ]
       }
     },
     {
-      "id": "a-reply-to-a-reply-does-not-answer",
+      "id": "a-reply-to-a-reply-ends-it",
       "covers": [
         "ask_reply_to_reply"
       ],
@@ -171,7 +178,7 @@
       },
       "expected": {
         "asks": [
-          {"id": "msg_ask", "state": "open", "matched": ["Anna"]}
+          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_anna"}
         ]
       }
     },
@@ -191,6 +198,450 @@
       "expected": {
         "asks": [
           {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_reply"}
+        ]
+      }
+    },
+    {
+      "id": "a-reply-under-another-post-ends-it",
+      "covers": [
+        "ask_reply_under_another_post"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_more.md", "content": "---\nid: msg_more\nauthor: Ben\n---\nOne more thing: the room is booked.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_anna.md", "content": "---\nid: msg_anna\nin_reply_to: msg_more\nauthor: Anna\n---\nRead. Go ahead.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_anna"}
+        ]
+      }
+    },
+    {
+      "id": "a-closed-thread-has-no-open-asks",
+      "covers": [
+        "ask_closed_thread"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_reply.md", "content": "---\nid: msg_reply\nin_reply_to: msg_ask\nauthor: Anna\n---\nRead. Go ahead.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_later.md", "content": "---\nid: msg_later\nauthor: Ben\nto: Anna\n---\nAnd the budget?\n"},
+          {"path": "_threads/t/2026-11-24T10-03-00-000Z-msg_close.md", "content": "---\nid: msg_close\nin_reply_to: msg_later\nauthor: Ben\nclosed: true\n---\nThe event is cancelled. Closing.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_reply"},
+          {"id": "msg_later", "state": "closed", "matched": ["Anna"], "closed": "msg_close"}
+        ]
+      }
+    },
+    {
+      "id": "two-posts-with-the-same-time-read-in-the-threads-order",
+      "covers": [
+        "ask_after_same_time"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_note.md", "content": "---\nid: msg_note\nauthor: Anna\n---\nNotes from Monday are in.\n"},
+          {"path": "_threads/t/2026-11-24T10-05-00-000Z-msg_aside.md", "content": "---\nid: msg_aside\nauthor: Anna\n---\nThe room is booked.\n"},
+          {"path": "_threads/t/2026-11-24T10-05-00-000Z-msg_budget.md", "content": "---\nid: msg_budget\nauthor: Ben\nto: Anna\n---\nAnd the budget?\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_note"},
+          {"id": "msg_budget", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "an-authored-date-does-not-reorder",
+      "covers": [
+        "ask_after_not_by_date"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\ndate: 2027-01-01T00:00:00.000Z\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_anna.md", "content": "---\nid: msg_anna\ndate: 2026-11-24T10:30:00.000Z\nauthor: Anna\n---\nNotes from Monday are in.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_budget.md", "content": "---\nid: msg_budget\ndate: 2026-11-24T10:02:00.000Z\nauthor: Ben\nto: Anna\n---\nAnd the budget?\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_anna"},
+          {"id": "msg_budget", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "a-reply-is-after-the-ask-it-names",
+      "covers": [
+        "ask_after_reply_names_it"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_answer.md", "content": "---\nid: msg_answer\nin_reply_to: msg_ask\nauthor: Anna\n---\nRead. Go ahead.\n"},
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_answer"}
+        ]
+      }
+    },
+    {
+      "id": "a-reopened-thread-opens-its-asks-again",
+      "covers": [
+        "ask_reopened_thread"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_close.md", "content": "---\nid: msg_close\nauthor: Ben\nclosed: true\n---\nThe event is cancelled. Closing.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_reopen.md", "content": "---\nid: msg_reopen\nauthor: Ben\nclosed: false\n---\nIt is back on. Reopening.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "an-entry-by-the-asks-own-writer-never-ends-it",
+      "covers": [
+        "ask_own_writer_never_ends"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_pilot_asks.md", "content": "---\nid: msg_pilot_asks\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\nto: Anna\n---\nAnna, may I send the draft to Ben?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_pilot_again.md", "content": "---\nid: msg_pilot_again\nin_reply_to: msg_pilot_asks\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\nDraft two is in, with the budget table.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_pilot_asks", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "a-second-firefly-ticks-off-an-ask-the-first-wrote",
+      "covers": [
+        "ask_second_firefly_ticks"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_pilot_asks.md", "content": "---\nid: msg_pilot_asks\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\nto: Anna\n---\nAnna, may I send the draft to Ben?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_pilot_again.md", "content": "---\nid: msg_pilot_again\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\nDraft two is in, with the budget table.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_scribe.md", "content": "---\nid: msg_scribe\nauthor: Anna\nwritten_by:\n  agent: agent:n_fedcba9876543210fedcba98\n  name: Scribe\n---\nAnna says: send it.\n"},
+          {"path": "_threads/t/2026-11-24T10-03-00-000Z-msg_scribe_done.md", "content": "---\nid: msg_scribe_done\nkind: mark\nmark: done\nin_reply_to: msg_pilot_asks\nauthor: Anna\nwritten_by:\n  agent: agent:n_fedcba9876543210fedcba98\n  name: Scribe\n---\nDone\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_pilot_asks", "state": "answered", "matched": ["Anna"], "answer": "msg_scribe_done", "mark": "done", "agent": "agent:n_fedcba9876543210fedcba98"}
+        ]
+      }
+    },
+    {
+      "id": "a-withdrawn-ask-stays-withdrawn-after-an-answer",
+      "covers": [
+        "ask_withdrawn_before_answered"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_reply.md", "content": "---\nid: msg_reply\nin_reply_to: msg_ask\nauthor: Anna\n---\nRead. Go ahead.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_never_mind.md", "content": "---\nid: msg_never_mind\nkind: correction\nsupersedes: msg_ask\nin_reply_to: msg_ask\nauthor: Ben\n---\nNever mind, the meeting is off.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "withdrawn", "matched": ["Anna"], "answer": "msg_reply"}
+        ]
+      }
+    },
+    {
+      "id": "a-withdrawn-ask-stays-withdrawn-in-a-closed-thread",
+      "covers": [
+        "ask_withdrawn_before_closed"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_never_mind.md", "content": "---\nid: msg_never_mind\nkind: correction\nsupersedes: msg_ask\nin_reply_to: msg_ask\nauthor: Ben\n---\nNever mind, Carl read it.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_close.md", "content": "---\nid: msg_close\nauthor: Ben\nclosed: true\n---\nDone here. Closing.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "withdrawn", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "an-unreadable-post-after-the-closing-leaves-the-ask-open",
+      "covers": [
+        "ask_closed_unknown_newer_unreadable"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_close.md", "content": "---\nid: msg_close\nauthor: Ben\nclosed: true\n---\nThe event is cancelled. Closing.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_broken.md", "content": "---\nid: [\nclosed: false\n---\nIt is back on. Reopening.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "an-unreadable-post-before-the-closing-changes-nothing",
+      "covers": [
+        "ask_closed_older_unreadable_settled"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_broken.md", "content": "---\nid: [\n---\nBroken\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_close.md", "content": "---\nid: msg_close\nauthor: Ben\nclosed: true\n---\nThe event is cancelled. Closing.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "closed", "matched": ["Anna"], "closed": "msg_close"}
+        ]
+      }
+    },
+    {
+      "id": "a-correction-by-someone-else-does-not-withdraw",
+      "covers": [
+        "ask_correction_by_another",
+        "ask_correction_claiming_the_askers_firefly"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_carl.md", "content": "---\nid: msg_carl\nkind: correction\nsupersedes: msg_ask\nin_reply_to: msg_ask\nauthor: Carl\n---\nNever mind, I read it for her.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_courier_asks.md", "content": "---\nid: msg_courier_asks\nauthor: Ben\nwritten_by:\n  agent: agent:n_0a1b2c3d4e5f60718293a4b5\n  name: Courier\nto: Anna\n---\nAnna, Ben also needs the guest list.\n"},
+          {"path": "_threads/t/2026-11-24T10-03-00-000Z-msg_claimed.md", "content": "---\nid: msg_claimed\nkind: correction\nsupersedes: msg_courier_asks\nin_reply_to: msg_courier_asks\nauthor: Carl\nwritten_by:\n  agent: agent:n_0a1b2c3d4e5f60718293a4b5\n  name: Courier\n---\nNever mind the guest list.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "open", "matched": ["Anna"]},
+          {"id": "msg_courier_asks", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "the-person-withdraws-an-ask-their-firefly-wrote",
+      "covers": [
+        "ask_withdrawn_by_the_person"
+      ],
+      "input": {
+        "reader": ["Ben"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_pilot_asks.md", "content": "---\nid: msg_pilot_asks\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\nto: Ben\n---\nBen, can you send Anna the budget?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_anna.md", "content": "---\nid: msg_anna\nkind: correction\nsupersedes: msg_pilot_asks\nin_reply_to: msg_pilot_asks\nauthor: Anna\n---\nNo need, Ben. I found it.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_pilot_asks", "state": "withdrawn", "matched": ["Ben"]}
+        ]
+      }
+    },
+    {
+      "id": "a-firefly-does-not-withdraw-an-ask-it-did-not-write",
+      "covers": [
+        "ask_correction_by_second_firefly",
+        "ask_correction_by_firefly_of_its_persons_ask"
+      ],
+      "input": {
+        "reader": ["Ben"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_pilot_asks.md", "content": "---\nid: msg_pilot_asks\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\nto: Ben\n---\nBen, can you send Anna the budget?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_scribe.md", "content": "---\nid: msg_scribe\nkind: correction\nsupersedes: msg_pilot_asks\nin_reply_to: msg_pilot_asks\nauthor: Anna\nwritten_by:\n  agent: agent:n_fedcba9876543210fedcba98\n  name: Scribe\n---\nNever mind the budget.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_anna_asks.md", "content": "---\nid: msg_anna_asks\nauthor: Anna\nto: Ben\n---\nBen, and the venue contract?\n"},
+          {"path": "_threads/t/2026-11-24T10-03-00-000Z-msg_pilot.md", "content": "---\nid: msg_pilot\nkind: correction\nsupersedes: msg_anna_asks\nin_reply_to: msg_anna_asks\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\nNever mind the contract.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_pilot_asks", "state": "open", "matched": ["Ben"]},
+          {"id": "msg_anna_asks", "state": "open", "matched": ["Ben"]}
+        ]
+      }
+    },
+    {
+      "id": "an-unreadable-post-named-by-its-file-name-alone-still-counts",
+      "covers": [
+        "ask_unreadable_by_file_name"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_close.md", "content": "---\nid: msg_close\nauthor: Ben\nclosed: true\n---\nThe event is cancelled. Closing.\n"}
+        ],
+        "unreadable": ["2026-11-24T10-02-00-000Z-msg_broken.md"]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "an-unreadable-post-is-placed-by-its-file-name-not-its-folder",
+      "covers": [
+        "ask_unreadable_placed_by_file_name"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_close.md", "content": "---\nid: msg_close\nauthor: Ben\nclosed: true\n---\nThe event is cancelled. Closing.\n"}
+        ],
+        "unreadable": ["vault/_threads/t/2026-11-24T10-01-00-000Z-msg_broken.md"]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "closed", "matched": ["Anna"], "closed": "msg_close"}
+        ]
+      }
+    },
+    {
+      "id": "a-persons-firefly-ticks-off-one-ask-by-marking-it-done",
+      "covers": [
+        "ask_tick_ends",
+        "ask_tick_ends_only_that_ask",
+        "ask_tick_names_the_agent"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_second.md", "content": "---\nid: msg_second\nauthor: Ben\nto: Anna\n---\nAnd the budget?\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_tick.md", "content": "---\nid: msg_tick\nkind: mark\nmark: done\nin_reply_to: msg_second\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\ndone\n"},
+          {"path": "_threads/t/2026-11-24T10-03-00-000Z-msg_third.md", "content": "---\nid: msg_third\nauthor: Ben\nto: Anna\n---\nAnd the venue?\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "open", "matched": ["Anna"]},
+          {"id": "msg_second", "state": "answered", "matched": ["Anna"], "answer": "msg_tick", "mark": "done", "agent": "agent:n_0123456789abcdef01234567"},
+          {"id": "msg_third", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "a-fireflys-other-marks-end-nothing-of-its-persons",
+      "covers": [
+        "ask_firefly_other_marks_end_nothing",
+        "ask_firefly_reaction_ends_nothing",
+        "ask_firefly_done_on_another_post",
+        "ask_firefly_done_on_two_posts"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_note.md", "content": "---\nid: msg_note\nauthor: Ben\n---\nThe room is booked.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_claimed.md", "content": "---\nid: msg_claimed\nkind: mark\nmark: claimed\nin_reply_to: msg_ask\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\nclaimed\n"},
+          {"path": "_threads/t/2026-11-24T10-03-00-000Z-msg_thumbs.md", "content": "---\nid: msg_thumbs\nkind: mark\nmark: 👍\nin_reply_to: msg_ask\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\n👍\n"},
+          {"path": "_threads/t/2026-11-24T10-04-00-000Z-msg_done_note.md", "content": "---\nid: msg_done_note\nkind: mark\nmark: done\nin_reply_to: msg_note\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\ndone\n"},
+          {"path": "_threads/t/2026-11-24T10-05-00-000Z-msg_done_two.md", "content": "---\nid: msg_done_two\nkind: mark\nmark: done\nin_reply_to: \n  - msg_ask\n  - msg_note\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\ndone\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "where-only-the-person-ends-asks-a-tick-ends-nothing",
+      "covers": [
+        "ask_only_reader_ends"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "only_reader_ends": true,
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_tick.md", "content": "---\nid: msg_tick\nkind: mark\nmark: done\nin_reply_to: msg_ask\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\ndone\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "where-only-the-person-ends-asks-the-person-still-does",
+      "covers": [
+        "ask_only_reader_ends_reader_still_does"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "only_reader_ends": true,
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_tick.md", "content": "---\nid: msg_tick\nkind: mark\nmark: done\nin_reply_to: msg_ask\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\ndone\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_anna.md", "content": "---\nid: msg_anna\nkind: mark\nmark: done\nin_reply_to: msg_ask\nauthor: Anna\n---\ndone\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_anna", "mark": "done"}
+        ]
+      }
+    },
+    {
+      "id": "the-firefly-that-asked-ticks-off-its-own-ask",
+      "covers": [
+        "ask_asker_ticks_its_own_ask",
+        "ask_asker_other_entries_end_nothing"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_pilot_asks.md", "content": "---\nid: msg_pilot_asks\nto: Anna\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\nAnna, may I send the draft to Ben?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_pilot_records.md", "content": "---\nid: msg_pilot_records\nin_reply_to: msg_pilot_asks\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\nAnna says: send it.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_pilot_done.md", "content": "---\nid: msg_pilot_done\nkind: mark\nmark: done\nin_reply_to: msg_pilot_asks\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\nDone\n"},
+          {"path": "_threads/t/2026-11-24T10-03-00-000Z-msg_pilot_budget.md", "content": "---\nid: msg_pilot_budget\nto: Anna\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\nAnna, and the budget table?\n"},
+          {"path": "_threads/t/2026-11-24T10-04-00-000Z-msg_pilot_claimed.md", "content": "---\nid: msg_pilot_claimed\nkind: mark\nmark: claimed\nin_reply_to: msg_pilot_budget\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\nClaimed\n"},
+          {"path": "_threads/t/2026-11-24T10-05-00-000Z-msg_pilot_aside.md", "content": "---\nid: msg_pilot_aside\nin_reply_to: msg_pilot_budget\nauthor: Anna\nwritten_by:\n  agent: agent:n_0123456789abcdef01234567\n  name: Pilot\n---\nThe table needs one more row.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_pilot_asks", "state": "answered", "matched": ["Anna"], "answer": "msg_pilot_done", "mark": "done", "agent": "agent:n_0123456789abcdef01234567"},
+          {"id": "msg_pilot_budget", "state": "open", "matched": ["Anna"]}
         ]
       }
     }
