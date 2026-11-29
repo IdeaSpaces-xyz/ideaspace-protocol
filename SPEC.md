@@ -275,6 +275,7 @@ not. Missing identity, unborn HEAD, dirt, remote unavailability, or an unresolve
 cause identity minting, fetch, upload, publication, or repinning; the producer omits the portable
 `map` block and may retain a useful local rendering.
 
+**Leaving the protocol.** This paragraph and the three after it describe one host's grant system and leave in a later release; what stays is [Access is the host's](#access).
 The version-one access contract is [schema/access.md](schema/access.md). Its vocabulary reference
 is **The access pattern across surfaces**, version one (2026-11-07), **The words of access**;
 this spec does not maintain a second display vocabulary. Machine relations are discover, view,
