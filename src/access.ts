@@ -93,11 +93,13 @@ export function accessLevelProfile(
   if (target === "vault") return { status: "not_applicable" };
   if (target === "space") return level === "commenter" || level === "copy" ? { status: "not_applicable" }
     : { status: "grantable", capabilities: level === "editor" ? ["discover", "view", "edit"] : ["discover", "view"] };
-  if (target === "thread" && (level === "editor" || level === "copy")) return { status: "not_applicable" };
+  // A Thread has no Copy (2026-11-29, 13:37): Read, Participate (commenter), Collaborate (editor).
+  if (target === "thread" && level === "copy") return { status: "not_applicable" };
   // Content has no comments, only Threads about it (2026-11-29), so no Commenter.
   if (target !== "thread" && level === "commenter") return { status: "not_applicable" };
   const rights: Capability[] = { viewer: ["view"], copy: ["view", "fork"], commenter: ["comment"], editor: ["edit"] }[level] as Capability[];
-  if (level === "editor" && context.companyVault) rights.push("reshare");
+  // A Thread's Collaborate invites others; content's shares onward only in a Company Space.
+  if (level === "editor" && (context.companyVault || target === "thread")) rights.push("reshare");
   // Applicable rights only: an Editor of a folder or Note has its past, never Git.
   return { status: "grantable", capabilities: expandCapabilities(rights).filter((r) => applicableRelations(target).includes(r)) };
 }
@@ -165,8 +167,6 @@ export function parseAccessGrant(input: unknown): AccessGrantParseResult {
       (subject.kind === "public" && subject.id !== "*")) issues.push("invalid_subject");
   if (!Array.isArray(capabilities) || capabilities.length === 0 || !capabilities.every(isValidCapability))
     issues.push("invalid_capabilities");
-  if (record(target) && target.kind === "thread" && Array.isArray(capabilities) && capabilities.includes("edit"))
-    issues.push("thread_has_no_editor");
   if (record(target) && target.kind === "thread" && Array.isArray(capabilities) &&
       capabilities.some((right) => right === "fork" || right === "pull")) issues.push("thread_has_no_copy");
   if (record(subject) && subject.kind === "public" && Array.isArray(capabilities) &&
@@ -270,7 +270,7 @@ const hiddenAnswer = (): AccessAnswer => ({ allowed: false, missing: null, knock
 const applicableRelations = (kind: AccessTargetKind): AccessRelation[] => {
   if (kind === "conversation") return ["discover", "view", "owner"];
   if (kind === "space") return ["discover", "view", "edit", "reshare", "owner"];
-  if (kind === "thread") return ["discover", "view", "comment", "reshare", "owner"];
+  if (kind === "thread") return ["discover", "view", "comment", "edit", "reshare", "owner"];
   if (kind === "vault") return ["owner"];
   // Content: no comment (Threads carry it), and pull on a whole Repo only.
   return [...CAPABILITIES.filter((r) => r !== "comment" && (r !== "pull" || kind === "repo")), "owner"];
@@ -396,6 +396,37 @@ export function who(facts: AccessFacts, requester: AccessActor, candidates: read
   return candidates.flatMap((actor) => {
     const paths = evaluatedPaths(facts, actor, target, relation, now);
     return paths.length ? [{ actor, paths }] : [];
+  });
+}
+
+/** A hosted Thread's acts and the relations each needs (2026-11-29, 13:37), on the Thread or on its new parent. */
+export const THREAD_ACT_CHECKS = {
+  read: [{ on: "thread", relation: "view" }],
+  post: [{ on: "thread", relation: "comment" }],
+  rename: [{ on: "thread", relation: "edit" }],
+  set_about: [{ on: "thread", relation: "edit" }],
+  set_parent: [{ on: "thread", relation: "edit" }, { on: "parent", relation: "comment" }],
+  invite: [{ on: "thread", relation: "reshare" }],
+  remove_member: [{ on: "thread", relation: "owner" }],
+  close: [{ on: "thread", relation: "owner" }],
+  delete: [{ on: "thread", relation: "owner" }],
+} as const satisfies Record<string, readonly { on: "thread" | "parent"; relation: AccessRelation }[]>;
+export type ThreadAct = keyof typeof THREAD_ACT_CHECKS;
+
+/**
+ * Whether one actor may do one act on a hosted Thread, by its checks on one supplied snapshot. Hanging a
+ * Thread under a parent (`set_parent`) asks Collaborate on the Thread and Participate (comment) on the
+ * parent, since a child shows its words to the parent's people. Each check intersects person, agent and
+ * consent inside `check`, as everywhere.
+ */
+export function threadAct(facts: AccessFacts, actor: AccessActor, act: ThreadAct, thread: AccessTarget, now: number, parent?: AccessTarget): boolean {
+  const checks = THREAD_ACT_CHECKS[act];
+  if (!checks || thread?.kind !== "thread") return false;
+  return checks.every(({ on, relation }) => {
+    const target = on === "thread" ? thread : parent;
+    // A parent is another hosted Thread; a Thread is never its own parent.
+    if (target?.kind !== "thread" || (on === "parent" && sameTarget(target, thread))) return false;
+    return check(facts, actor, target, relation, now).allowed;
   });
 }
 

@@ -14,7 +14,8 @@ label map here. This contract defines machine relations, not display text or tra
 ## Relations
 
 `discover` knows an object exists; `view` reads its current snapshot; `history` browses past
-versions in IdeaSpaces, separately from view; `comment` posts in a hosted Thread; `edit` changes content;
+versions in IdeaSpaces, separately from view; `comment` posts in a hosted Thread; `edit` changes content,
+or a hosted Thread's name, `about` and `parent`;
 `fork` takes an independent current-state copy without history; `pull` takes whole Git history;
 `reshare` passes on rights already held. `owner` is ownership, never a grant.
 
@@ -28,7 +29,8 @@ No implication widens scope: a Note Editor gains nothing on the Repo root. Appli
 filters the closure: edit on a Space's Map does not give comment, fork or pull on what it points at.
 
 `CAPABILITY_LADDER` is content's display spine `discover, view, fork, edit` (find, Read, Copy,
-Collaborate), not a privilege rank; a Thread's is `discover, view, comment`. `CAPABILITY_OPTIONS`
+Collaborate), not a privilege rank; a Thread's is `discover, view, comment, edit` (find, Read,
+Participate, Collaborate). `CAPABILITY_OPTIONS`
 is `reshare` alone, Allow sharing: copy is a level and the past is Collaborate's, never ticks.
 `CAPABILITY_OPTION_IMPLIED_AT` is `{}`: no level implies an option. `capabilityRank` is deprecated
 and never authority. `isValidCapability` accepts the eight
@@ -41,7 +43,7 @@ on a whole Repo. "No, git history is part of collaboration": **on content, a gra
 `pull` count only beside `edit`.** A history row on a person's, group's or the public's grant
 without edit gives nothing, not even view; beside view or fork it adds nothing. Copy is a level, not
 a tick. "There actually are no comments. There are threads about something": content has no
-Commenter and no `comment` relation; a hosted Thread keeps Viewer and Commenter. No public cloning:
+Commenter and no `comment` relation; a hosted Thread has its own three levels (below). No public cloning:
 a public grant never holds edit, so its `pull` gives nothing.
 
 **Settled 2026-11-27, replacing 2026-11-09's "does not include history":** "Collaborate
@@ -75,13 +77,13 @@ nor history.
 | A Space's Map (API kind `space`; the API's Home Space is the Space's own Map) | Viewer views the Map; Editor adds items (`edit`); Allow sharing adds people (`reshare`). No Commenter. No content inheritance. |
 | Repo | All relations except comment. Levels: `viewer` is Read (view); `copy` is Copy (view, fork); `editor` is Collaborate (edit). No Commenter. |
 | Folder, Note | All except comment and pull. Levels as Repo; the Repo's owner owns everything below. No independent ownership row. |
-| Hosted Thread | Viewer, Commenter, Owner, Allow sharing. No Editor, Copy, fork or pull. Only its owner manages its Agreement, name and closure. |
+| Hosted Thread | discover, view, comment, edit, reshare, owner. Levels: `viewer` is Read (view); `commenter` is Participate (comment); `editor` is Collaborate (edit and reshare: renames, sets `about` and `parent`, invites). No Copy, fork, pull or history. Its owner closes, deletes, removes people and keeps its Agreement. |
 | Conversation | Its canonical human owner only: discover, view, owner. No grants, export or agent access. |
 
 `accessLevelProfile` returns `grantable` with the applicable expanded rights (a Repo Editor's
 include history and pull; a folder or Note Editor's include history, not pull; a Copy's are view and
 fork), `owner` (not a transferable set), or `not_applicable` (a Commenter on content, a Copy on a
-Space's Map or a Thread). On content, `{companyVault: true}` adds reshare to Editor.
+Space's Map or a Thread). On content, `{companyVault: true}` adds reshare to Editor; a Thread's Editor always includes it.
 It does not add sharing to the Editor of a Space's Map. Company context is supplied, never authenticated here.
 `owner` on a folder/Note profile describes the inherited Repo relationship, not a new owner row.
 
@@ -103,8 +105,8 @@ are `space | repo | folder | note | thread`; IDs are opaque nonempty strings. Su
 
 `parseAccessGrant` returns `valid` with the unchanged grant or `invalid` with ordered issues:
 `invalid_grant`, or `invalid_target`, `invalid_subject`, `invalid_capabilities`,
-`thread_has_no_editor`, `thread_has_no_copy`, `invalid_public_capabilities`, as applicable.
-Thread grants cannot contain edit/fork/pull. Public cannot comment/edit/reshare. Accepting a
+`thread_has_no_copy`, `invalid_public_capabilities`, as applicable.
+Thread grants cannot contain fork/pull (`thread_has_no_editor` is retired: a Thread takes edit since 2026-11-29). Public cannot comment/edit/reshare. Accepting a
 capability structurally is not permission to perform an inapplicable operation (e.g. forking a Space's Map).
 Every relation is positive. `closed`/`blocked` is reserved for 1.1, not a version-one grant.
 
@@ -175,6 +177,31 @@ hidden objects alike. Paths carry `source` (grant/owner/company_discover/signed_
 `target`, `subject`, and `via` (source then descendants). All direct, group and parent-folder
 paths are retained, including both person and ceiling evidence for sessions. Candidates and
 membership expansion are host-supplied; this is not an identity directory.
+
+## A hosted Thread's levels and acts
+
+**Settled 2026-11-29, 13:37:** "Owner, collaborator, participant. Collaborators can update about, the
+name, invite others, change about and parent. Participants are commentators. We should align this
+with our other grant levels so it feels natural." Both ladders read Read … Collaborate; only the middle
+step differs, Copy for content and Participate for a Thread. A Thread's Collaborate is edit and reshare
+together: it invites by its level, while content's shares onward only in a Company Space.
+
+`THREAD_ACT_CHECKS` (in the evaluation vectors as `thread_acts`) names what each act asks, on the Thread
+and, for `set_parent`, on the new parent. `threadAct(facts, actor, act, thread, now, parent?)` is true
+only when every check allows, on one supplied snapshot:
+
+| Act | Checks |
+|---|---|
+| `read` | view on the Thread |
+| `post` | comment on the Thread |
+| `rename`, `set_about` | edit on the Thread |
+| `set_parent` | edit on the Thread **and** comment on the parent, another hosted Thread: a child shows its words to the parent's people, so whoever hangs it must be able to post there |
+| `invite` | reshare on the Thread |
+| `remove_member`, `close`, `delete` | owner of the Thread |
+
+Opening a subthread is `set_parent` by its new owner. **Not fixed here:** whether a child takes its
+parent's people, at which level, and how stored Viewer, Commenter and Allow sharing rows map onto the
+three levels. Those wait on the service's scope; this contract still has no Thread-to-Thread inheritance.
 
 ## The Space's Map, discovery and hosted Threads
 

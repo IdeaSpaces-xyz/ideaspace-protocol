@@ -203,7 +203,10 @@ plus pull on the Repo root; pull implies history. The agent's half (ceiling and 
 history and pull itself. 2026-11-29 ("I think this model is the right one"): content takes Read
 (viewer), Copy (copy) and Collaborate (editor); no reader gets the past, so on content a grant's
 history or pull counts only beside edit; copy is a level, not a tick; content has no Commenter.
-Not fixed, no new vector: whether that rule also filters an agent's ceiling; it doesn't today. Not fixed, no vector: the legacy combined copy (`copy`, `allow_copying`)
+Not fixed, no new vector: whether that rule also filters an agent's ceiling; it doesn't today.
+2026-11-29, 13:37: a hosted Thread takes Read, Participate (commenter) and Collaborate (editor: edit and
+reshare); `THREAD_ACT_CHECKS` and `threadAct` say what each act asks, and hanging a Thread under a
+parent asks comment on the parent. Not fixed: Thread-to-Thread inheritance and how stored rows map. Not fixed, no vector: the legacy combined copy (`copy`, `allow_copying`)
 still reads as fork+pull until its stored rows are counted.
 A Space's Map lists the Space's discoverable items; hosted Threads have no export.
 

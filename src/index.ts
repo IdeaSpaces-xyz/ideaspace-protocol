@@ -534,7 +534,7 @@ export type {
   AccessGrantParseResult, LegacyCapabilityMapping, AccessOwnership, AccessOwnershipParseResult, CopyOperationRequirements,
 } from "./access.js";
 
-export { check, list, who, companyRepoViewerGrant } from "./access.js";
+export { check, list, who, companyRepoViewerGrant, threadAct, THREAD_ACT_CHECKS, type ThreadAct } from "./access.js";
 
 // The four verbs — the pure shape of schema/verbs.md: request validation with the three guards,
 // the answer check (said first, closed facts, next a verb call), the one render, and the spelling

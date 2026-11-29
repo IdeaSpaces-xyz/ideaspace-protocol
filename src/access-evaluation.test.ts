@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { check, list, who, companyRepoViewerGrant, type AccessFacts, type AccessActor, type AccessTarget, type AccessRelation, type AccessTargetKind } from "./access.js";
+import { check, list, who, companyRepoViewerGrant, threadAct, THREAD_ACT_CHECKS, type AccessFacts, type AccessActor, type AccessTarget, type AccessRelation, type AccessTargetKind, type ThreadAct } from "./access.js";
 import * as protocol from "./index.js";
 const manifestUrl = new URL("../conformance/access/manifest.json", import.meta.url);
 const manifest = JSON.parse(readFileSync(manifestUrl, "utf8"));
@@ -8,14 +8,18 @@ interface Input {
   facts: AccessFacts; actor: AccessActor; target: AccessTarget; relation: AccessRelation; now: number;
   kind: AccessTargetKind; requireComplete?: boolean; requester: AccessActor; candidates: AccessActor[];
   repo: string; organisation: string;
+  act: ThreadAct; thread: AccessTarget; parent?: AccessTarget;
 }
-const { vectors, git_access } = JSON.parse(readFileSync(new URL(manifest.evaluation_vectors, manifestUrl), "utf8")) as {
+const { vectors, git_access, thread_acts } = JSON.parse(readFileSync(new URL(manifest.evaluation_vectors, manifestUrl), "utf8")) as {
   git_access: { target_kind: AccessTargetKind; checks: AccessRelation[]; combine: string; same_snapshot: boolean };
+  thread_acts: Record<string, { on: "thread" | "parent"; relation: AccessRelation }[]>;
   vectors: { id: string; coverage: string[]; operation: string; input: Input; expected: unknown }[];
 };
 describe("version-one evaluator vectors (language-neutral)", () => {
   it("publishes every query at the package root and keeps all nine quirks named", () => {
     expect(git_access).toMatchObject({ target_kind: "repo", checks: ["edit", "pull"], combine: "all", same_snapshot: true });
+    expect(thread_acts).toEqual(THREAD_ACT_CHECKS);
+    expect(protocol.threadAct).toBe(threadAct);
     expect(protocol.check).toBe(check);
     expect(protocol.list).toBe(list);
     expect(protocol.who).toBe(who);
@@ -31,6 +35,17 @@ describe("version-one evaluator vectors (language-neutral)", () => {
       case "git_access": actual = i.target.kind === git_access.target_kind && git_access.checks.every((r) =>
         check(i.facts, i.actor, i.target, r, i.now).allowed); break;
       case "check": actual = check(i.facts, i.actor, i.target, i.relation, i.now); break;
+      case "thread_act": {
+        actual = threadAct(i.facts, i.actor, i.act, i.thread, i.now, i.parent);
+        // The language-neutral reading: every listed check, on the Thread or on another Thread as parent.
+        const byTable = thread_acts[i.act].every(({ on, relation }) => {
+          const target = on === "thread" ? i.thread : i.parent;
+          return !!target && target.kind === "thread" && (on === "thread" || target.id !== i.thread.id) &&
+            check(i.facts, i.actor, target, relation, i.now).allowed;
+        });
+        expect(byTable).toBe(actual);
+        break;
+      }
       case "list": actual = list(i.facts, i.actor, i.kind, i.relation, i.now, i.requireComplete); break;
       case "who": actual = who(i.facts, i.requester, i.candidates, i.target, i.relation, i.now); break;
       case "company_repo_grant": actual = companyRepoViewerGrant(i.repo, i.organisation); break;
