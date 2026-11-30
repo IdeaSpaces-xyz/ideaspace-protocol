@@ -330,7 +330,7 @@ uncommitted working-tree content; verifying this is the producing harness's resp
 ## Access vocabulary
 
 The canonical words, levels, implications and migration table are in
-[access.md](access.md). The historical Maps entrypoint re-exports the same declarations;
+[access.md](access.md), which is deprecated and leaves the protocol in a later release. The historical Maps entrypoint re-exports the same declarations;
 it does not own another vocabulary.
 
 A Map's depth ceiling is a representation limit, not an access grant. `view` on each

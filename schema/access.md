@@ -1,5 +1,13 @@
 # Access, version one
 
+> **Leaving the protocol.** This page, its reference functions and its vectors describe one host's
+> grant system, and a host's grant system is the host's own. They leave the protocol in a later
+> release. Until then nothing here changes: no meaning is added, and every export still works.
+> Deprecated with it: every export of `src/access.ts`, from the package root and from
+> `@ideaspaces/protocol/maps`, and the three subpaths `@ideaspaces/protocol/access`,
+> `@ideaspaces/protocol/schema/access` and `@ideaspaces/protocol/conformance/access`. What stays in
+> the protocol is three rules, in [SPEC.md, Access is the host's](../SPEC.md#access).
+
 This is a portable statement and evaluation contract, not an authorization service. The pure
 reference functions take supplied facts; they do not resolve identities, read a database, issue
 credentials, store grants, filter exports or implement transport. No engine is chosen.

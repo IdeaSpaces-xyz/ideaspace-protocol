@@ -524,6 +524,8 @@ export type { PersistedChange, ArmingDecision } from "./surface-state.js";
 
 
 // Canonical access shape (the historical maps import path re-exports the same words).
+// Deprecated: the access schema leaves the protocol in a later release; a host's grant system is
+// the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
 export {
   CAPABILITIES, ACCESS_LEVELS, ACCESS_TARGET_KINDS, ACTING_SUBJECT_KINDS, OWNING_SUBJECT_KINDS,
   isActingSubjectKind, expandCapabilities, COMPANY_MEMBER_CAPABILITIES, copyOperationRequirements,

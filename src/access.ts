@@ -1,50 +1,89 @@
-/** Portable access words and set operations. No identity lookup, policy store or enforcement. */
+/**
+ * Portable access words and set operations. No identity lookup, policy store or enforcement.
+ *
+ * Leaving the protocol: a host's grant system is the host's own. Every export here, the
+ * `@ideaspaces/protocol/access` subpath, and the names re-exported from the package root and from
+ * `@ideaspaces/protocol/maps` are deprecated and go in a later release. Nothing changes until then.
+ * The three rules that stay are in SPEC.md, "Access is the host's".
+ */
+
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export const SUBJECT_KINDS = ["person", "team", "organisation", "agent", "public"] as const;
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type SubjectKind = (typeof SUBJECT_KINDS)[number];
-/** Organisations own and receive grants, but never act. Agents act, but never own. */
+/**
+ * Organisations own and receive grants, but never act. Agents act, but never own.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export const ACTING_SUBJECT_KINDS = ["person", "agent"] as const;
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export const OWNING_SUBJECT_KINDS = ["person", "organisation"] as const;
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type ActingSubjectKind = (typeof ACTING_SUBJECT_KINDS)[number];
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export function isActingSubjectKind(input: unknown): input is ActingSubjectKind {
   return (ACTING_SUBJECT_KINDS as readonly unknown[]).includes(input);
 }
 
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export const CAPABILITIES = ["discover", "view", "history", "comment", "edit", "fork", "pull", "reshare"] as const;
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type Capability = (typeof CAPABILITIES)[number];
-/** The ordered spine only, not a total order over rights. Never authorize by rank. */
+/**
+ * The ordered spine only, not a total order over rights. Never authorize by rank.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export const CAPABILITY_LADDER = ["discover", "view", "comment", "edit"] as const;
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export const CAPABILITY_OPTIONS = ["history", "fork", "pull", "reshare"] as const;
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type CapabilityOption = (typeof CAPABILITY_OPTIONS)[number];
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export const CAPABILITY_OPTION_IMPLIED_AT: Partial<Record<CapabilityOption, Capability>> = { history: "pull", fork: "edit" };
-/** Company membership grants discovery, never an implicit content-reading default. */
+/**
+ * Company membership grants discovery, never an implicit content-reading default.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export const COMPANY_MEMBER_CAPABILITIES = ["discover"] as const;
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export const MAP_DISCLOSURE_CAPABILITY: Capability = "view";
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export const ACCESS_LEVELS = ["viewer", "commenter", "editor", "owner"] as const;
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export const ACCESS_TARGET_KINDS = ["vault", "space", "repo", "folder", "note", "thread", "conversation"] as const;
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type AccessTargetKind = (typeof ACCESS_TARGET_KINDS)[number];
 const CONTENT_COPY_TARGETS: readonly string[] = ["repo", "folder", "note"];
 
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export function normalizeSubjectKind(input: string): SubjectKind | null {
   const value = input.trim().toLowerCase();
   if (value === "organization") return "organisation";
   return isValidSubjectKind(value) ? value : null;
 }
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export function isValidSubjectKind(input: unknown): input is SubjectKind {
   return typeof input === "string" && (SUBJECT_KINDS as readonly string[]).includes(input);
 }
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export function isValidCapability(input: unknown): input is Capability {
   return typeof input === "string" && (CAPABILITIES as readonly string[]).includes(input);
 }
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export function isValidCapabilityOption(input: unknown): input is CapabilityOption {
   return typeof input === "string" && (CAPABILITY_OPTIONS as readonly string[]).includes(input);
 }
-/** @deprecated Display order of the spine only; options and unknown names return -1. */
+/** @deprecated Display order of the spine only; options and unknown names return -1. Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export function capabilityRank(capability: string): number {
   return (CAPABILITY_LADDER as readonly string[]).indexOf(capability);
 }
 
-/** Implication closure only, in CAPABILITIES order. Target scope and operation requirements still apply. */
+/**
+ * Implication closure only, in CAPABILITIES order. Target scope and operation requirements still apply.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export function expandCapabilities(input: readonly Capability[]): Capability[] {
   const rights = new Set(input);
   if (rights.has("edit")) rights.add("comment");
@@ -56,12 +95,16 @@ export function expandCapabilities(input: readonly Capability[]): Capability[] {
   return CAPABILITIES.filter((right) => rights.has(right));
 }
 
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type AccessLevelProfile =
   | { status: "grantable"; capabilities: Capability[] }
   | { status: "owner" }
   | { status: "not_applicable" };
 
-/** Owner is a relationship, never a stronger grant that a resharer can pass on. */
+/**
+ * Owner is a relationship, never a stronger grant that a resharer can pass on.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export function accessLevelProfile(
   target: AccessTargetKind,
   level: AccessLevel,
@@ -79,12 +122,16 @@ export function accessLevelProfile(
   return { status: "grantable", capabilities: expandCapabilities(rights) };
 }
 
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type CopyOperationRequirements =
   | { status: "applicable"; history: "none" }
   | { status: "applicable"; history: "whole" }
   | { status: "refused"; reason: "copy_not_supported" | "pull_requires_whole_repo" | "closed_branch" };
 
-/** Copy shape only, not authorization or an exporter. A closed fact is reserved and refused in v1. */
+/**
+ * Copy shape only, not authorization or an exporter. A closed fact is reserved and refused in v1.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export function copyOperationRequirements(
   target: AccessTargetKind,
   operation: "fork" | "pull",
@@ -100,27 +147,36 @@ export function copyOperationRequirements(
     : { status: "applicable", history: "whole" };
 }
 
-/** Already-resolved sets only. Every open still requires a fresh host access check. */
+/**
+ * Already-resolved sets only. Every open still requires a fresh host access check.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export function intersectAccessCapabilities(person: readonly Capability[], ceiling: readonly Capability[]): Capability[] {
   const agent = new Set(expandCapabilities(ceiling));
   return expandCapabilities(person).filter((right) => agent.has(right));
 }
-/** Tests the rights bound only, not the caller's authority, target state or grant validity. */
+/**
+ * Tests the rights bound only, not the caller's authority, target state or grant validity.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export function canPassAccess(held: readonly Capability[], requested: readonly Capability[]): boolean {
   const rights = new Set(expandCapabilities(held));
   return rights.has("reshare") && expandCapabilities(requested).every((right) => rights.has(right));
 }
 
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export interface AccessSubject extends Record<string, unknown> {
   kind: SubjectKind;
   /** Opaque identity. An organisation means its members; public uses '*'. */
   id: string;
 }
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export interface AccessGrant extends Record<string, unknown> {
   target: { kind: Exclude<AccessTargetKind, "vault" | "conversation">; id: string; [key: string]: unknown };
   subject: AccessSubject;
   capabilities: Capability[];
 }
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type AccessGrantParseResult =
   | { status: "valid"; grant: AccessGrant }
   | { status: "invalid"; issues: string[] };
@@ -128,7 +184,10 @@ const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 const identity = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
 
-/** Validate the portable statement only. No grants are written or access decisions made. */
+/**
+ * Validate the portable statement only. No grants are written or access decisions made.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export function parseAccessGrant(input: unknown): AccessGrantParseResult {
   if (!record(input)) return { status: "invalid", issues: ["invalid_grant"] };
   const issues: string[] = [];
@@ -149,14 +208,19 @@ export function parseAccessGrant(input: unknown): AccessGrantParseResult {
   return issues.length ? { status: "invalid", issues } : { status: "valid", grant: input as unknown as AccessGrant };
 }
 
-/** Ownership is separate from grants: agents never own, and Conversations have a human owner. */
+/**
+ * Ownership is separate from grants: agents never own, and Conversations have a human owner.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export interface AccessOwnership extends Record<string, unknown> {
   target: { kind: Exclude<AccessTargetKind, "folder" | "note">; id: string; [key: string]: unknown };
   owner: { kind: "person" | "organisation"; id: string; [key: string]: unknown };
 }
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type AccessOwnershipParseResult =
   | { status: "valid"; ownership: AccessOwnership }
   | { status: "invalid"; issues: string[] };
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export function parseAccessOwnership(input: unknown): AccessOwnershipParseResult {
   if (!record(input)) return { status: "invalid", issues: ["invalid_ownership"] };
   const { target, owner } = input;
@@ -170,11 +234,15 @@ export function parseAccessOwnership(input: unknown): AccessOwnershipParseResult
   return issues.length ? { status: "invalid", issues } : { status: "valid", ownership: input as unknown as AccessOwnership };
 }
 
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type LegacyCapabilityMapping =
   | { status: "mapped"; capabilities: Capability[] }
   | { status: "ignored" };
 
-/** Explicit migration of stored words, not permission to widen their target scope. */
+/**
+ * Explicit migration of stored words, not permission to widen their target scope.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export function mapLegacyCapability(target: AccessTargetKind, name: string): LegacyCapabilityMapping {
   if (target === "conversation" || target === "vault") return { status: "ignored" };
   if (["git_fetch", "space_copy", "git_push", "push"].includes(name) &&
@@ -198,9 +266,14 @@ export function mapLegacyCapability(target: AccessTargetKind, name: string): Leg
     : expandCapabilities(rights) };
 }
 
-/** Version-one evaluation: an immutable, freshly supplied snapshot, never a policy store. */
+/**
+ * Version-one evaluation: an immutable, freshly supplied snapshot, never a policy store.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export interface AccessTarget { kind: AccessTargetKind; id: string }
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export type AccessRelation = Capability | "owner";
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export interface AccessObject extends AccessTarget {
   /** Complete root-first content ancestry, derived by the host. Empty on non-content roots. */
   ancestors: AccessTarget[];
@@ -212,11 +285,13 @@ export interface AccessObject extends AccessTarget {
   /** Positive admission facts for hosted Threads. A pending knock supplies no admission. */
   admittedAgents?: string[];
 }
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export interface AccessActor {
   /** null is anonymous. Bare agents and organisations are not actors. */
   person: string | null;
   session?: { person: string; agent: string; allowedActs: Capability[]; expiresAt: number };
 }
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export interface AccessFacts {
   objects: AccessObject[];
   grants: AccessGrant[];
@@ -229,7 +304,9 @@ export interface AccessFacts {
   /** Whether the host supplied a complete candidate listing (not an authority assertion). */
   complete: boolean;
 }
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export interface AccessAnswer { allowed: boolean; missing: AccessRelation | null; knock: boolean }
+/** @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's". */
 export interface AccessPath {
   source: "grant" | "owner" | "company_discover" | "signed_in";
   target: AccessTarget;
@@ -343,14 +420,20 @@ function evaluatedPaths(facts: AccessFacts, actor: AccessActor, target: AccessTa
   return ceiling.length ? [...person, ...ceiling] : [];
 }
 
-/** One check includes person ∩ agent grants ∩ consented acts; no I/O, cache, or ambient clock. */
+/**
+ * One check includes person ∩ agent grants ∩ consented acts; no I/O, cache, or ambient clock.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export function check(facts: AccessFacts, actor: AccessActor, target: AccessTarget, relation: AccessRelation, now: number): AccessAnswer {
   if (evaluatedPaths(facts, actor, target, relation, now).length) return { allowed: true, missing: null, knock: false };
   return evaluatedPaths(facts, actor, target, "discover", now).length
     ? { allowed: false, missing: relation, knock: true } : hiddenAnswer();
 }
 
-/** Enumerate only supplied candidates. A whole-tree consumer must demand a complete listing. */
+/**
+ * Enumerate only supplied candidates. A whole-tree consumer must demand a complete listing.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export function list(facts: AccessFacts, actor: AccessActor, kind: AccessTargetKind, relation: AccessRelation, now: number, requireComplete = false): { status: "complete" | "partial" | "incomplete"; items: AccessTarget[] } {
   const complete = facts.complete && facts.objects.every((o) => !!accessObject(facts, o));
   if (requireComplete && !complete) return { status: "incomplete", items: [] };
@@ -359,7 +442,10 @@ export function list(facts: AccessFacts, actor: AccessActor, kind: AccessTargetK
   return { status: complete ? "complete" : "partial", items };
 }
 
-/** Share-sheet query over supplied candidates, guarded by the requester's sharing authority. */
+/**
+ * Share-sheet query over supplied candidates, guarded by the requester's sharing authority.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export function who(facts: AccessFacts, requester: AccessActor, candidates: readonly AccessActor[], target: AccessTarget, relation: AccessRelation, now: number): { actor: AccessActor; paths: AccessPath[] }[] {
   if (!check(facts, requester, target, "reshare", now).allowed && !check(facts, requester, target, "owner", now).allowed) return [];
   return candidates.flatMap((actor) => {
@@ -368,7 +454,10 @@ export function who(facts: AccessFacts, requester: AccessActor, candidates: read
   });
 }
 
-/** Creation-time statement, removable like any other grant; never inferred from membership. */
+/**
+ * Creation-time statement, removable like any other grant; never inferred from membership.
+ * @deprecated Leaving the protocol in a later release: a host's grant system is the host's own. The three rules that stay are in SPEC.md, "Access is the host's".
+ */
 export function companyRepoViewerGrant(repo: string, organisation: string): AccessGrant {
   return { target: { kind: "repo", id: repo }, subject: { kind: "organisation", id: organisation }, capabilities: ["view"] };
 }

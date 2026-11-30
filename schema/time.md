@@ -150,7 +150,7 @@ author.
   person's side. Whose writing ends an ask reads the writer: a firefly's entry ends an ask to its
   person only as a tick ([When an ask is open](#when-an-ask-is-open)), and is never the person's
   own words.
-- **Still two claims.** The reading resolves nothing and grants nothing. On a hosted service the
+- **Still two claims.** The reading resolves nothing and grants nothing ([SPEC, Access is the host's](../SPEC.md#access)). On a hosted service the
   signer comes from the sign-in and never from the entry's text; there the signer stands where
   `author` stands here, and it takes who wrote an entry from the credential, never from
   `written_by` alone.

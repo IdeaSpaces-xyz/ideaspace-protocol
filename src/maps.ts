@@ -14,6 +14,7 @@ export const MAP_DEPTHS = ["name", "summary", "surface", "children", "full"] as 
 export type MapDepth = (typeof MAP_DEPTHS)[number];
 
 // Compatibility import path; the canonical vocabulary lives in access.ts.
+// Deprecated with it: these names leave the protocol in a later release (SPEC.md, "Access is the host's").
 export {
   SUBJECT_KINDS, CAPABILITIES, CAPABILITY_LADDER, CAPABILITY_OPTIONS,
   CAPABILITY_OPTION_IMPLIED_AT, MAP_DISCLOSURE_CAPABILITY,

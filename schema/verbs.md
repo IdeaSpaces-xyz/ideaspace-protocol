@@ -115,7 +115,7 @@ the literal `not_checked`, never a guess; and it is a **list** (below), so it is
 conversation with the person (`context.lists: true`) and is `not_checked` for a listener or a
 launched child, whatever they may `look` at. Its shape is closed: `{ public, people: [{ who, level }],
 teams: [{ hostname, level }], pending }`, where `who` is a handle by shape, `level` the grade in the
-service's word, and `pending` a **count** of invitations not yet accepted. No email, no display
+service's word ([SPEC, Access is the host's](../SPEC.md#access), rule 2), and `pending` a **count** of invitations not yet accepted. No email, no display
 name, no invitation address ever appears (the rules under Lists).
 
 ### `post`

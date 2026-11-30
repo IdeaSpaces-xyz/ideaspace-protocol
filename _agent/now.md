@@ -4,6 +4,21 @@ summary: "Gathered for v0.35.0 and not released: when an ask is open for a reade
 ---
 # Now
 
+## The access schema is leaving (on a branch, not released)
+
+For the release notes: **Deprecated: `schema/access.md`, its vectors, every export of
+`src/access.ts` and the subpaths `./access`, `./schema/access` and `./conformance/access` leave
+the protocol in a later release, because a host's grant system is the host's own; nothing changes
+until then, and the three rules that stay are in SPEC.md, "Access is the host's".**
+
+The three rules are written once, in [SPEC.md](../SPEC.md#access): nothing in the shape grants
+access; a level in any answer is the host's word, or `other`; an agent never holds more than its
+person does, and never takes on the person's audience or ownership. The pages where a reader meets
+`to`, `written_by`, `about`, a trailer and a level link to it. No export is removed and nothing
+changes behaviour.
+
+## When an ask is open (on main, not released)
+
 ## v0.35.0 (gathered, not released)
 
 v0.35.0 carries three things: when an ask is open, with an agent's tick; a Thread's own
