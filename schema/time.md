@@ -39,8 +39,10 @@ opening, as a Thread writer may choose to by default.
 `README.md` and `_agent/` are never entries in either kind of folder.
 
 **A host may keep time for a collection that is not a folder.** Its entries are read by every rule
-on this page, as the entries of a folder are: the host supplies them whole and in their order, and
-the operations below take them from the caller, as they already do.
+on this page, as the entries of a folder are, each with the fields above whatever stores them, in its
+own order, which stands where file names stand ([Order](#order): newest, the opening, and a cursor).
+The host supplies them whole and in their order, to whoever may read it, and the operations below
+take them from the caller, as they already do.
 
 ## Entries
 

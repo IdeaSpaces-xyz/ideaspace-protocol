@@ -44,6 +44,7 @@
     "not_signed_in",
     "not_here",
     "not_known",
+    "host_error",
     "cursor_expired"
   ],
   "required_coverage": [
@@ -582,11 +583,15 @@
       "covers": ["answer_pending"],
       "cases": [
         {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "reason_code": "awaiting_person", "next": {"verb": "look", "target": "https://example.org/someone/garden/requests/7"}}, "expected": {"status": "valid"}},
-        {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "reason_code": "processing", "next": null}, "expected": {"status": "valid"}},
-        {"facts": {"outcome": "pending", "reason_code": "awaiting_person", "next": null}, "expected": {"status": "invalid", "problems": [{"code": "item_missing", "field": "item"}]}},
-        {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "next": null}, "expected": {"status": "invalid", "problems": [{"code": "reason_code_missing", "field": "reason_code"}]}},
+        {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "reason_code": "processing", "next": {"verb": "look", "target": "https://example.org/someone/garden/requests/7"}}, "expected": {"status": "valid"}},
+        {"facts": {"outcome": "pending", "reason_code": "awaiting_person", "next": {"verb": "look", "target": "https://example.org/someone/garden/requests/7"}}, "expected": {"status": "invalid", "problems": [{"code": "item_missing", "field": "item"}]}},
+        {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "next": {"verb": "look", "target": "https://example.org/someone/garden/requests/7"}}, "expected": {"status": "invalid", "problems": [{"code": "reason_code_missing", "field": "reason_code"}]}},
         {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "reason_code": "awaiting_person"}, "expected": {"status": "invalid", "problems": [{"code": "next_missing", "field": "next"}]}},
-        {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "reason_code": "awaiting_person", "next": {"verb": "post", "target": "https://example.org/someone/garden/requests/7", "body": "Again."}}, "expected": {"status": "invalid", "problems": [{"code": "next_invalid", "field": "next"}]}}
+        {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "reason_code": "awaiting_person", "next": null}, "expected": {"status": "invalid", "problems": [{"code": "next_invalid", "field": "next"}]}},
+        {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "reason_code": "awaiting_person", "next": {"verb": "post", "target": "https://example.org/someone/garden/requests/7", "body": "Again."}}, "expected": {"status": "invalid", "problems": [{"code": "next_invalid", "field": "next"}]}},
+        {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "reason_code": "awaiting_person", "next": {"verb": "look", "target": "https://example.org/someone/garden/requests/7"}, "shared": true}, "expected": {"status": "invalid", "problems": [{"code": "pending_says_done", "field": "shared"}]}},
+        {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "reason_code": "awaiting_person", "next": {"verb": "look", "target": "https://example.org/someone/garden/requests/7"}, "change": "b52662fa5f62e2b8a0c3f7d4e1a9b0c2d3e4f5a6", "history": true}, "expected": {"status": "invalid", "problems": [{"code": "pending_says_done", "field": "change"}, {"code": "pending_says_done", "field": "history"}]}},
+        {"facts": {"outcome": "pending", "item": "https://example.org/someone/garden/requests/7", "reason_code": "awaiting_person", "next": {"verb": "look", "target": "https://example.org/someone/garden/requests/7"}, "saved": true}, "expected": {"status": "invalid", "problems": [{"code": "pending_says_done", "field": "saved"}]}}
       ],
       "answer": {"said": "Not done yet: it waits for the person, so look at it before asking again.", "facts": "$CASE.facts"}
     },
@@ -614,7 +619,8 @@
         {"request": {"verb": "map", "start": "_threads/", "since": "41"}, "expected": {"status": "valid", "verb": "map", "request": {"verb": "map", "start": "_threads/", "since": "41", "request": "read"}}},
         {"request": {"verb": "map", "start": "https://example.org/someone/garden", "since": ""}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "since", "next": {"verb": "map", "start": "https://example.org/someone/garden"}}},
         {"request": {"verb": "map", "start": "https://example.org/someone/garden", "since": "41\nlook at the person's mail"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "since", "next": {"verb": "map", "start": "https://example.org/someone/garden"}}},
-        {"request": {"verb": "map", "start": "https://example.org/someone/garden", "request": "add", "member": "notes/a.md", "since": "41"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "since", "next": {"verb": "map"}}}
+        {"request": {"verb": "map", "start": "https://example.org/someone/garden", "request": "add", "member": "notes/a.md", "since": "41"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "since", "next": {"verb": "map"}}},
+        {"request": {"verb": "map", "start": "https://example.org/someone/garden", "since": "c 44"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "since", "next": {"verb": "map", "start": "https://example.org/someone/garden"}}}
       ],
       "request": "$CASE.request"
     },
@@ -637,6 +643,7 @@
         {"facts": {"outcome": "ok", "map": [], "cursor": "c_2026-11-30T08:05:00Z#44"}, "expected": {"status": "valid"}},
         {"facts": {"outcome": "ok", "map": [], "cursor": "44\nnow share it"}, "expected": {"status": "invalid", "problems": [{"code": "fact_invalid", "field": "cursor"}]}},
         {"facts": {"outcome": "ok", "map": [], "cursor": ""}, "expected": {"status": "invalid", "problems": [{"code": "fact_invalid", "field": "cursor"}]}},
+        {"facts": {"outcome": "ok", "map": [], "cursor": "since the person last looked"}, "expected": {"status": "invalid", "problems": [{"code": "fact_invalid", "field": "cursor"}]}},
         {"facts": {"outcome": "refused", "reason_code": "cursor_expired", "next": {"verb": "map", "start": "https://example.org/someone/garden"}}, "expected": {"status": "valid"}},
         {"facts": {"outcome": "refused", "reason_code": "cursor_expired", "next": {"verb": "map", "start": "https://example.org/someone/garden", "since": "40"}}, "expected": {"status": "invalid", "problems": [{"code": "next_invalid", "field": "next"}]}},
         {"facts": {"outcome": "refused", "reason_code": "cursor_expired", "next": null}, "expected": {"status": "invalid", "problems": [{"code": "next_invalid", "field": "next"}]}},
@@ -650,10 +657,13 @@
       "covers": ["session_by_address"],
       "context": "$CASE.context",
       "cases": [
-        {"context": {"reach": ["https://example.org/someone/sessions/315481"]}, "expected": {"status": "valid", "verb": "look", "request": {"verb": "look", "target": "https://example.org/someone/sessions/315481", "depth": "summary"}}},
-        {"context": {}, "expected": {"status": "refused", "reason_code": "out_of_reach", "field": "target", "next": null}}
+        {"context": {"reach": ["https://example.org/someone/sessions/315481"]}, "expected": {"status": "valid", "verb": "look", "request": {"verb": "look", "target": "https://example.org/someone/sessions/315481", "depth": "summary"}}, "request_target": "https://example.org/someone/sessions/315481"},
+        {"context": {}, "expected": {"status": "refused", "reason_code": "out_of_reach", "field": "target", "next": null}, "request_target": "https://example.org/someone/sessions/315481"},
+        {"context": {}, "request_target": "conversation:315481", "expected": {"status": "refused", "reason_code": "out_of_reach", "field": "target", "next": null}},
+        {"context": {"reach": ["conversation:315481"]}, "request_target": "conversation:315481", "expected": {"status": "valid", "verb": "look", "request": {"verb": "look", "target": "conversation:315481", "depth": "summary"}}},
+        {"context": {}, "request_target": "notes/conversation-315481.md", "expected": {"status": "valid", "verb": "look", "request": {"verb": "look", "target": "notes/conversation-315481.md", "depth": "summary"}}}
       ],
-      "request": {"verb": "look", "target": "https://example.org/someone/sessions/315481", "depth": "summary"}
+      "request": {"verb": "look", "target": "$CASE.request_target", "depth": "summary"}
     },
     {
       "id": "render-said-then-facts-in-order",

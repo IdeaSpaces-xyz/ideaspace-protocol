@@ -89,6 +89,7 @@ export const VERB_REASON_CODES = [
   "not_signed_in",
   "not_here",
   "not_known",
+  "host_error",
   "cursor_expired",
 ] as const;
 export type VerbReasonCode = (typeof VERB_REASON_CODES)[number];
@@ -228,7 +229,7 @@ export interface VerbProfile {
   /** The host's own refusal at one of the core's points; null when it has none. */
   check?(point: VerbCheckPoint, verb: Verb, kind: string, request: Record<string, unknown>, context: VerbContext): VerbRequestCheck | null;
   /** The host's own answer checks, after the core's and before guard 2's. */
-  checkAnswer?(answer: Record<string, unknown>, facts: Record<string, unknown>, context: VerbContext, problems: VerbAnswerProblem[]): void;
+  checkAnswer?(answer: Record<string, unknown>, facts: Record<string, unknown>, context: VerbContext): VerbAnswerProblem[];
 }
 
 export interface VerbCall {
@@ -243,6 +244,13 @@ export type VerbRequestCheck =
 
 /** A remote address any host has: an `https://` link, or a root's own id. A profile adds its remote's forms. */
 const REMOTE_ADDRESS = /^(repo:n_[0-9a-f]+|https:\/\/[^\s]+)$/i;
+/**
+ * An address shaped `<type>:<id>` (two or more letters, a colon, then no slash or space) is never read
+ * as a local path: it is a remote address of some host, and reach decides it. A drive letter is one.
+ */
+const TYPED_ADDRESS = /^[a-z][a-z0-9_-]+:[^\s/\\][^\s]*$/i;
+/** The host's cursor: one token it minted, no whitespace, at most 256 characters. Never a sentence. */
+const CURSOR = /^[^\s\p{Cc}\p{Cf}\p{Zl}\p{Zp}]{1,256}$/u;
 /** A level as a host names it: one word, letters, `_` or `-`, never a sentence. Shape only: the host decides which words exist. */
 const LEVEL = /^[a-z][a-z_-]{0,31}$/i;
 /** An ISO instant, as time.md spells one. Shape only: `2026-13-45T…` passes here; calendar validity is the writer's. */
@@ -258,7 +266,7 @@ const COUNT_NAME = /^[a-z][a-z0-9_]*$/;
 export function isRemoteAddress(target: unknown, profile?: VerbProfile): target is string {
   if (typeof target !== "string") return false;
   const value = target.trim();
-  return REMOTE_ADDRESS.test(value) || profile?.isRemoteAddress?.(value) === true;
+  return REMOTE_ADDRESS.test(value) || TYPED_ADDRESS.test(value) || profile?.isRemoteAddress?.(value) === true;
 }
 
 /** A `map` start the host lists its remote from: `context.list_starts`, or the profile's. */
@@ -348,7 +356,14 @@ export function validateVerbRequest(input: unknown, context: VerbContext = {}, p
   const { verb: _name, ...rest } = input;
   const request: VerbCall = { verb, ...rest };
   const remote = (value: unknown): value is string => isRemoteAddress(value, profile);
-  const hostCheck = (point: VerbCheckPoint, kind: string): VerbRequestCheck | null => profile?.check?.(point, verb, kind, rest, context) ?? null;
+  // A host's check may only refuse. The core builds every `valid` itself, from the request it
+  // checked; anything else a profile answers is the profile's error, and refuses (fails closed).
+  const hostCheck = (point: VerbCheckPoint, kind: string): VerbRequestCheck | null => {
+    const own = profile?.check?.(point, verb, kind, rest, context);
+    if (own === undefined || own === null) return null;
+    if (isRecord(own) && own.status === "refused" && isNonEmptyString(own.reason_code)) return own;
+    return refuse("host_error", null, "request");
+  };
   if (rest.depth !== undefined && !(DEPTHS as readonly string[]).includes(rest.depth as string)) {
     return refuse("invalid_field", { verb }, "depth");
   }
@@ -361,17 +376,18 @@ export function validateVerbRequest(input: unknown, context: VerbContext = {}, p
       if (bad) return bad;
       if (!isNonEmptyString(rest.start)) return refuse("invalid_field", { verb }, "start");
       // The cursor is the host's: one opaque line the agent gives back.
-      if (rest.since !== undefined && (!isNonEmptyString(rest.since) || CONTROL_OR_BREAK.test(rest.since))) return refuse("invalid_field", { verb, start: rest.start.trim() }, "since");
+      if (rest.since !== undefined && (typeof rest.since !== "string" || !CURSOR.test(rest.since))) return refuse("invalid_field", { verb, start: rest.start.trim() }, "since");
       if (kind === "remove" && (typeof rest.member_index !== "number" || !Number.isInteger(rest.member_index) || rest.member_index < 0)) {
         return refuse("invalid_field", { verb }, "member_index");
       }
       if (isListStart(rest.start, context, profile)) {
         // A list is read only in a conversation with the person. It is not reach, and needs none.
         const start = rest.start.trim();
-        const own = hostCheck("map_list", kind);
-        if (own) return own;
         if (kind !== "read") return refuse("invalid_field", { verb, start }, "request");
         if (context.lists !== true) return refuse("no_lists", null, "start");
+        // The host's own check comes after every core refusal.
+        const own = hostCheck("map_list", kind);
+        if (own) return own;
       } else if (remote(rest.start) && !inReach(rest.start, context)) {
         return refuse("out_of_reach", null, "start");
       }
@@ -409,9 +425,9 @@ export function validateVerbRequest(input: unknown, context: VerbContext = {}, p
         if (rest.closed !== undefined && typeof rest.closed !== "boolean") return refuse("invalid_field", { verb, request: "entry" }, "closed");
         if (rest.reply_to !== undefined && !isNonEmptyString(rest.reply_to) && !isStringList(rest.reply_to)) return refuse("invalid_field", { verb, request: "entry" }, "reply_to");
         if (rest.to !== undefined && !isNonEmptyString(rest.to) && !isStringList(rest.to)) return refuse("invalid_field", { verb, request: "entry" }, "to");
+        if (remote(rest.target) && !inReach(rest.target as string, context)) return refuse("out_of_reach", null, "target");
         const own = hostCheck("post_entry", kind);
         if (own) return own;
-        if (remote(rest.target) && !inReach(rest.target as string, context)) return refuse("out_of_reach", null, "target");
         return { status: "valid", verb, request: { ...request, request: kind } };
       }
       const own = hostCheck("post_start_thread", kind);
@@ -476,6 +492,7 @@ export type VerbAnswerProblemCode =
   | "reason_code_invalid"
   | "next_missing"
   | "item_missing"
+  | "pending_says_done"
   | "next_invalid"
   | "next_git_command"
   | "credential_in_answer"
@@ -581,10 +598,15 @@ export function checkVerbAnswer(input: unknown, context: VerbContext = {}, profi
       problems.push({ code: "next_invalid", field: "next" });
     }
   } else if (facts.outcome === "pending") {
-    // An act that waits always names the item to look at, and `next` is the `look` at it, or null.
+    // An act that waits always names the item to look at, and `next` is the `look` at it.
     if (facts.item === undefined) problems.push({ code: "item_missing", field: "item" });
     if (!("next" in facts)) problems.push({ code: "next_missing", field: "next" });
-    else if (facts.next !== null && (!isRecord(facts.next) || facts.next.verb !== "look")) problems.push({ code: "next_invalid", field: "next" });
+    else if (!isRecord(facts.next) || facts.next.verb !== "look") problems.push({ code: "next_invalid", field: "next" });
+    // Nothing in it says the act happened.
+    if (facts.shared === true) problems.push({ code: "pending_says_done", field: "shared" });
+    if (facts.saved === true) problems.push({ code: "pending_says_done", field: "saved" });
+    if (facts.history === true) problems.push({ code: "pending_says_done", field: "history" });
+    if (facts.change !== undefined) problems.push({ code: "pending_says_done", field: "change" });
   } else if (facts.next !== undefined) {
     problems.push({ code: "next_invalid", field: "next" });
   }
@@ -594,10 +616,12 @@ export function checkVerbAnswer(input: unknown, context: VerbContext = {}, profi
     if (!isRecord(next) || next.verb !== "map" || next.since !== undefined) problems.push({ code: "next_invalid", field: "next" });
   }
   // The cursor is the host's: one opaque line, given back and never parsed.
-  if (facts.cursor !== undefined && (typeof facts.cursor !== "string" || facts.cursor.length === 0 || facts.cursor.length > 512 || CONTROL_OR_BREAK.test(facts.cursor))) {
+  if (facts.cursor !== undefined && (typeof facts.cursor !== "string" || !CURSOR.test(facts.cursor))) {
     problems.push({ code: "fact_invalid", field: "cursor" });
   }
-  profile?.checkAnswer?.(input, facts, context, problems);
+  // The host's own answer checks add problems of their own; they never see or change the core's.
+  const own = profile?.checkAnswer?.(input, facts, context);
+  if (Array.isArray(own)) for (const problem of own) if (isRecord(problem) && isNonEmptyString(problem.code)) problems.push(problem);
   // Guard 2: no string anywhere in the answer, a key or a value, carries a credential the host holds.
   // The problem names the field, never the value. When the field name itself would carry one, the
   // problem names the slot that holds it (`facts` or `answer`), and any other problem that would echo

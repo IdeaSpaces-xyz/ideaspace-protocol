@@ -330,7 +330,8 @@ export const IDEASPACES_PROFILE: VerbProfile = {
     }
   },
 
-  checkAnswer(answer, facts, context: VerbContext, problems: VerbAnswerProblem[]) {
+  checkAnswer(answer, facts, context: VerbContext): VerbAnswerProblem[] {
+    const problems: VerbAnswerProblem[] = [];
     const push = (code: string, field?: string) => problems.push(field === undefined ? { code } : { code, field });
     if (typeof answer.said === "string") {
       if (HASH_RUN.test(answer.said)) push("said_contains_hash", "said");
@@ -407,5 +408,6 @@ export const IDEASPACES_PROFILE: VerbProfile = {
       });
       if (typeof access.pending !== "number" || !Number.isInteger(access.pending) || access.pending < 0) push("access_invalid", "access.pending");
     }
+    return problems;
   },
 };

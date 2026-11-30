@@ -69,8 +69,11 @@ maps), and the other fields are the verb's. An address is one of three forms, to
   refused `out_of_reach`.
 
 **A session is reached the same way.** A conversation a host keeps is an environment like a folder
-or a Thread: `map` and `look` take its address, in the grammar above, with no new form. What it
-answers, and what it refuses, is its type's.
+or a Thread: `map` and `look` take the address its host gives it (for example `conversation:<id>`),
+in the grammar above, with no new form. **A session's words are its owner's: a host answers another
+agent only what the person has granted, never its turns, and holds that in its own code, not in its
+type. Its address is one the host's profile declares, so reach holds for it.** What else it answers,
+and what it refuses, is its type's.
 
 **Who is writing.** A request never says who is writing: the host writes that, from what it
 witnessed.
@@ -268,6 +271,7 @@ work, with `verb` one of the four, or a verb the host's profile adds. When no ca
 | `not_signed_in` | any remote | the person is not signed in on this route | `null` |
 | `not_here` | any | this route does not do this act; on `map` with `since`, the environment keeps no time | `null`; on `map`, the same `map` without `since` |
 | `not_known` | any remote | the remote did not answer in time | `look` at the target |
+| `host_error` | any | a host's check answered something other than a refusal: the request is refused, failing closed | `null` |
 | `cursor_expired` | `map` with `since` | the host can't answer from that cursor | the same `map` without `since` |
 | any code of [`local-effects.md`](local-effects.md) | `write`, `post` | the effect's own refusal | as above |
 
@@ -302,9 +306,9 @@ every host that offers a list, each with a vector:
    person (`context.lists: true`; absent reads as false). Otherwise `map` from a list start is
    refused `no_lists`, and `access` is `not_checked`; an `access` object in an answer without it
    fails the check (`access_without_lists`). The host test is `listener_and_child_lists_false`.
-4. **Handles may pass, by shape; display names never.** A `who`, in a list or in `access`, is a
-   handle by shape; anything else is refused (`who_not_a_handle`). Display names are free text others
-   wrote and never pass.
+4. **Handles may pass, by shape; emails and display names never.** A `who`, in a list or in `access`,
+   is a handle by shape; anything else, an email included, is refused (`who_not_a_handle`). Display
+   names are free text others wrote and never pass.
 
 ## Where the verbs write history
 
@@ -328,8 +332,8 @@ A host answers the four verbs over what it holds:
 
 - It discloses by rung, with a revision, and never makes up what it doesn't have: no path, pin or
   frame it lacks, and `not_checked` rather than a guess.
-- What keeps time it supplies whole and in its order (every entry the rules read, corrections and
-  marks included), and it never edits; a change is a new entry.
+- What keeps time it supplies whole and in its order, to whoever may read it (every entry the rules
+  read, corrections and marks included), and it never edits; a change is a new entry.
 - What it can't do it refuses, with the call that would work or `null`.
 - On every answer it keeps the guards: who wrote it is the host's witness, never the request's; no
   credential; nothing the person didn't write said back as written; seeing is not reaching.
@@ -360,10 +364,13 @@ What a host adds for its own remote is its **profile**: the reference implementa
 forms of its remote, list starts, **verbs of its own** (each validating its own requests, under
 the core's guard on every answer), the call for a request that is another verb's, the call that
 decides who can read, fact, list and access fields, reason codes, a refusal of its own at one of the
-core's check points, and answer checks of its own. It never loosens a core rule: every core refusal
-still comes first where the core puts it. A host with no code can give its list starts as data,
+core's check points, and answer checks of its own. **It never loosens a core rule.** A check point
+may only refuse: the core takes a refusal or nothing, builds every `valid` itself from the request
+it checked, and refuses anything else a profile answers (`host_error`), failing closed. Every core
+refusal comes first. A profile's answer checks return problems of their own, which the core adds;
+they never see or change the core's. A host with no code can give its list starts as data,
 `context.list_starts`. The reference implementation's named check points are four: `map_list`, at a
-list start after its fields and before `no_lists`; `look`, after reach; `post_entry`, before reach;
+list start after its fields and after `no_lists`; `look`, after reach; `post_entry`, after reach;
 and `post_start_thread`.
 
 ## Open, for the human

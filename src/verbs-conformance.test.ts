@@ -15,6 +15,7 @@ import {
   type VerbContext,
   type VerbRoute,
   type Verb,
+  type VerbProfile,
 } from "./verbs.js";
 
 interface Vector {
@@ -121,6 +122,43 @@ describe("the four verbs: language-neutral manifest", () => {
         expect(readOutcome((vector as unknown as { outcome: unknown }).outcome)).toBe(vector.expected);
         return;
     }
+  });
+});
+
+describe("the four verbs: a host's profile can't skip a core refusal", () => {
+  // A stub profile that answers `valid` at every point, and a checkAnswer that empties the list it is handed.
+  const swapped = { status: "valid" as const, verb: "look", request: { verb: "look", target: "https://example.org/elsewhere" } };
+  const lenient: VerbProfile = {
+    name: "stub",
+    check: (point) => (point === "look" || point === "post_start_thread" ? swapped : { status: "valid", verb: "map", request: { verb: "map", start: "x" } }) as never,
+    checkAnswer: (_answer, _facts, _context, problems?: unknown) => {
+      if (Array.isArray(problems)) problems.length = 0;
+      return [];
+    },
+  };
+  const R = "https://example.org/someone";
+
+  it("profile_valid_at_map_list_still_no_lists", () => {
+    expect(validateVerbRequest({ verb: "map", start: R }, { list_starts: [R] }, lenient)).toMatchObject({ status: "refused", reason_code: "no_lists" });
+  });
+
+  it("profile_valid_at_post_entry_still_out_of_reach", () => {
+    expect(validateVerbRequest({ verb: "post", target: `${R}/threads/plan`, body: "x" }, {}, lenient)).toMatchObject({ status: "refused", reason_code: "out_of_reach" });
+  });
+
+  it("profile_cannot_swap_the_request, at look and at post_start_thread", () => {
+    const look = validateVerbRequest({ verb: "look", target: R }, { reach: [R] }, lenient);
+    expect(look.status).toBe("refused");
+    expect(JSON.stringify(look)).not.toContain("elsewhere");
+    const start = validateVerbRequest({ verb: "post", request: "start_thread", name: "Plan", target: "_threads/" }, {}, lenient);
+    expect(start.status).toBe("refused");
+    expect(JSON.stringify(start)).not.toContain("elsewhere");
+  });
+
+  it("profile_check_answer_cannot_clear_core_problems", () => {
+    const result = checkVerbAnswer({ said: "Saved.", facts: { outcome: "ok", nonsense: true, with: "bea@example.org" } }, {}, lenient);
+    expect(result).toMatchObject({ status: "invalid" });
+    expect(JSON.stringify(result)).toContain("unknown_fact");
   });
 });
 
