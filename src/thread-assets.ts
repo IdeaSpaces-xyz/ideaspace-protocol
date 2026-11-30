@@ -243,22 +243,49 @@ export function parseThreadAssetRemovals(value: unknown): string[] | null {
 
 /**
  * The PNG chunks a clean file keeps: what draws the picture and its colour, never what describes it.
- * Every other ancillary chunk is dropped (text, `eXIf`, `tIME`, `iDOT`, `cICP`, `sPLT` among them).
+ * `iCCP` is kept with its free-text name replaced by {@link THREAD_ASSET_ICC_NAME}. Every other
+ * ancillary chunk is dropped (text, `eXIf`, `tIME`, `iDOT`, `sPLT` among them).
  */
 export const THREAD_ASSET_PNG_KEPT_CHUNKS = [
-  "IHDR", "PLTE", "IDAT", "IEND", "tRNS", "cHRM", "gAMA", "iCCP", "sRGB", "sBIT", "bKGD", "pHYs",
+  "IHDR", "PLTE", "IDAT", "IEND", "tRNS", "cHRM", "gAMA", "iCCP", "sRGB", "sBIT", "bKGD", "pHYs", "cICP",
 ] as const;
 
-/** The result of cleaning one PNG: its clean bytes, or why it is refused. */
+/** The one name a kept PNG colour profile (`iCCP`) carries; its authored name is free text and goes. */
+export const THREAD_ASSET_ICC_NAME = "ICC Profile";
+
+/** JPEG markers whose segments are dropped: APP1 (EXIF, XMP), APP3 to APP13 (IPTC among them), APP15 and comments. */
+export const THREAD_ASSET_JPEG_DROPPED_MARKERS = [0xe1, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xeb, 0xec, 0xed, 0xef, 0xfe] as const;
+
+/** WebP chunks a clean file keeps; `EXIF` and `XMP ` are dropped and any other chunk is refused. */
+export const THREAD_ASSET_WEBP_KEPT_CHUNKS = ["VP8X", "VP8 ", "VP8L", "ALPH", "ICCP"] as const;
+
+/** GIF extension labels a clean file keeps: the graphic control extension alone. */
+export const THREAD_ASSET_GIF_KEPT_EXTENSIONS = [0xf9] as const;
+
+/** The result of cleaning one picture: its clean bytes, or why it is refused. */
 export type ThreadAssetCleanResult =
   | { status: "clean"; bytes: Uint8Array; width: number; height: number }
-  | { status: "refused"; reason: "invalid_image" | "image_dimensions" | "animated_image" };
+  | { status: "refused"; reason: "invalid_image" | "image_dimensions" | "animated_image" | "unsupported_type" };
+
+type Refusal = Extract<ThreadAssetCleanResult, { status: "refused" }>;
+class Refused extends Error { constructor(readonly reason: Refusal["reason"]) { super(reason); } }
+const fail = (reason: Refusal["reason"] = "invalid_image"): never => { throw new Refused(reason); };
+function shape(width: number, height: number): void {
+  if (width < 1 || height < 1 || width > THREAD_ASSET_MAX_EDGE || height > THREAD_ASSET_MAX_EDGE ||
+      width * height > THREAD_ASSET_MAX_PIXELS) fail("image_dimensions");
+}
+function join(parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const PNG_ANIMATION = new Set(["acTL", "fcTL", "fdAT"]);
 const PNG_KEPT = new Set<string>(THREAD_ASSET_PNG_KEPT_CHUNKS);
 let crcTable: Uint32Array | undefined;
-function crc32(bytes: Uint8Array, from: number, to: number): number {
+function crc32(bytes: Uint8Array): number {
   if (!crcTable) {
     crcTable = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
@@ -268,53 +295,231 @@ function crc32(bytes: Uint8Array, from: number, to: number): number {
     }
   }
   let c = 0xffffffff;
-  for (let i = from; i < to; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  for (const b of bytes) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
-const u32 = (b: Uint8Array, at: number): number => ((b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]) >>> 0;
+const u32be = (b: Uint8Array, at: number): number => ((b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]) >>> 0;
+const u32le = (b: Uint8Array, at: number): number => ((b[at + 3] << 24) | (b[at + 2] << 16) | (b[at + 1] << 8) | b[at]) >>> 0;
+const u16be = (b: Uint8Array, at: number): number => (b[at] << 8) | b[at + 1];
+const u16le = (b: Uint8Array, at: number): number => b[at] | (b[at + 1] << 8);
+function pngChunk(kind: string, data: Uint8Array): Uint8Array {
+  const out = new Uint8Array(12 + data.length);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, data.length);
+  for (let i = 0; i < 4; i++) out[4 + i] = kind.charCodeAt(i);
+  out.set(data, 8);
+  view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
+  return out;
+}
 
-/**
- * Clean a PNG by the one rule the service and every client share, so a file's hash is the same
- * wherever it was cleaned. Walk the chunks after the signature: every CRC must hold; `IHDR` comes
- * first, once, 13 bytes, its size within the limits; an animation chunk refuses `animated_image`; an
- * unknown critical chunk (first letter upper case) refuses `invalid_image`; `IEND` is empty and ends
- * the file, and anything after it is dropped. The kept chunks stay byte for byte in their order; every
- * other ancillary chunk is dropped. A file that is already clean comes back byte for byte, and
- * cleaning twice gives the same bytes. Decoding the pixels, and turning a picture upright from its
- * `eXIf` orientation, are a host's steps beyond this rule.
- */
-export function cleanThreadAssetPng(body: Uint8Array): ThreadAssetCleanResult {
-  const refuse = (reason: "invalid_image" | "image_dimensions" | "animated_image"): ThreadAssetCleanResult => ({ status: "refused", reason });
-  if (body.length < 8 || PNG_SIGNATURE.some((b, i) => body[i] !== b)) return refuse("invalid_image");
-  const kept: [number, number][] = [[0, 8]];
+function png(body: Uint8Array): ThreadAssetCleanResult {
+  if (body.length < 8 || PNG_SIGNATURE.some((b, i) => body[i] !== b)) fail();
+  const out: Uint8Array[] = [body.subarray(0, 8)];
   let at = 8, width = 0, height = 0, header = false;
   while (at + 12 <= body.length) {
-    const size = u32(body, at);
+    const size = u32be(body, at);
     const end = at + 12 + size;
-    if (end > body.length) return refuse("invalid_image");
-    const kind = String.fromCharCode(body[at + 4], body[at + 5], body[at + 6], body[at + 7]);
-    if (crc32(body, at + 4, end - 4) !== u32(body, end - 4)) return refuse("invalid_image");
-    if (!header && kind !== "IHDR") return refuse("invalid_image");
+    if (end > body.length) fail();
+    const kind = String.fromCharCode(...body.subarray(at + 4, at + 8));
+    const data = body.subarray(at + 8, end - 4);
+    if (crc32(body.subarray(at + 4, end - 4)) !== u32be(body, end - 4)) fail();
+    if (!header && kind !== "IHDR") fail();
     if (kind === "IHDR") {
-      if (header || size !== 13) return refuse("invalid_image");
-      width = u32(body, at + 8);
-      height = u32(body, at + 12);
-      if (width < 1 || height < 1 || width > THREAD_ASSET_MAX_EDGE || height > THREAD_ASSET_MAX_EDGE ||
-          width * height > THREAD_ASSET_MAX_PIXELS) return refuse("image_dimensions");
+      if (header || size !== 13) fail();
+      width = u32be(data, 0); height = u32be(data, 4);
+      shape(width, height);
       header = true;
     }
-    if (PNG_ANIMATION.has(kind)) return refuse("animated_image");
-    if (PNG_KEPT.has(kind)) kept.push([at, end]);
-    else if ((body[at + 4] & 0x20) === 0) return refuse("invalid_image");
+    if (PNG_ANIMATION.has(kind)) fail("animated_image");
+    if (kind === "iCCP") {
+      // A Latin-1 name of 1 to 79 bytes, a NUL, compression method 0, then the profile. Only the name changes.
+      const nul = data.indexOf(0);
+      if (nul < 1 || nul > 79 || data[nul + 1] !== 0) fail();
+      const name = new TextEncoder().encode(THREAD_ASSET_ICC_NAME);
+      out.push(pngChunk("iCCP", join([name, data.subarray(nul)])));
+    } else if (PNG_KEPT.has(kind)) out.push(body.subarray(at, end));
+    else if ((body[at + 4] & 0x20) === 0) fail(); // an unknown critical chunk is never reinterpreted
     if (kind === "IEND") {
-      if (size !== 0) return refuse("invalid_image");
-      const length = kept.reduce((n, [from, to]) => n + to - from, 0);
-      const bytes = new Uint8Array(length);
-      let o = 0;
-      for (const [from, to] of kept) { bytes.set(body.subarray(from, to), o); o += to - from; }
-      return { status: "clean", bytes, width, height };
+      if (size !== 0) fail();
+      return { status: "clean", bytes: join(out), width, height };
     }
     at = end;
   }
-  return refuse("invalid_image");
+  return fail();
+}
+
+const JPEG_FRAMES = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+const JPEG_DROPPED = new Set<number>(THREAD_ASSET_JPEG_DROPPED_MARKERS);
+
+function jpeg(body: Uint8Array): ThreadAssetCleanResult {
+  if (body[0] !== 0xff || body[1] !== 0xd8) fail();
+  const out: Uint8Array[] = [body.subarray(0, 2)];
+  let at = 2, framed = false, scanned = false, width = 0, height = 0;
+  while (at + 2 <= body.length) {
+    const start = at;
+    if (body[at] !== 0xff) fail();
+    while (at + 1 < body.length && body[at + 1] === 0xff) at++; // fill bytes, kept with their segment
+    if (at + 2 > body.length) fail();
+    const marker = body[at + 1];
+    if (marker === 0xd9) {
+      if (!framed || !scanned) fail();
+      out.push(body.subarray(start, at + 2));
+      return { status: "clean", bytes: join(out), width, height };
+    }
+    if (marker === 0 || marker === 0xd8 || at + 4 > body.length) fail();
+    const size = u16be(body, at + 2);
+    const end = at + 2 + size;
+    if (size < 2 || end > body.length) fail();
+    if (JPEG_FRAMES.has(marker)) {
+      if (framed || size < 8) fail();
+      height = u16be(body, at + 5); width = u16be(body, at + 7);
+      shape(width, height);
+      framed = true;
+    }
+    if (!JPEG_DROPPED.has(marker)) out.push(body.subarray(start, end));
+    at = end;
+    if (marker !== 0xda) continue;
+    scanned = true;
+    // Entropy-coded data runs to the next marker that is neither a stuffed 00 nor a restart; that
+    // marker is read as a segment too, so nothing written after a scan escapes the rule.
+    const scan = at;
+    for (;;) {
+      const hit = body.indexOf(0xff, at);
+      if (hit < 0 || hit + 1 >= body.length) fail();
+      let next = hit + 1;
+      while (next < body.length && body[next] === 0xff) next++;
+      if (next === body.length) fail();
+      if (body[next] === 0 || (body[next] >= 0xd0 && body[next] <= 0xd7)) { at = next + 1; continue; }
+      out.push(body.subarray(scan, hit));
+      at = hit;
+      break;
+    }
+  }
+  return fail();
+}
+
+const WEBP_KEPT = new Set<string>(THREAD_ASSET_WEBP_KEPT_CHUNKS);
+const ascii = (b: Uint8Array, from: number, to: number): string => String.fromCharCode(...b.subarray(from, to));
+
+function webp(body: Uint8Array): ThreadAssetCleanResult {
+  if (body.length < 12 || ascii(body, 0, 4) !== "RIFF" || ascii(body, 8, 12) !== "WEBP" || u32le(body, 4) + 8 !== body.length) fail();
+  const out: Uint8Array[] = [];
+  let at = 12, framed = false, width = 0, height = 0;
+  while (at + 8 <= body.length) {
+    const kind = ascii(body, at, at + 4), size = u32le(body, at + 4);
+    const end = at + 8 + size + (size % 2);
+    if (end > body.length) fail();
+    const data = body.subarray(at + 8, at + 8 + size);
+    const chunk = body.slice(at, end);
+    if (kind === "ANIM" || kind === "ANMF") fail("animated_image");
+    if (kind === "VP8X") {
+      if (size !== 10) fail();
+      if (data[0] & 0x02) fail("animated_image");
+      shape(1 + (data[4] | (data[5] << 8) | (data[6] << 16)), 1 + (data[7] | (data[8] << 8) | (data[9] << 16)));
+      chunk[8] &= ~0x0c; // the EXIF and XMP flags go; alpha and the colour profile stay
+    } else if (kind === "VP8 ") {
+      if (size < 10 || data[3] !== 0x9d || data[4] !== 0x01 || data[5] !== 0x2a || framed) fail();
+      width = u16le(data, 6) & 0x3fff; height = u16le(data, 8) & 0x3fff;
+      shape(width, height);
+      framed = true;
+    } else if (kind === "VP8L") {
+      if (size < 5 || data[0] !== 0x2f || framed) fail();
+      const bits = u32le(data, 1);
+      width = (bits & 0x3fff) + 1; height = ((bits >>> 14) & 0x3fff) + 1;
+      shape(width, height);
+      framed = true;
+    }
+    if (kind !== "EXIF" && kind !== "XMP ") {
+      if (!WEBP_KEPT.has(kind)) fail();
+      out.push(chunk);
+    }
+    at = end;
+  }
+  if (at !== body.length || !framed) fail();
+  const chunks = join(out);
+  const head = new Uint8Array(12);
+  head.set([0x52, 0x49, 0x46, 0x46], 0);
+  new DataView(head.buffer).setUint32(4, chunks.length + 4, true);
+  head.set([0x57, 0x45, 0x42, 0x50], 8);
+  return { status: "clean", bytes: join([head, chunks]), width, height };
+}
+
+function gif(body: Uint8Array): ThreadAssetCleanResult {
+  const version = ascii(body, 0, 6);
+  if (body.length < 13 || (version !== "GIF87a" && version !== "GIF89a")) fail();
+  const width = u16le(body, 6), height = u16le(body, 8);
+  shape(width, height);
+  const table = (packed: number) => (packed & 0x80 ? 3 * 2 ** ((packed & 7) + 1) : 0);
+  const blocks = (from: number): number => {
+    while (from < body.length) {
+      const size = body[from++];
+      if (!size) return from;
+      from += size;
+    }
+    return fail();
+  };
+  let at = 13 + table(body[10]), frames = 0;
+  if (at > body.length) fail();
+  const out: Uint8Array[] = [body.subarray(0, at)];
+  while (at < body.length) {
+    const kind = body[at];
+    let end: number;
+    if (kind === 0x3b) {
+      if (frames !== 1) fail();
+      out.push(body.subarray(at, at + 1));
+      return { status: "clean", bytes: join(out), width, height };
+    } else if (kind === 0x21 && at + 2 < body.length) {
+      end = blocks(at + 2);
+      // Only the graphic control extension stays: comments, plain text and application extensions go.
+      if ((THREAD_ASSET_GIF_KEPT_EXTENSIONS as readonly number[]).includes(body[at + 1])) out.push(body.subarray(at, end));
+    } else if (kind === 0x2c && at + 11 <= body.length) {
+      if (++frames > 1) fail("animated_image");
+      const left = u16le(body, at + 1), top = u16le(body, at + 3), w = u16le(body, at + 5), h = u16le(body, at + 7);
+      shape(w, h);
+      if (left + w > width || top + h > height) fail();
+      end = blocks(at + 11 + table(body[at + 9]));
+      out.push(body.subarray(at, end));
+    } else return fail();
+    at = end;
+  }
+  return fail();
+}
+
+const CLEANERS: Record<string, (body: Uint8Array) => ThreadAssetCleanResult> = {
+  "image/png": png, "image/jpeg": jpeg, "image/webp": webp, "image/gif": gif,
+};
+
+/**
+ * Clean a picture's bytes by the one rule the service and every client share, so a file's hash is the
+ * same wherever it was cleaned. Only metadata goes, losslessly, and the picture's bytes stay as they are:
+ * a clean file comes back byte for byte, and cleaning twice changes nothing.
+ * - **PNG:** walk the chunks; every CRC must hold; `IHDR` first, once, 13 bytes; keep
+ *   {@link THREAD_ASSET_PNG_KEPT_CHUNKS} byte for byte, with `iCCP` renamed to {@link THREAD_ASSET_ICC_NAME};
+ *   drop every other ancillary chunk; refuse an unknown critical chunk and animation; end at an empty
+ *   `IEND` and drop what follows.
+ * - **JPEG:** drop the segments of {@link THREAD_ASSET_JPEG_DROPPED_MARKERS}, also between progressive
+ *   scans; keep the rest, one frame; end at `EOI` and drop what follows.
+ * - **WebP:** drop `EXIF` and `XMP ` and clear their `VP8X` flags; keep {@link THREAD_ASSET_WEBP_KEPT_CHUNKS};
+ *   refuse any other chunk and animation; write the RIFF size again.
+ * - **GIF:** keep the header, the screen and its colour table, the one image and the graphic control
+ *   extension; drop comment, plain-text and application extensions; refuse a second image; end at the
+ *   trailer and drop what follows.
+ * Every picture stays within the edge and pixel limits. Decoding the pixels, and turning a picture
+ * upright from its orientation, are a host's steps beyond this rule; a turned picture is new bytes.
+ * The input is never changed.
+ */
+export function cleanThreadAssetImage(mediaType: string, body: Uint8Array): ThreadAssetCleanResult {
+  const cleaner = CLEANERS[mediaType];
+  if (!cleaner) return { status: "refused", reason: "unsupported_type" };
+  try {
+    return cleaner(body);
+  } catch (error) {
+    if (error instanceof Refused) return { status: "refused", reason: error.reason };
+    throw error;
+  }
+}
+
+/** {@link cleanThreadAssetImage} for a PNG. */
+export function cleanThreadAssetPng(body: Uint8Array): ThreadAssetCleanResult {
+  return cleanThreadAssetImage("image/png", body);
 }

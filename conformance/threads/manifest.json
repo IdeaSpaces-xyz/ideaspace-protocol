@@ -152,7 +152,22 @@
     "png_splt",
     "png_text_dropped",
     "png_after_iend",
-    "png_refused"
+    "png_refused",
+    "png_iccp_renamed",
+    "png_iccp_kept",
+    "jpeg_clean_kept",
+    "jpeg_metadata_dropped",
+    "jpeg_after_scan",
+    "jpeg_after_eoi",
+    "jpeg_refused",
+    "webp_clean_kept",
+    "webp_metadata_dropped",
+    "webp_refused",
+    "gif_clean_kept",
+    "gif_extensions_dropped",
+    "gif_after_trailer",
+    "gif_refused",
+    "clean_unsupported"
   ],
   "vectors": [
     {

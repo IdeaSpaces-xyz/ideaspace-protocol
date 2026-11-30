@@ -57,10 +57,12 @@ reader draws from; a removed file keeps `id`, `post_id`, `state` and `removed_by
 hash. A correction keeps its target's files. `removal` is a kind only a service writes, with
 `removes: [{id}]`. The limits (200,000 bytes, four per post, 128-byte names, 4,096 px and 16 Mpx) and
 the type table (PNG, JPEG, WebP, static GIF; text, Markdown, CSV, JSON, the last three download-only)
-are constants. PNG bytes are cleaned by one rule, an allowlist of twelve chunks
-(`cleanThreadAssetPng`): a clean file is kept byte for byte, so its hash stays its `_assets/` name
-wherever it was cleaned. `conformance/threads/assets.json` has 63 vectors over six operations, with
-PNG byte examples, and its served inputs are the service's fixtures. Not here: the role rule still files `_threads/t/_assets/x` under
+are constants. Picture bytes are cleaned by one rule for PNG, JPEG, WebP and GIF
+(`cleanThreadAssetImage`): only metadata goes, losslessly, so a clean file is kept byte for byte and
+its hash stays its `_assets/` name wherever it was cleaned. PNG keeps thirteen chunks, `cICP` among
+them, and `iCCP` with its free-text name replaced by `ICC Profile`; GIF keeps only the graphic control
+extension (Security, 2026-11-30). `conformance/threads/assets.json` has 85 vectors over six
+operations, with byte examples for all four, and its served inputs are the service's fixtures. Not here: the role rule still files `_threads/t/_assets/x` under
 `_threads`, so the general asset resolver refuses a post as a source; `matchThreadAssetLink` is the
 one reading a post's body link needs.
 
