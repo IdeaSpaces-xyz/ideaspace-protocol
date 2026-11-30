@@ -76,7 +76,8 @@
     "read_served": "read a hosted post's top-level assets (readServedThreadAssets); compare the kept list and the skipped entries.",
     "asset_path": "the local path of a descriptor (threadAssetPath), or null.",
     "match_link": "the index of the file a body link shows (matchThreadAssetLink), or null.",
-    "valid_name": "whether an original filename is kept for a type (isThreadAssetName)."
+    "valid_name": "whether an original filename is kept for a type (isThreadAssetName).",
+    "clean_png": "clean one PNG's bytes (cleanThreadAssetPng); compare status, and the clean bytes, their sha256 and the size, or the refusal's reason."
   },
   "fixtures": "The read_served inputs are the service's post projection: served-none, served-four-available, served-removed-keeps-no-name-or-hash. A service sends a removed file without its name, type, size or hash; the reader drops them if sent.",
   "vectors": [
@@ -1466,6 +1467,251 @@
       "expected": {
         "valid": true
       }
+    },
+    {
+      "id": "png-clean-kept-byte-for-byte",
+      "operation": "clean_png",
+      "covers": [
+        "png_clean_kept"
+      ],
+      "why": "only kept chunks, ending at IEND: the same bytes, so the hash is the _assets/ name",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsQAAA7EAZUrDhsAAAARSURBVHicY/jPwMDwH4yAGAAd8AP909B9JgAAAABJRU5ErkJggg=="
+      },
+      "expected": {
+        "status": "clean",
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsQAAA7EAZUrDhsAAAARSURBVHicY/jPwMDwH4yAGAAd8AP909B9JgAAAABJRU5ErkJggg==",
+        "sha256": "2d2afd70d11c78fc86fd945de6675403ca1deb0fb593c5c53970c7295fa593dc",
+        "width": 2,
+        "height": 2
+      }
+    },
+    {
+      "id": "png-minimal-kept",
+      "operation": "clean_png",
+      "covers": [
+        "png_clean_kept"
+      ],
+      "why": "IHDR, IDAT, IEND alone",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGP4z8DA8B+MgBgAHfAD/dPQfSYAAAAASUVORK5CYII="
+      },
+      "expected": {
+        "status": "clean",
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGP4z8DA8B+MgBgAHfAD/dPQfSYAAAAASUVORK5CYII=",
+        "sha256": "27ce4cd0859ffa137ec951b62df9ba8c19d37ac07d2c166a4ab6a2a3be1e9ae8",
+        "width": 2,
+        "height": 2
+      }
+    },
+    {
+      "id": "png-idot-dropped",
+      "operation": "clean_png",
+      "covers": [
+        "png_idot"
+      ],
+      "why": "Apple's iDOT, as macOS screenshots carry it, is dropped",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAAXNSR0IArs4c6QAAABxpRE9UAAAAAgAAAAAAAAABAAAAKAAAAAEAAAABAAAAXPRtXHoAAAARSURBVHicY/jPwMDwH4yAGAAd8AP909B9JgAAAABJRU5ErkJggg=="
+      },
+      "expected": {
+        "status": "clean",
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAAXNSR0IArs4c6QAAABFJREFUeJxj+M/AwPAfjIAYAB3wA/3T0H0mAAAAAElFTkSuQmCC",
+        "sha256": "44146d62315c1040dcf36445e8b52e7951b118d9f09f4d6c62c7941e0b2db0c0",
+        "width": 2,
+        "height": 2
+      }
+    },
+    {
+      "id": "png-cicp-dropped",
+      "operation": "clean_png",
+      "covers": [
+        "png_cicp"
+      ],
+      "why": "cICP is not on the kept list, so an HDR tag is dropped",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAABGNJQ1AJEAABTSMj/gAAABFJREFUeJxj+M/AwPAfjIAYAB3wA/3T0H0mAAAAAElFTkSuQmCC"
+      },
+      "expected": {
+        "status": "clean",
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGP4z8DA8B+MgBgAHfAD/dPQfSYAAAAASUVORK5CYII=",
+        "sha256": "27ce4cd0859ffa137ec951b62df9ba8c19d37ac07d2c166a4ab6a2a3be1e9ae8",
+        "width": 2,
+        "height": 2
+      }
+    },
+    {
+      "id": "png-splt-dropped",
+      "operation": "clean_png",
+      "covers": [
+        "png_splt"
+      ],
+      "why": "a suggested palette is dropped",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAC3NQTFRwYWwACP8AAP8ACgyFRtkAAAARSURBVHicY/jPwMDwH4yAGAAd8AP909B9JgAAAABJRU5ErkJggg=="
+      },
+      "expected": {
+        "status": "clean",
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGP4z8DA8B+MgBgAHfAD/dPQfSYAAAAASUVORK5CYII=",
+        "sha256": "27ce4cd0859ffa137ec951b62df9ba8c19d37ac07d2c166a4ab6a2a3be1e9ae8",
+        "width": 2,
+        "height": 2
+      }
+    },
+    {
+      "id": "png-text-and-time-dropped",
+      "operation": "clean_png",
+      "covers": [
+        "png_text_dropped"
+      ],
+      "why": "text and tIME go; the order of what stays is kept",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFXRFWHRDb21tZW50AHRha2VuIGF0IGhvbWV2YxoJAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsQAAA7EAZUrDhsAAAARSURBVHicY/jPwMDwH4yAGAAd8AP909B9JgAAAAd0SU1FB+oLHgwAALUHep0AAAAASUVORK5CYII="
+      },
+      "expected": {
+        "status": "clean",
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsQAAA7EAZUrDhsAAAARSURBVHicY/jPwMDwH4yAGAAd8AP909B9JgAAAABJRU5ErkJggg==",
+        "sha256": "2d2afd70d11c78fc86fd945de6675403ca1deb0fb593c5c53970c7295fa593dc",
+        "width": 2,
+        "height": 2
+      }
+    },
+    {
+      "id": "png-after-iend-dropped",
+      "operation": "clean_png",
+      "covers": [
+        "png_after_iend"
+      ],
+      "why": "anything after IEND is dropped",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsQAAA7EAZUrDhsAAAARSURBVHicY/jPwMDwH4yAGAAd8AP909B9JgAAAABJRU5ErkJggnRyYWlsaW5nIGJ5dGVz"
+      },
+      "expected": {
+        "status": "clean",
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsQAAA7EAZUrDhsAAAARSURBVHicY/jPwMDwH4yAGAAd8AP909B9JgAAAABJRU5ErkJggg==",
+        "sha256": "2d2afd70d11c78fc86fd945de6675403ca1deb0fb593c5c53970c7295fa593dc",
+        "width": 2,
+        "height": 2
+      }
+    },
+    {
+      "id": "png-unknown-critical-refused",
+      "operation": "clean_png",
+      "covers": [
+        "png_refused"
+      ],
+      "why": "an unknown critical chunk is never reinterpreted",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAAUFCQ0R4KrtWxAAAABFJREFUeJxj+M/AwPAfjIAYAB3wA/3T0H0mAAAAAElFTkSuQmCC"
+      },
+      "expected": {
+        "status": "refused",
+        "reason": "invalid_image"
+      }
+    },
+    {
+      "id": "png-bad-crc-refused",
+      "operation": "clean_png",
+      "covers": [
+        "png_refused"
+      ],
+      "why": "a chunk whose CRC fails",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAAXNSR0IBrs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsQAAA7EAZUrDhsAAAARSURBVHicY/jPwMDwH4yAGAAd8AP909B9JgAAAABJRU5ErkJggg=="
+      },
+      "expected": {
+        "status": "refused",
+        "reason": "invalid_image"
+      }
+    },
+    {
+      "id": "png-ihdr-not-first-refused",
+      "operation": "clean_png",
+      "covers": [
+        "png_refused"
+      ],
+      "why": "IHDR comes first",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAABc1JHQgCuzhzpAAAADUlIRFIAAAACAAAAAggCAAAA/dSacwAAABFJREFUeJxj+M/AwPAfjIAYAB3wA/3T0H0mAAAAAElFTkSuQmCC"
+      },
+      "expected": {
+        "status": "refused",
+        "reason": "invalid_image"
+      }
+    },
+    {
+      "id": "png-no-iend-refused",
+      "operation": "clean_png",
+      "covers": [
+        "png_refused"
+      ],
+      "why": "a file that never ends",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEUlEQVR4nGP4z8DA8B+MgBgAHfAD/dPQfSY="
+      },
+      "expected": {
+        "status": "refused",
+        "reason": "invalid_image"
+      }
+    },
+    {
+      "id": "png-animation-refused",
+      "operation": "clean_png",
+      "covers": [
+        "png_refused"
+      ],
+      "why": "an animated PNG",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACGFjVEwAAAACAAAAAPONk3AAAAARSURBVHicY/jPwMDwH4yAGAAd8AP909B9JgAAAABJRU5ErkJggg=="
+      },
+      "expected": {
+        "status": "refused",
+        "reason": "animated_image"
+      }
+    },
+    {
+      "id": "png-too-wide-refused",
+      "operation": "clean_png",
+      "covers": [
+        "png_refused"
+      ],
+      "why": "wider than 4,096",
+      "input": {
+        "png_base64": "iVBORw0KGgoAAAANSUhEUgAAEAEAAAABCAIAAAA+gZcVAAAAEUlEQVR4nGP4z8DA8B+MgBgAHfAD/dPQfSYAAAAASUVORK5CYII="
+      },
+      "expected": {
+        "status": "refused",
+        "reason": "image_dimensions"
+      }
+    },
+    {
+      "id": "png-not-a-png-refused",
+      "operation": "clean_png",
+      "covers": [
+        "png_refused"
+      ],
+      "why": "not a PNG signature",
+      "input": {
+        "png_base64": "R0lGODlhAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+      },
+      "expected": {
+        "status": "refused",
+        "reason": "invalid_image"
+      }
     }
+  ],
+  "png_kept_chunks": [
+    "IHDR",
+    "PLTE",
+    "IDAT",
+    "IEND",
+    "tRNS",
+    "cHRM",
+    "gAMA",
+    "iCCP",
+    "sRGB",
+    "sBIT",
+    "bKGD",
+    "pHYs"
   ]
 }

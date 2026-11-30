@@ -299,6 +299,18 @@ bytes and a post's four within 4,096.
   field. An empty list carries no files. The post stays valid in every case.
 - **A correction keeps its target's files.** Its `assets` is dropped with `assets_on_correction`. A
   replacement file is a new post that says what it replaces.
+- **Clean PNG bytes, one rule everywhere** (`cleanThreadAssetPng`), so a file's hash is the same
+  wherever it was cleaned. Walk the chunks after the signature. Every CRC must hold. `IHDR` comes
+  first, once, 13 bytes, within the size limits (`image_dimensions` otherwise). An animation chunk
+  (`acTL`, `fcTL`, `fdAT`) refuses `animated_image`, and an unknown critical chunk (first letter upper
+  case) refuses `invalid_image`. `IEND` is empty and ends the file, and anything after it is dropped.
+  The kept chunks are `IHDR`, `PLTE`, `IDAT`, `IEND`, `tRNS`, `cHRM`, `gAMA`, `iCCP`, `sRGB`, `sBIT`,
+  `bKGD` and `pHYs` (`THREAD_ASSET_PNG_KEPT_CHUNKS`), byte for byte and in their order. Every other
+  ancillary chunk is dropped: text (`tEXt`, `zTXt`, `iTXt`), `eXIf` and `tIME`, and also `iDOT`
+  (macOS screenshots carry it), `cICP` and `sPLT`. A file that holds only kept chunks and ends at
+  `IEND` comes back byte for byte, and cleaning twice changes nothing. Decoding the pixels, and
+  turning a picture upright from its `eXIf` orientation before that chunk goes, are a host's steps
+  beyond this rule; a turned picture is new bytes with its own hash.
 - **Reading a served list** never fails: a bad entry is skipped and named, a type outside the table is
   kept as a download, and entries past the fourth are skipped.
 

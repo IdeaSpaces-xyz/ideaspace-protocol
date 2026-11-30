@@ -328,6 +328,8 @@ export {
   threadAssetPath,
   matchThreadAssetLink,
   parseThreadAssetRemovals,
+  cleanThreadAssetPng,
+  THREAD_ASSET_PNG_KEPT_CHUNKS,
   threadPostWriter,
   reconstructThreadTimeline,
   isThreadPosition,
@@ -367,6 +369,7 @@ export type {
   ServedThreadAsset,
   ServedThreadAssetSkip,
   ThreadAssetWarning,
+  ThreadAssetCleanResult,
 } from "./threads.js";
 
 // Time — a folder that keeps time, by placement (a Thread) or by its Agreement's

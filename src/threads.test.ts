@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -23,6 +24,8 @@ import {
   readServedThreadAssets,
   threadAssetPath,
   matchThreadAssetLink,
+  cleanThreadAssetPng,
+  THREAD_ASSET_PNG_KEPT_CHUNKS,
   threadPostWriter,
   asksTo,
   inspectThreadPosts,
@@ -1013,6 +1016,7 @@ describe("a post's files: assets, and the removal kind", () => {
       .toEqual([C.max_bytes, C.per_post, C.name_max_bytes, C.max_edge, C.max_pixels, C.descriptor_max_bytes, C.descriptors_max_bytes]);
     expect(THREAD_ASSET_TYPES).toEqual(assetVectors.types);
     expect(THREAD_ASSET_ID.source).toBe(assetVectors.file_id_pattern);
+    expect([...THREAD_ASSET_PNG_KEPT_CHUNKS]).toEqual(assetVectors.png_kept_chunks);
   });
 
   it.each(assetVectors.vectors)("$operation $id", (vector: any) => {
@@ -1032,6 +1036,21 @@ describe("a post's files: assets, and the removal kind", () => {
       case "asset_path": return void expect(threadAssetPath(i.descriptor)).toBe(e.path);
       case "match_link": return void expect(matchThreadAssetLink(i.href, i.assets)).toBe(e.index);
       case "valid_name": return void expect(isThreadAssetName(i.name, i.media_type)).toBe(e.valid);
+      case "clean_png": {
+        const input = new Uint8Array(Buffer.from(i.png_base64, "base64"));
+        const before = Buffer.from(input).toString("base64");
+        const result = cleanThreadAssetPng(input);
+        expect(Buffer.from(input).toString("base64")).toBe(before);
+        if (e.status === "refused") return void expect(result).toEqual({ status: "refused", reason: e.reason });
+        if (result.status !== "clean") throw new Error(`refused: ${result.reason}`);
+        expect(Buffer.from(result.bytes).toString("base64")).toBe(e.png_base64);
+        expect(createHash("sha256").update(result.bytes).digest("hex")).toBe(e.sha256);
+        expect([result.width, result.height]).toEqual([e.width, e.height]);
+        // One rule, so cleaning twice changes nothing: a clean file is its own name.
+        const again = cleanThreadAssetPng(result.bytes);
+        expect(again.status === "clean" && Buffer.from(again.bytes).toString("base64")).toBe(e.png_base64);
+        return;
+      }
       default: throw new Error(`Unknown operation ${vector.operation}`);
     }
   });

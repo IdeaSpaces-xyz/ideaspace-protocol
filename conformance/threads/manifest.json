@@ -145,7 +145,14 @@
     "removal_kind",
     "removal_invalid_removes",
     "removal_assets_dropped",
-    "removes_without_removal"
+    "removes_without_removal",
+    "png_clean_kept",
+    "png_idot",
+    "png_cicp",
+    "png_splt",
+    "png_text_dropped",
+    "png_after_iend",
+    "png_refused"
   ],
   "vectors": [
     {

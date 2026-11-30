@@ -240,3 +240,81 @@ export function parseThreadAssetRemovals(value: unknown): string[] | null {
   }
   return ids;
 }
+
+/**
+ * The PNG chunks a clean file keeps: what draws the picture and its colour, never what describes it.
+ * Every other ancillary chunk is dropped (text, `eXIf`, `tIME`, `iDOT`, `cICP`, `sPLT` among them).
+ */
+export const THREAD_ASSET_PNG_KEPT_CHUNKS = [
+  "IHDR", "PLTE", "IDAT", "IEND", "tRNS", "cHRM", "gAMA", "iCCP", "sRGB", "sBIT", "bKGD", "pHYs",
+] as const;
+
+/** The result of cleaning one PNG: its clean bytes, or why it is refused. */
+export type ThreadAssetCleanResult =
+  | { status: "clean"; bytes: Uint8Array; width: number; height: number }
+  | { status: "refused"; reason: "invalid_image" | "image_dimensions" | "animated_image" };
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const PNG_ANIMATION = new Set(["acTL", "fcTL", "fdAT"]);
+const PNG_KEPT = new Set<string>(THREAD_ASSET_PNG_KEPT_CHUNKS);
+let crcTable: Uint32Array | undefined;
+function crc32(bytes: Uint8Array, from: number, to: number): number {
+  if (!crcTable) {
+    crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      crcTable[n] = c >>> 0;
+    }
+  }
+  let c = 0xffffffff;
+  for (let i = from; i < to; i++) c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+const u32 = (b: Uint8Array, at: number): number => ((b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]) >>> 0;
+
+/**
+ * Clean a PNG by the one rule the service and every client share, so a file's hash is the same
+ * wherever it was cleaned. Walk the chunks after the signature: every CRC must hold; `IHDR` comes
+ * first, once, 13 bytes, its size within the limits; an animation chunk refuses `animated_image`; an
+ * unknown critical chunk (first letter upper case) refuses `invalid_image`; `IEND` is empty and ends
+ * the file, and anything after it is dropped. The kept chunks stay byte for byte in their order; every
+ * other ancillary chunk is dropped. A file that is already clean comes back byte for byte, and
+ * cleaning twice gives the same bytes. Decoding the pixels, and turning a picture upright from its
+ * `eXIf` orientation, are a host's steps beyond this rule.
+ */
+export function cleanThreadAssetPng(body: Uint8Array): ThreadAssetCleanResult {
+  const refuse = (reason: "invalid_image" | "image_dimensions" | "animated_image"): ThreadAssetCleanResult => ({ status: "refused", reason });
+  if (body.length < 8 || PNG_SIGNATURE.some((b, i) => body[i] !== b)) return refuse("invalid_image");
+  const kept: [number, number][] = [[0, 8]];
+  let at = 8, width = 0, height = 0, header = false;
+  while (at + 12 <= body.length) {
+    const size = u32(body, at);
+    const end = at + 12 + size;
+    if (end > body.length) return refuse("invalid_image");
+    const kind = String.fromCharCode(body[at + 4], body[at + 5], body[at + 6], body[at + 7]);
+    if (crc32(body, at + 4, end - 4) !== u32(body, end - 4)) return refuse("invalid_image");
+    if (!header && kind !== "IHDR") return refuse("invalid_image");
+    if (kind === "IHDR") {
+      if (header || size !== 13) return refuse("invalid_image");
+      width = u32(body, at + 8);
+      height = u32(body, at + 12);
+      if (width < 1 || height < 1 || width > THREAD_ASSET_MAX_EDGE || height > THREAD_ASSET_MAX_EDGE ||
+          width * height > THREAD_ASSET_MAX_PIXELS) return refuse("image_dimensions");
+      header = true;
+    }
+    if (PNG_ANIMATION.has(kind)) return refuse("animated_image");
+    if (PNG_KEPT.has(kind)) kept.push([at, end]);
+    else if ((body[at + 4] & 0x20) === 0) return refuse("invalid_image");
+    if (kind === "IEND") {
+      if (size !== 0) return refuse("invalid_image");
+      const length = kept.reduce((n, [from, to]) => n + to - from, 0);
+      const bytes = new Uint8Array(length);
+      let o = 0;
+      for (const [from, to] of kept) { bytes.set(body.subarray(from, to), o); o += to - from; }
+      return { status: "clean", bytes, width, height };
+    }
+    at = end;
+  }
+  return refuse("invalid_image");
+}
