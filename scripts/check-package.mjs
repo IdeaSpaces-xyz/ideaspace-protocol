@@ -546,7 +546,7 @@ try {
     if (verbCheck.status !== "valid" || verbCheck.verb !== "look") {
       throw new Error("Verb request validation did not execute");
     }
-    if (protocol.spellVerb("mcp", "look") !== "mcp__ideaspaces__look") {
+    if (protocol.spellVerb("mcp", "look", "example") !== "mcp__example__look") {
       throw new Error("Verb spelling did not execute");
     }
     if (!repositoryPathSchema.endsWith("schema/repository-path.md")) {

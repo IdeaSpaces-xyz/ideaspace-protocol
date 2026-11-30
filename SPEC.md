@@ -392,51 +392,32 @@ The full request/result grammar, failure vocabulary, phase semantics, and langua
 
 ## The four verbs
 
-An agent works an ideaspace with four verbs, the same four a person would name: **`map`** (what is
-where), **`look`** (read one thing at a depth), **`post`** (add to something that keeps time, or ask
-for an act) and **`write`** (change what is on this machine, and add it to history when asked). Every
-route spells them under one name, `ideaspaces`: `ideaspaces <verb>` in a terminal, server
-`ideaspaces` with tool `<verb>` over MCP, `ideaspaces_<verb>` in a flat tool list. The address decides
-local or remote; nothing else distinguishes the two sides. Old names are aliases of the verb they fold
-under, in the CLI and the Claude Code plugin, until 1.0; a retired name answers one refusal that names
-the verb call.
+An agent works an ideaspace with four verbs, the ones a person would name: **`map`** (what is
+where), **`look`** (read one thing at a depth), **`write`** (change what is on this machine, and add
+it to history when asked) and **`post`** (an entry, or a Thread of the person's own). They hold for
+any remote: a plain Git remote, GitHub, or a service. None of them changes who can read, and none
+moves anything between this machine and a remote: a host that offers those acts adds verbs of its
+own, in its profile. A host spells the verbs under one namespace of its own on every route it
+serves. The address decides local or remote.
 
-There is one `write` per route. It takes over the file write, the edit, the Note write and the
-commit; it writes any file the conversation may write under the local-effect boundary; it refuses to
-change an entry in a folder that keeps time and names the correcting `post`; and it adds to history
-only when asked, never on its own. `post` adds its one immutable entry to history on its own, by
-design.
+There is one `write` per route; it refuses to change an entry in a folder that keeps time and adds to
+history only when asked. `post` adds its one immutable entry to history on its own, by design.
 
-Every verb answers with **`said`**, one sentence in the person's words, first, and then **`facts`**,
-the Git facts under a closed set of named fields (`outcome`, `saved`, `history`, `shared`, `change`
-in full, `post`, `item`, `reason_code`, `next`, …). `said` never carries a Git word, a Git command or a
-hash. A refusal carries `reason_code` and `next`, the call that would work, which is one of the four
-verbs and never a `git` command; `next` is `null` only when no call of the agent's would work.
+Every verb answers with **`said`**, one sentence first, and then **`facts`**, under a closed set of
+named fields. A refusal carries `reason_code` and `next`, the call that would work, one of the verbs
+the host offers, or `null` when no call of the agent's would work. `said` never says back as written
+what the person didn't write, and which words it never carries is the host's list, checked by
+`check_answer`. The sign-in never reaches the model: a host checks every answer against the
+credentials it holds, and a credential in a field's name is reported by its slot. Lists are not
+reach, carry fields only with others' names cut and marked, are never read by a listener or a
+launched child, and pass handles by shape, never display names. A `look` at a remote names the item
+by its address, hashes what it read, and carries who can read it as the host says, or `not_checked`.
+Where the verbs write history they follow [Identity](#identity).
 
-`post`'s request kinds are `entry` (default), `start_thread`, `share`, `revoke` (take back),
-`visibility` and `publish`; an unknown kind is refused. The kinds that reach other people carry three
-guards as requirements: who, what and the act itself come only from the person's own words in the
-conversation; the sign-in never reaches the model, the closed fact set has no slot for
-it, and a host checks every answer against the credentials it holds; only the person takes back, and
-the person's own take back always works. The one push that carries the credential, for `publish`, is
-bounded in the same place. `publish` creates the item private and says it went with its history; `share` never hands out
-history. Where the verbs write history they follow [Identity](#identity): author = the person,
-`Co-authored-by` = the agent, `Conversation:` names the session, no signatures, and a trailer is
-attribution a service never decides by ([Access is the host's](#access)).
-
-`map` from `ideaspaces`, from an org (`hostname:<host>`) or from a person (`person:<handle>`) is a
-**list**: Personal, each org and Shared with you for the account; an org's Spaces; what a person
-shared. A list is read under the person's own sign-in, only in a conversation with the person (never
-by a listener or a launched child), and it is **not reach**: nothing a list returns ever enters what
-the agent may name or touch, its items are fields only with names cut to one line and marked as
-others', and handles pass by shape while emails and display names never do. A `look` at a service
-address carries **`access`**, who can read the item, filled only when the person manages it.
-
-The contract, the fixed field names, the fold of old names, and the table of words AX owns are
-[`schema/verbs.md`](schema/verbs.md); the pure vectors are
-[`conformance/verbs/manifest.json`](conformance/verbs/manifest.json). This section fixes how an act
-is asked for and answered; what a service does with it is that service's contract, and what Git does
-is [Local effects](#local-effects).
+The contract and the fixed field names are [`schema/verbs.md`](schema/verbs.md); the pure vectors are
+[`conformance/verbs/manifest.json`](conformance/verbs/manifest.json). What a host adds for its own
+remote (its namespace, address forms, lists, verbs of its own and their rules, and words) is that
+host's profile, not this section.
 
 ## Two Layers
 
@@ -484,7 +465,7 @@ A tool that claims provisional **Map parsing compatibility** additionally MUST p
 
 A tool that claims **assets conformance** additionally MUST pass every required coverage vector in [`conformance/assets/manifest.json`](conformance/assets/manifest.json), including exact recognition, relative resolution from the containing Markdown file, explicit authored selection when root and nested folders coexist, root escape, and repository-validator skipping. The pure language-neutral operation and its boundary are normative in [`schema/assets.md`](schema/assets.md). A tool that reads identity images also passes [`conformance/assets/repository-image.json`](conformance/assets/repository-image.json).
 
-A tool that claims **verbs conformance** (a host that offers `map`, `look`, `post` and `write` on any route) additionally MUST pass every required coverage vector in [`conformance/verbs/manifest.json`](conformance/verbs/manifest.json), including the spelling per route, aliases and retired names, each verb's and each `post` kind's fields, an unknown request refused, `write` refusing an entry and a service address, the three guards on the acts that reach other people (not from the person, person only, and no slot for a credential), and the answer shape: `said` first and free of Git words, hashes and commands, the closed fact set, a full `change`, and a refusal's `reason_code` and `next` as a verb call. The pure operations and their boundary are normative in [`schema/verbs.md`](schema/verbs.md).
+A tool that claims **verbs conformance** (a host that offers `map`, `look`, `write` and `post` on any route) additionally MUST pass every required coverage vector in [`conformance/verbs/manifest.json`](conformance/verbs/manifest.json): aliases and retired names, each verb's and each kind's fields, an unknown request refused, `post` taking no people, the guard on every answer, text the person didn't write never said back as written, the list rules, a look at a remote by its address, and the answer shape: `said` first, the closed fact set, a full `change`, and a refusal's `reason_code` and `next` as a verb call. The pure operations and their boundary are normative in [`schema/verbs.md`](schema/verbs.md).
 
 ---
 

@@ -150,8 +150,10 @@ the person's firefly reads them under the person's sign-in.)
    `about` names the Note (`note:@<root>//<position>`), and `map` is the Note's carried Map **as a
    moment**: every root pinned, every position member with a depth (`isPinnedMomentMap`,
    [`maps.md`](maps.md)). A Note that carries no Map opens with a Map of one member, the Note
-   itself, pinned, at `depth: full`. `with` names who is invited; guard 1 of [`verbs.md`](verbs.md#the-acts-that-reach-other-people-and-their-three-guards)
-   applies to `with` and to the act, as it does to every act that reaches another person.
+   itself, pinned, at `depth: full`. The Thread opens for the person alone; who is invited is
+   the `share` of that Thread that follows ([`verbs.md`](verbs.md#share)), and guard 1 of
+   [`verbs.md`](verbs.md#the-acts-that-reach-other-people-and-their-three-guards) applies to its
+   `with` and to the act, as it does to every act that reaches another person.
 3. The opening post's Map is the Thread's current Map until a later post carries one, and the
    Thread's `about` names the idea. The invited person's `look` at the Thread and their firefly's
    `map` at it read that Map first. A later post from the person's own side that carries a Map
@@ -213,8 +215,8 @@ Content look (`ownSide`) does this for an entry whose `author` is not on the per
 `a-map-from-others-text-outside-names` in [`../conformance/maps/about.json`](../conformance/maps/about.json)
 (Security's rounds 2 and 3, 2026-11-20).
 
-**Inviting someone adds them to the Thread's Map.** When the person invites someone (`start_thread`
-with `with`, or `share` of the Thread), the host, after the service confirms who (`facts.with`,
+**Inviting someone adds them to the Thread's Map.** When the person invites someone (`share` of
+the Thread), the host, after the service confirms who (`facts.with`,
 never the model's spelling), posts one entry carrying a Map: **the newest Map from the person's own
 side** with the invited person added as `person:@<handle>`. Never the other side's Map: re-posting
 it under the person's name would make its members count as reach (Security, B). So the Thread's Map says who is looking, and the invited person's

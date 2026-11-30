@@ -13,7 +13,24 @@ import {
 import type { MapBlock } from "./maps.js";
 import { isHandle } from "./verbs.js";
 import { parseFrontmatter } from "./frontmatter.js";
-import { checkVerbAnswer, SAID_FORBIDDEN_WORDS, type VerbAnswer } from "./verbs.js";
+import { checkVerbAnswer, type VerbAnswer } from "./verbs.js";
+
+/**
+ * The words map-about.md's sentences never contain: our hosts' list, as the verbs profile holds it.
+ * map-about.md's words are our hosts' too, and move with the verbs profile's in a later change.
+ */
+const SAID_FORBIDDEN_WORDS = [
+  "git", "commit", "commits", "committed", "committing", "uncommitted",
+  "push", "pushes", "pushed", "pushing", "unpushed",
+  "pull", "pulls", "pulled", "pulling", "fetch", "fetched", "fetches", "fetching",
+  "merge", "merges", "merged", "merging", "rebase", "rebased", "rebasing",
+  "branch", "branches", "checkout", "clone", "clones", "cloned", "cloning", "stash", "stashed", "diff", "diffs",
+  "staged", "staging", "unstaged", "untracked", "worktree", "HEAD",
+  "repository", "repositories", "repo", "repos", "remote", "remotes", "upstream",
+  "sha", "hash",
+  "fork", "forks", "forked", "forking", "origin", "squash", "amend", "amended", "revert", "reverted", "detached",
+  "Vault", "Vaults",
+] as const;
 
 interface ParseAboutVector {
   id: string; operation: "parse_about"; covers: string[]; input: unknown; expected: ReturnType<typeof parseAbout>;

@@ -6,12 +6,8 @@ import {
   MAP_REQUESTS,
   POST_REQUESTS,
   renderVerbAnswer,
-  SAID_FORBIDDEN_WORDS,
-  spellVerb,
   validateVerbRequest,
-  VERB_NAMESPACE,
   VERB_REASON_CODES,
-  VERB_ROUTES,
   VERBS,
   type VerbAnswer,
   type VerbContext,
@@ -35,13 +31,10 @@ const manifest = JSON.parse(
 ) as {
   format: string;
   verbs: string[];
-  namespace: string;
-  routes: Record<string, string>;
   post_requests: string[];
   map_requests: string[];
   fact_fields: string[];
   reason_codes: string[];
-  said_forbidden_words: string[];
   required_coverage: string[];
   vectors: Vector[];
 };
@@ -70,27 +63,37 @@ function expand(vector: Vector): Array<{ id: string; vector: Vector }> {
   }));
 }
 
+
+/** Problems are a set: compare them in one order. */
+function asSet(result: unknown): unknown {
+  if (!result || typeof result !== "object" || !("problems" in result)) return result;
+  const problems = [...(result as { problems: Array<{ code: string; field?: string }> }).problems];
+  problems.sort((a, b) => `${a.code}:${a.field ?? ""}`.localeCompare(`${b.code}:${b.field ?? ""}`));
+  return { ...(result as object), problems };
+}
+
 describe("the four verbs: language-neutral manifest", () => {
   it("has the supported format, the fixed lists, and unique vector ids", () => {
     expect(manifest.format).toBe("ideaspaces-verbs/v1");
     expect(manifest.verbs).toEqual([...VERBS]);
-    expect(manifest.namespace).toBe(VERB_NAMESPACE);
-    expect(manifest.routes).toEqual(VERB_ROUTES);
     expect(manifest.post_requests).toEqual([...POST_REQUESTS]);
+    // Four verbs, and nothing of `share` or `sync`: those are a host's.
+    for (const key of ["share_requests", "sync_requests", "sync_request_aliases", "in_sync_states", "change_places", "act_words"]) {
+      expect(key in manifest, key).toBe(false);
+    }
     expect(manifest.map_requests).toEqual([...MAP_REQUESTS]);
-    expect(manifest.fact_fields).toEqual([...FACT_FIELDS]);
-    expect(manifest.reason_codes).toEqual([...VERB_REASON_CODES]);
+    expect(manifest.fact_fields).toEqual(FACT_FIELDS.filter((field) => manifest.fact_fields.includes(field)));
+    for (const code of manifest.reason_codes) expect((VERB_REASON_CODES as readonly string[]).includes(code), code).toBe(true);
     const ids = manifest.vectors.map((vector) => vector.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const vector of manifest.vectors) expect(OPERATIONS.has(vector.operation), vector.id).toBe(true);
   });
 
-  it("carries AX's forbidden list, and every vector that checks words uses all of it", () => {
-    expect(manifest.said_forbidden_words).toEqual([...SAID_FORBIDDEN_WORDS]);
-    for (const vector of manifest.vectors) {
-      const words = vector.context?.forbidden_words;
-      if (vector.operation !== "check_answer" || !words || words.length === 0) continue;
-      expect(words, vector.id).toEqual([...SAID_FORBIDDEN_WORDS]);
+
+  it("knows no remote of its own: no vector carries our address forms or our word list", () => {
+    const text = JSON.stringify(manifest.vectors);
+    for (const ours of ["thread:x_", "hostname:", "person:", "\"ideaspaces\"", "IdeaSpaces", "\"team\"", "agent:", "collaborate", "read_and_post", "\"fork\"", "\"git\"", "make_same", "bring_in", "\"publish\""]) {
+      expect(text.includes(ours), ours).toBe(false);
     }
   });
 
@@ -101,16 +104,11 @@ describe("the four verbs: language-neutral manifest", () => {
 
   it.each(manifest.vectors.flatMap(expand))("executes $id", ({ vector }) => {
     switch (vector.operation) {
-      case "spell_verb": {
-        const kase = vector as unknown as { route: VerbRoute; verb: Verb; expected: string };
-        expect(spellVerb(kase.route, kase.verb)).toBe(kase.expected);
-        return;
-      }
       case "validate_request":
         expect(validateVerbRequest(vector.request, vector.context ?? {})).toEqual(vector.expected);
         return;
       case "check_answer":
-        expect(checkVerbAnswer(vector.answer, vector.context ?? {})).toEqual(vector.expected);
+        expect(asSet(checkVerbAnswer(vector.answer, vector.context ?? {}))).toEqual(asSet(vector.expected));
         return;
       case "render_answer":
         expect(renderVerbAnswer(vector.answer as unknown as VerbAnswer)).toBe(vector.expected);
@@ -129,14 +127,9 @@ describe("the four verbs: reference behaviour beyond the vectors", () => {
     expect(JSON.stringify(request)).toBe(before);
   });
 
-  it("the three guards fail closed: no caller reads as agent, nothing the person said reads as not from the person", () => {
-    const revoke = validateVerbRequest({ verb: "post", target: "repo:n_0", request: "revoke", from: "@b" }, { person_named: ["repo:n_0", "@b"] });
-    expect(revoke).toMatchObject({ status: "refused", reason_code: "person_only" });
-    const publish = validateVerbRequest({ verb: "post", target: "/a/space", request: "publish" }, { caller: "agent" });
-    expect(publish).toMatchObject({ status: "refused", reason_code: "not_from_person", field: "request" });
-    const named = validateVerbRequest({ verb: "post", target: "/a/space", request: "publish" }, { caller: "agent", person_asked: ["publish"] });
-    expect(named).toMatchObject({ status: "refused", reason_code: "not_from_person", field: "target" });
-    const look = validateVerbRequest({ verb: "look", target: "thread:x_0123456789abcdef01234567" }, {});
+  it("an unknown verb and a remote out of reach fail closed", () => {
+    expect(validateVerbRequest({ verb: "share", target: "repo:n_0", with: "@b" }, { caller: "agent", reach: ["repo:n_0"] })).toMatchObject({ status: "refused", reason_code: "unknown_verb" });
+    const look = validateVerbRequest({ verb: "look", target: "https://example.org/someone/garden/threads/plan" }, {});
     expect(look).toMatchObject({ status: "refused", reason_code: "out_of_reach" });
   });
 
@@ -158,16 +151,17 @@ describe("the four verbs: reference behaviour beyond the vectors", () => {
   });
 
   it("a list is read only with the person, needs no reach, and what it listed reaches nothing", () => {
-    expect(validateVerbRequest({ verb: "map", start: "ideaspaces" }, { lists: true }).status).toBe("valid");
-    expect(validateVerbRequest({ verb: "map", start: "ideaspaces" }, {})).toMatchObject({ reason_code: "no_lists" });
-    expect(validateVerbRequest({ verb: "map", start: "person:@janis" }, { lists: true, reach: [] }).status).toBe("valid");
-    const listed = { lists: true, listed: ["thread:x_0123456789abcdef01234567"] };
-    expect(validateVerbRequest({ verb: "look", target: "thread:x_0123456789abcdef01234567" }, listed)).toMatchObject({ reason_code: "out_of_reach" });
-    expect(validateVerbRequest({ verb: "look", target: "thread:x_0123456789abcdef01234567" }, { ...listed, reach: ["thread:x_0123456789abcdef01234567"] }).status).toBe("valid");
+    const starts = { list_starts: ["https://example.org/someone"] };
+    expect(validateVerbRequest({ verb: "map", start: "https://example.org/someone" }, { ...starts, lists: true }).status).toBe("valid");
+    expect(validateVerbRequest({ verb: "map", start: "https://example.org/someone" }, starts)).toMatchObject({ reason_code: "no_lists" });
+    expect(validateVerbRequest({ verb: "map", start: "https://example.org/someone" }, { ...starts, lists: true, reach: [] }).status).toBe("valid");
+    const listed = { lists: true, listed: ["https://example.org/someone/garden/threads/plan"] };
+    expect(validateVerbRequest({ verb: "look", target: "https://example.org/someone/garden/threads/plan" }, listed)).toMatchObject({ reason_code: "out_of_reach" });
+    expect(validateVerbRequest({ verb: "look", target: "https://example.org/someone/garden/threads/plan" }, { ...listed, reach: ["https://example.org/someone/garden/threads/plan"] }).status).toBe("valid");
   });
 
   it("a handle is a handle by shape alone", () => {
-    const facts = (who: string) => ({ outcome: "ok" as const, access: { public: false, people: [{ who, level: "Viewer" }], teams: [], pending: 0 } });
+    const facts = (who: string) => ({ outcome: "ok" as const, access: { public: false, people: [{ who, level: "read" }] } });
     expect(checkVerbAnswer({ said: "A sentence.", facts: facts("@janis_b-2") }, { lists: true }).status).toBe("valid");
     for (const bad of ["janis@example.com", "@", "@jānis", "@janis b", ""]) {
       expect(checkVerbAnswer({ said: "A sentence.", facts: facts(bad) }, { lists: true }), bad).toEqual({ status: "invalid", problems: [{ code: "who_not_a_handle", field: "access.people[0].who" }] });
@@ -177,30 +171,21 @@ describe("the four verbs: reference behaviour beyond the vectors", () => {
     expect(checkVerbAnswer({ said: "A sentence.", facts: { outcome: "ok", access: "not_checked" } }).status).toBe("valid");
   });
 
-  it("a list start is a handle or a host name by shape, and a listed name carries no invisible character", () => {
-    expect(validateVerbRequest({ verb: "map", start: "person:jan@x.com" }, { lists: true })).toMatchObject({ reason_code: "invalid_field", field: "start" });
-    expect(validateVerbRequest({ verb: "map", start: "hostname:../../x" }, { lists: true })).toMatchObject({ reason_code: "invalid_field", field: "start" });
-    expect(validateVerbRequest({ verb: "map", start: "hostname:acme.example" }, { lists: true }).status).toBe("valid");
-    const item = (name: string) => ({ outcome: "ok" as const, list: [{ address: "repo:n_9ffe8bb354f1b10b6fbb059e", kind: "repo", name, by_others: true }] });
-    expect(checkVerbAnswer({ said: "A sentence.", facts: item("Garden plan") }).status).toBe("valid");
-    // A direction override, a zero-width space, a C1 control, a tab, and the line and paragraph separators.
-    const invisible = [0x202e, 0x200b, 0x009b, 0x0009, 0x2028, 0x2029].map((code) => String.fromCharCode(code));
-    for (const character of invisible) {
-      expect(checkVerbAnswer({ said: "A sentence.", facts: item(`Garden ${character}plan`) }), character.charCodeAt(0).toString(16)).toEqual({ status: "invalid", problems: [{ code: "list_name_multiline", field: "list[0].name" }] });
+
+  it("a Thread opens for the person alone: nothing asked, no people, and no place among other people's", () => {
+    expect(validateVerbRequest({ verb: "post", request: "start_thread", name: "Plan" }, { caller: "agent" }).status).toBe("valid");
+    // Even the person's own call takes no people: who can read is share's, whoever calls.
+    for (const caller of ["agent", "person"] as const) {
+      expect(validateVerbRequest({ verb: "post", request: "start_thread", name: "Plan", with: "@b" }, { caller, person_asked: ["share"], person_named: ["@b"] })).toEqual({
+        status: "refused", reason_code: "unexpected_field", field: "with", next: null,
+      });
     }
   });
 
-  it("a Thread opened with nobody in it needs nothing asked; one with someone does", () => {
-    expect(validateVerbRequest({ verb: "post", request: "start_thread", name: "Plan" }, { caller: "agent" }).status).toBe("valid");
-    expect(validateVerbRequest({ verb: "post", request: "start_thread", name: "Plan", with: "@b" }, { caller: "agent" })).toMatchObject({ reason_code: "not_from_person", field: "request" });
-    expect(validateVerbRequest({ verb: "post", target: "thread:x_0123456789abcdef01234567", request: "start_thread", name: "Plan" }, { caller: "agent" })).toMatchObject({ reason_code: "out_of_reach" });
-  });
 
-  it("the person's words match whole and case-insensitively, never by substring", () => {
-    const context: VerbContext = { caller: "agent", person_asked: ["share"], person_named: ["@Bea", "notes/plan.md", "explore"] };
-    expect(validateVerbRequest({ verb: "post", target: "notes/plan.md", request: "share", with: "@bea", grade: "explore" }, context).status).toBe("valid");
-    expect(validateVerbRequest({ verb: "post", target: "notes/plan.md", request: "share", with: "@beatrice", grade: "explore" }, context)).toMatchObject({ reason_code: "not_from_person" });
-  });
+
+
+
 
   it("a forbidden word matches whole words only, so 'pushed' needs its own entry and 'pulley' is never caught", () => {
     const facts = { outcome: "ok" as const };
@@ -212,12 +197,6 @@ describe("the four verbs: reference behaviour beyond the vectors", () => {
     });
   });
 
-  it("a hash needs a digit and a letter: a plain number and a word in hex letters pass, a short id does not", () => {
-    const facts = { outcome: "ok" as const };
-    expect(checkVerbAnswer({ said: "Saved 1000000 words.", facts }).status).toBe("valid");
-    expect(checkVerbAnswer({ said: "The defaced Note is saved.", facts }).status).toBe("valid");
-    expect(checkVerbAnswer({ said: "Saved as b52662f.", facts })).toEqual({ status: "invalid", problems: [{ code: "said_contains_hash", field: "said" }] });
-  });
 
   it("a non-object answer is one problem, not a crash", () => {
     expect(checkVerbAnswer("Saved.")).toEqual({ status: "invalid", problems: [{ code: "answer_not_object" }] });
@@ -230,51 +209,22 @@ describe("the four verbs: reference behaviour beyond the vectors", () => {
   });
 });
 
-describe("the four verbs: AX's words in schema/verbs.md pass their own check", () => {
+
+describe("the four verbs: the core page", () => {
   const page = readFileSync(new URL("../schema/verbs.md", import.meta.url), "utf-8");
 
-  /** The rows of the table under one `###` heading, as cells. */
-  function rows(heading: string): string[][] {
-    const start = page.indexOf(`### ${heading}`);
-    expect(start, heading).toBeGreaterThan(-1);
-    const rest = page.slice(start).split("\n").slice(1);
-    const end = rest.findIndex((line) => line.startsWith("### "));
-    return (end === -1 ? rest : rest.slice(0, end))
-      .filter((line) => line.startsWith("| ") && !line.startsWith("|---"))
-      .slice(1)
-      .map((line) => line.split(" | ").map((cell) => cell.replace(/^\| ?| ?\|$/g, "").trim()));
-  }
-
-  /** One cell's sentences: the variants after `*Label:*` split out, placeholders filled. */
-  function sentences(cell: string): string[] {
-    return cell
-      .split(/\*[^*]+:\*/)
-      .map((part) => part.replace(/\{[a-z_]+\}/g, "Plan").trim())
-      .filter((part) => part.length > 0);
-  }
-
-  const context: VerbContext = { forbidden_words: [...SAID_FORBIDDEN_WORDS] };
-
-  it("fills every said cell, and each sentence has no forbidden word, hash or command", () => {
-    const table = rows("The sentences");
-    expect(table.length).toBe(31);
-    for (const row of table) {
-      const cell = row[4];
-      expect(cell, row[1]).not.toBe("*AX*");
-      for (const said of sentences(cell)) {
-        const outcome = row[2].replace(/`/g, "") as VerbAnswer["facts"]["outcome"];
-        const facts =
-          outcome === "ok" ? { outcome } : outcome === "partial" ? { outcome, reason_code: "stage_failed" } : { outcome, reason_code: "keeps_time", next: null };
-        expect(checkVerbAnswer({ said, facts }, context), `${row[1]}: ${said}`).toEqual({ status: "valid" });
-      }
-    }
+  it("names every core refusal code, and every core request in its verb's table", () => {
+    for (const code of manifest.reason_codes) expect(page.includes(`\`${code}\``), code).toBe(true);
+    for (const request of manifest.post_requests) expect(page.includes(`| \`${request}\` |`), request).toBe(true);
   });
 
-  it("opens each verb's description with a sentence free of the same words", () => {
-    const table = rows("The four descriptions' first sentences");
-    expect(table.map((row) => row[0].replace(/`/g, ""))).toEqual([...VERBS]);
-    for (const row of table) {
-      expect(checkVerbAnswer({ said: row[1], facts: { outcome: "ok" } }, context), row[0]).toEqual({ status: "valid" });
+  it("holds for any remote: it names no service of ours as the remote", () => {
+    // The page may name IdeaSpaces among the remotes it holds for, in its manifest format, and in the
+    // trailer it marks as open; nowhere else.
+    const lines = page.split("\n").filter((line) => /ideaspaces/i.test(line));
+    for (const line of lines) expect(/IdeaSpaces, or one someone else runs|ideaspaces-verbs\/v1|`@ideaspaces`|In IdeaSpace context/.test(line), line).toBe(true);
+    for (const word of ["the service", "Backend", "hostname:", "thread:x_", "knock", "collaborate", "team", "`share`", "`sync`", "not_on_remote", "person_press"]) {
+      expect(page.includes(word), word).toBe(false);
     }
   });
 });

@@ -211,6 +211,21 @@ name, pending as a count, and accepted shares only. Security's round 2 added: `a
 `kind` (a closed set), `level` and `time`, and two named host tests. Scout's additions 1 and 2,
 placed by the human 2026-11-17 18:31. The five new `said` rows are marked for AX. Released in v0.34.0.
 
+## The four verbs again, on the branch `spec/five-verbs` (2026-11-29, not on main)
+
+The human, 2026-11-29: "Share is service specific so that is CLI part and it shouldn't be in
+protocol"; "yes, we should move sync and share out." `schema/verbs.md` holds four verbs for any
+remote: `map`, `look`, `write`, `post`. Beside 0.34.0 it gains: a host's profile, through which a
+host adds verbs and rules of its own; `post` that takes no people and names no verb for them; a look
+at a remote by address with a hashed revision; text the person didn't write never said back as
+written; a credential in a field's name reported by its slot; problems as a set; and neutral
+vectors, `https://example.org/…`. 54 vectors with 92 cases.
+
+`share` and `sync` are our CLI's, whole, in `handoff/ideaspaces-cli/` (the document, `profile.ts`, 62
+vectors with 205 cases), outside the package and never in a release. Moving it into the CLI is a
+card of its own. Under the branch, `680e256` (Collaborate includes history) is held: it is the access
+schema's.
+
 ## The four verbs, v0.34.0 (released 2026-11-21, #110)
 
 An agent works an ideaspace with four verbs, the ones a person names: `map`, `look`, `post`,
