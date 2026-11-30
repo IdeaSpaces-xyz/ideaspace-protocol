@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ENTRY_KINDS,
   LEGACY_ENTRY_KINDS,
+  SERVICE_ENTRY_KINDS,
   currentMap,
   inspectEntries,
   isEntryPath,
@@ -185,7 +186,7 @@ describe("time: the manifest", () => {
   it("names the kinds a writer offers and the legacy ones a reader keeps", () => {
     expect(ENTRY_KINDS).toEqual(["post", "reframe", "correction", "mark"]);
     expect(LEGACY_ENTRY_KINDS).toEqual(["snapshot", "closure"]);
-    expect([...ENTRY_KINDS, ...LEGACY_ENTRY_KINDS].sort()).toEqual([...THREAD_KINDS].sort());
+    expect([...ENTRY_KINDS, ...LEGACY_ENTRY_KINDS, ...SERVICE_ENTRY_KINDS].sort()).toEqual([...THREAD_KINDS].sort());
   });
 
   it("keeps every Thread name as the time operation under the Thread rule", () => {

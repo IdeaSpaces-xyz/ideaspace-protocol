@@ -25,6 +25,11 @@ import {
   type ThreadAttachment,
   type ThreadAttachmentParseResult,
 } from "./post-links.js";
+import {
+  parseAuthoredThreadAssets,
+  parseThreadAssetRemovals,
+  type AuthoredThreadAsset,
+} from "./thread-assets.js";
 
 /** The kinds a writer offers. A label goes in `tags`; other values stay readable as unknown kinds. */
 export const ENTRY_KINDS = ["post", "reframe", "correction", "mark"] as const;
@@ -32,7 +37,16 @@ export const ENTRY_KINDS = ["post", "reframe", "correction", "mark"] as const;
 /** Kinds a reader still acts on but a writer no longer writes: `snapshot` is an entry with a Map, `closure` is `closed: true`. */
 export const LEGACY_ENTRY_KINDS = ["snapshot", "closure"] as const;
 
-export type KnownEntryKind = (typeof ENTRY_KINDS)[number] | (typeof LEGACY_ENTRY_KINDS)[number];
+/**
+ * Kinds only a hosted service writes, never a client: `removal` records that a file's bytes were
+ * removed. A reader acts on it; a writer refuses to author it.
+ */
+export const SERVICE_ENTRY_KINDS = ["removal"] as const;
+
+export type KnownEntryKind =
+  | (typeof ENTRY_KINDS)[number]
+  | (typeof LEGACY_ENTRY_KINDS)[number]
+  | (typeof SERVICE_ENTRY_KINDS)[number];
 
 export type EntryKind = KnownEntryKind | (string & {});
 
@@ -161,6 +175,14 @@ export interface Entry {
   to?: string[];
   /** The firefly that wrote it, from `written_by`, trimmed. Absent when the field is absent or malformed. */
   writtenBy?: WrittenBy;
+  /**
+   * The files it carries, from `assets`: local descriptors, or `{id}` references authored to a hosted
+   * service. Absent when it carries none. A hosted post's files are read from the service's projection
+   * (`readServedThreadAssets`), never from this field.
+   */
+  assets?: AuthoredThreadAsset[];
+  /** On a `removal`, the ids of the files whose bytes it removed. */
+  removes?: string[];
   /** The closed state this entry sets: its boolean `closed` field, else `true` for a legacy `kind: closure`. Absent when it sets none. */
   closed?: boolean;
   mapResult?: MapParseResult;
@@ -342,6 +364,36 @@ export function parseEntry(content: string, path: string = "", options: ParseEnt
     else warnings.push({ field: "written_by", warning: "invalid_written_by" });
   }
 
+  // `assets`: the files an entry carries, never their bytes. A correction keeps its target's files and a
+  // removal carries none, so either one's field is dropped. A bad entry is skipped; a malformed list is dropped.
+  let assets: AuthoredThreadAsset[] | undefined;
+  if ("assets" in fm && fm.assets !== null && fm.assets !== undefined) {
+    if (kind === "correction" || kind === "removal") {
+      warnings.push({ field: "assets", warning: `assets_on_${kind}` });
+    } else {
+      const read = parseAuthoredThreadAssets(fm.assets);
+      warnings.push(...read.warnings);
+      if (read.assets?.length) assets = read.assets;
+    }
+  }
+
+  // `removes`: on a `removal`, the files whose bytes were removed, by id alone. It names the post they
+  // came from in `in_reply_to`.
+  let removes: string[] | undefined;
+  if ("removes" in fm && fm.removes !== null && fm.removes !== undefined) {
+    if (kind !== "removal") warnings.push({ field: "removes", warning: "removes_without_removal" });
+    else {
+      const ids = parseThreadAssetRemovals(fm.removes);
+      if (ids) removes = ids;
+      else warnings.push({ field: "removes", warning: "invalid_removes" });
+    }
+  } else if (kind === "removal") {
+    warnings.push({ field: "removes", warning: "missing_removes" });
+  }
+  if (kind === "removal" && inReplyTo.length !== 1 && !warnings.some((w) => w.field === "in_reply_to")) {
+    warnings.push({ field: "in_reply_to", warning: "removal_requires_one_target" });
+  }
+
   // `closed` is the field; `kind: closure` is its legacy form. An entry that carries the field is
   // read by it alone, so a dropped malformed field sets nothing even on a closure.
   let closed: boolean | undefined;
@@ -447,6 +499,8 @@ export function parseEntry(content: string, path: string = "", options: ParseEnt
     ...(supersedes ? { supersedes } : {}),
     ...(to ? { to } : {}),
     ...(writtenBy ? { writtenBy } : {}),
+    ...(assets ? { assets } : {}),
+    ...(removes ? { removes } : {}),
     ...(closed !== undefined ? { closed } : {}),
     ...(mapResult ? { mapResult } : {}),
   };

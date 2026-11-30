@@ -45,6 +45,23 @@ operation; the line is item 5 of the payload in [`schema/threads.md`](../schema/
 thread-reader fixture keeps a picture and a post-shaped Markdown file in `_assets/`, and the
 Thread's children are still its two posts.
 
+## A post's files: `assets`, and `kind: removal` (not released)
+
+The protocol side of Thread attachments (the human, 2026-11-28: "We have to have ability to attach
+things"; folder and limits settled the same day, five choices on 2026-11-30). A post carries at most
+four descriptors in `assets`: `name`, `media_type`, `bytes`, `sha256`, and a picture's `width` and
+`height`. One shape locally and on a service: a local file lives at `_assets/<sha256>.<ext>` in the
+Thread's own folder, derived from the descriptor, and a hosted file is addressed by Thread and `id`
+(`f_…`, opaque in length). The service serves each post's list at the top level, the only list a
+reader draws from; a removed file keeps `id`, `post_id`, `state` and `removed_by`, never a name or a
+hash. A correction keeps its target's files. `removal` is a kind only a service writes, with
+`removes: [{id}]`. The limits (200,000 bytes, four per post, 128-byte names, 4,096 px and 16 Mpx) and
+the type table (PNG, JPEG, WebP, static GIF; text, Markdown, CSV, JSON, the last three download-only)
+are constants. `conformance/threads/assets.json` has 49 vectors over five operations, and its served
+inputs are the service's fixtures. Not here: the role rule still files `_threads/t/_assets/x` under
+`_threads`, so the general asset resolver refuses a post as a source; `matchThreadAssetLink` is the
+one reading a post's body link needs.
+
 ## A Map about anything, v0.34.0 (released 2026-11-21, #112)
 
 A Map is about what its carrier is about: the Note or entry whose frontmatter holds the `map`

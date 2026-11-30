@@ -9,6 +9,20 @@ import {
   parseThreadPost,
   parseAddressees,
   parseWrittenBy,
+  THREAD_ASSET_MAX_BYTES,
+  THREAD_ASSETS_PER_POST,
+  THREAD_ASSET_NAME_MAX_BYTES,
+  THREAD_ASSET_MAX_EDGE,
+  THREAD_ASSET_MAX_PIXELS,
+  THREAD_ASSET_DESCRIPTOR_MAX_BYTES,
+  THREAD_ASSETS_DESCRIPTOR_MAX_BYTES,
+  THREAD_ASSET_TYPES,
+  THREAD_ASSET_ID,
+  threadAssetInline,
+  isThreadAssetName,
+  readServedThreadAssets,
+  threadAssetPath,
+  matchThreadAssetLink,
   threadPostWriter,
   asksTo,
   inspectThreadPosts,
@@ -72,6 +86,9 @@ const writtenByVectors = JSON.parse(readFileSync(
 ));
 const askVectors = JSON.parse(readFileSync(
   new URL("../conformance/threads/asks.json", import.meta.url), "utf-8",
+));
+const assetVectors = JSON.parse(readFileSync(
+  new URL("../conformance/threads/assets.json", import.meta.url), "utf-8",
 ));
 const parentVectors = JSON.parse(readFileSync(
   new URL("../conformance/threads/parent.json", import.meta.url), "utf-8",
@@ -140,7 +157,7 @@ describe("portable Thread attachments", () => {
     expect(manifest.attachment_vectors).toBe("attachments.json");
     expect(attachments.format).toBe("ideaspaces-thread-attachments/v1");
     expect(attachments.vectors.length).toBeGreaterThan(0);
-    const covered = new Set([...manifest.vectors, ...attachments.vectors, ...metalayer.vectors, ...postSelection.vectors, ...currentMap.vectors, ...parentVectors.vectors, ...addressees.vectors, ...writtenByVectors.vectors, ...askVectors.vectors].flatMap((vector: any) => vector.covers));
+    const covered = new Set([...manifest.vectors, ...attachments.vectors, ...metalayer.vectors, ...postSelection.vectors, ...currentMap.vectors, ...parentVectors.vectors, ...addressees.vectors, ...writtenByVectors.vectors, ...askVectors.vectors, ...assetVectors.vectors].flatMap((vector: any) => vector.covers));
     for (const requirement of manifest.required_coverage) expect(covered.has(requirement), requirement).toBe(true);
   });
 
@@ -417,7 +434,7 @@ describe("hosted Thread ids", () => {
 describe("threads primitives", () => {
   it("exports expected constants and kind definitions", () => {
     expect(THREADS_DIRECTORY).toBe("_threads");
-    expect(THREAD_KINDS).toEqual(["post", "snapshot", "reframe", "correction", "closure", "mark"]);
+    expect(THREAD_KINDS).toEqual(["post", "snapshot", "reframe", "correction", "closure", "mark", "removal"]);
   });
 
   it("identifies thread positions", () => {
@@ -732,7 +749,7 @@ describe("threads conformance manifest", () => {
   it("has the expected language-neutral format and complete declared coverage", () => {
     expect(manifest.format).toBe("ideaspaces-threads/v1");
     expect(manifest.thread_directory).toBe("_threads");
-    const covered = new Set([...manifest.vectors, ...attachments.vectors, ...metalayer.vectors, ...postSelection.vectors, ...currentMap.vectors, ...parentVectors.vectors, ...addressees.vectors, ...writtenByVectors.vectors, ...askVectors.vectors].flatMap((vector: any) => vector.covers));
+    const covered = new Set([...manifest.vectors, ...attachments.vectors, ...metalayer.vectors, ...postSelection.vectors, ...currentMap.vectors, ...parentVectors.vectors, ...addressees.vectors, ...writtenByVectors.vectors, ...askVectors.vectors, ...assetVectors.vectors].flatMap((vector: any) => vector.covers));
     for (const requirement of manifest.required_coverage) {
       expect(covered.has(requirement), requirement).toBe(true);
     }
@@ -983,5 +1000,53 @@ describe("when an ask is open, for one reader", () => {
       id: "msg_ask", path: posts[0].path, matched: ["Anna"], state: "withdrawn", answer: "msg_late",
     }]);
     expect(JSON.stringify(posts)).toBe(before);
+  });
+});
+
+describe("a post's files: assets, and the removal kind", () => {
+  const C = assetVectors.constants;
+  it("is pointed at from the manifest, and its constants and type table are the module's", () => {
+    expect((manifest as any).asset_vectors).toBe("assets.json");
+    expect(assetVectors.format).toBe("ideaspaces-thread-assets/v1");
+    expect([THREAD_ASSET_MAX_BYTES, THREAD_ASSETS_PER_POST, THREAD_ASSET_NAME_MAX_BYTES, THREAD_ASSET_MAX_EDGE,
+      THREAD_ASSET_MAX_PIXELS, THREAD_ASSET_DESCRIPTOR_MAX_BYTES, THREAD_ASSETS_DESCRIPTOR_MAX_BYTES])
+      .toEqual([C.max_bytes, C.per_post, C.name_max_bytes, C.max_edge, C.max_pixels, C.descriptor_max_bytes, C.descriptors_max_bytes]);
+    expect(THREAD_ASSET_TYPES).toEqual(assetVectors.types);
+    expect(THREAD_ASSET_ID.source).toBe(assetVectors.file_id_pattern);
+  });
+
+  it.each(assetVectors.vectors)("$operation $id", (vector: any) => {
+    const i = vector.input, e = vector.expected;
+    switch (vector.operation) {
+      case "parse_post": {
+        const parsed = parseThreadPost(i.content, i.path);
+        expect(parsed.status).toBe(e.status);
+        if (parsed.status !== "valid") return;
+        expect(parsed.post.kind).toBe(e.kind);
+        expect(parsed.post.warnings ?? []).toEqual(e.warnings);
+        expect(parsed.post.assets ?? null).toEqual(e.assets);
+        expect(parsed.post.removes ?? null).toEqual(e.removes);
+        return;
+      }
+      case "read_served": return void expect(readServedThreadAssets(i.assets)).toEqual(e);
+      case "asset_path": return void expect(threadAssetPath(i.descriptor)).toBe(e.path);
+      case "match_link": return void expect(matchThreadAssetLink(i.href, i.assets)).toBe(e.index);
+      case "valid_name": return void expect(isThreadAssetName(i.name, i.media_type)).toBe(e.valid);
+      default: throw new Error(`Unknown operation ${vector.operation}`);
+    }
+  });
+
+  it("keeps a served descriptor inside a writer's byte bound", () => {
+    for (const vector of assetVectors.vectors.filter((v: any) => v.operation === "read_served")) {
+      const kept = readServedThreadAssets(vector.input.assets).assets;
+      for (const asset of kept) expect(new TextEncoder().encode(JSON.stringify(asset)).length).toBeLessThanOrEqual(THREAD_ASSET_DESCRIPTOR_MAX_BYTES);
+      expect(new TextEncoder().encode(JSON.stringify(kept)).length).toBeLessThanOrEqual(THREAD_ASSETS_DESCRIPTOR_MAX_BYTES);
+    }
+  });
+
+  it("shows only a raster inline, and never a type outside the table", () => {
+    expect(threadAssetInline("image/webp")).toBe(true);
+    expect(threadAssetInline("text/csv")).toBe(false);
+    expect(threadAssetInline("image/svg+xml")).toBe(false);
   });
 });

@@ -52,7 +52,8 @@ export const HOSTED_THREAD_ID = /^x_[A-Za-z0-9_-]+$/;
 /**
  * The standard kinds a reader acts on. A writer uses `post`, `reframe`, `correction` and `mark`
  * (`ENTRY_KINDS` in time.ts); `snapshot` and `closure` are legacy forms of the `map` and `closed`
- * fields, still read. A label goes in `tags`; other values stay readable as unknown kinds.
+ * fields, still read; `removal` is written only by a hosted service, when a file's bytes are removed.
+ * A label goes in `tags`; other values stay readable as unknown kinds.
  */
 export const THREAD_KINDS = [
   "post",
@@ -61,6 +62,7 @@ export const THREAD_KINDS = [
   "correction",
   "closure",
   "mark",
+  "removal",
 ] as const;
 
 export type KnownThreadKind = (typeof THREAD_KINDS)[number];
@@ -273,3 +275,31 @@ export { parseWrittenBy, WRITTEN_BY_NAME_MAX, type WrittenBy } from "./time.js";
 export { entryWriter as threadPostWriter } from "./time.js";
 /** The asks a Thread's posts hold for one reader: open, answered or withdrawn. */
 export { asksTo, type Ask, type AskState } from "./time.js";
+/** A post's files (`assets`), the shared limits and type table, and a `removal`'s `removes`. */
+export {
+  THREAD_ASSET_MAX_BYTES,
+  THREAD_ASSETS_PER_POST,
+  THREAD_ASSET_NAME_MAX_BYTES,
+  THREAD_ASSET_MAX_EDGE,
+  THREAD_ASSET_MAX_PIXELS,
+  THREAD_ASSET_DESCRIPTOR_MAX_BYTES,
+  THREAD_ASSETS_DESCRIPTOR_MAX_BYTES,
+  THREAD_ASSET_TYPES,
+  THREAD_ASSET_ID,
+  isThreadAssetMediaType,
+  threadAssetInline,
+  isThreadAssetName,
+  parseThreadAssetDescriptor,
+  parseAuthoredThreadAssets,
+  readServedThreadAssets,
+  threadAssetPath,
+  matchThreadAssetLink,
+  parseThreadAssetRemovals,
+  type ThreadAssetMediaType,
+  type ThreadAssetDescriptor,
+  type ThreadAssetReference,
+  type AuthoredThreadAsset,
+  type ServedThreadAsset,
+  type ServedThreadAssetSkip,
+  type ThreadAssetWarning,
+} from "./thread-assets.js";

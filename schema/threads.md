@@ -157,10 +157,11 @@ repair rule, code-unit order and the opening, the reply DAG, `correction` with `
 `mark` folding are all in [`time.md`](time.md#entries) and are not restated here. What the Threads
 kind adds:
 
-- **The standard kinds a reader acts on** are `post`, `snapshot`, `reframe`, `correction`, `closure`
-  and `mark` (`THREAD_KINDS`). A writer uses `post`, `reframe`, `correction` and `mark`; `snapshot`
-  and `closure` are legacy forms of the `map` and `closed` fields, read as `time.md` says and no
-  longer written. A reader keeps tolerating any other value.
+- **The standard kinds a reader acts on** are `post`, `snapshot`, `reframe`, `correction`, `closure`,
+  `mark` and `removal` (`THREAD_KINDS`). A writer uses `post`, `reframe`, `correction` and `mark`;
+  `snapshot` and `closure` are legacy forms of the `map` and `closed` fields, read as `time.md` says
+  and no longer written; `removal` is written only by a hosted service (`SERVICE_ENTRY_KINDS`), below.
+  A reader keeps tolerating any other value.
 - **A Thread's `name` and `summary`** are the newest readable `reframe`'s, as `time.md` says; when no
   reframe carries them, they are the opening post's.
 - **`closed`** is the field, `true` or `false`, with `kind: closure` reading as `closed: true`, and
@@ -240,6 +241,77 @@ shorthand within a caller-selected Thread folder, `_threads/`, or the selected r
 `children` and `full` with `total`, `nextCursor`, `order` and exclusive `since`. A Map address ending
 `_threads/<thread>/msg_…` is a **read-time selector** inside that named Thread; it does not create
 an actual `.md` path or grant access. Its reference frame is the selected post's Thread frame.
+
+### A post's files: `assets`
+
+A post carries its files as `assets`, a list of at most four descriptors: what the post says about
+each file, never its bytes. The shape is the same in a local Thread and on a hosted service, so a
+local Thread exports to a service, and back, one file for one file.
+
+| Key | Meaning |
+|---|---|
+| `name` | The original filename, shown to people: at most 128 UTF-8 bytes, Unicode NFC, no leading or trailing space, no `/` or `\`, no control, format or line-break character, not `.` or `..`, and ending in one of its type's extensions (compared without case). |
+| `media_type` | One of the types below. |
+| `bytes` | The size of the accepted bytes: 1 to 200,000. |
+| `sha256` | Lowercase hex SHA-256 of the accepted bytes, written as a string (quote it in YAML). |
+| `width`, `height` | A picture's size, both or neither, only on a picture: at most 4,096 on an edge and 16,000,000 pixels. |
+
+| `media_type` | Local extension | Names may end | Shown |
+|---|---|---|---|
+| `image/png` | `png` | `.png` | inline |
+| `image/jpeg` | `jpg` | `.jpg`, `.jpeg` | inline |
+| `image/webp` | `webp` | `.webp` | inline |
+| `image/gif` | `gif` | `.gif` | inline, one frame |
+| `text/plain` | `txt` | `.txt`, `.log` | download |
+| `text/markdown` | `md` | `.md` | download |
+| `text/csv` | `csv` | `.csv` | download, never previewed as a table |
+| `application/json` | `json` | `.json` | download |
+
+The limits and the table are constants every client and the service share (`THREAD_ASSET_MAX_BYTES`,
+`THREAD_ASSETS_PER_POST`, `THREAD_ASSET_NAME_MAX_BYTES`, `THREAD_ASSET_MAX_EDGE`,
+`THREAD_ASSET_MAX_PIXELS`, `THREAD_ASSET_TYPES`). A writer keeps one encoded descriptor within 1,024
+bytes and a post's four within 4,096.
+
+- **In a local Thread** a file lives at `_assets/<sha256>.<ext>` in the Thread's own folder, the
+  extension from the table (`threadAssetPath`). The location is derived, never stored, so it cannot go
+  stale. The writer keeps the bytes it hashed: a file's name is its hash.
+- **On a hosted service** a file is addressed by its Thread and its `id`: `f_` and then the host's
+  characters, opaque in length like a hosted Thread id (`THREAD_ASSET_ID`). A post authored to the
+  service names a file it staged as `{id}`; the service checks it and fills in the rest. Each post the
+  service serves carries a top-level `assets` list, which is the only list a reader draws a hosted
+  post's files from (`readServedThreadAssets`); the `assets` in its Note is what was authored, never
+  proof. A served file adds `id`, `post_id` (the post it was bound to) and `state`. `available` carries
+  the descriptor. `removed` carries `removed_by`, the removal's post id, and **no name, type, size or
+  hash**: a reader drops them even when they are sent. Any other state reads as `unavailable`. No URL
+  or storage key is ever part of a descriptor.
+- **Moving between the two.** Export writes each available file to `_assets/<sha256>.<ext>` and its
+  descriptor, without `id`, `post_id` and `state`, into the post. Import uploads `_assets/<sha256>.<ext>`
+  and authors `{id}`. A service keeps bytes that are already clean exactly as they are, so the hash and
+  the name agree on both sides.
+- **A link in the body** to `_assets/<sha256>.<ext>` (a leading `./` allowed) shows the matching file
+  of the same post (`matchThreadAssetLink`), locally and on a service alike. A link is a reference: it
+  never binds a file, and a removed file is never matched.
+- **Reading `assets`** in a post's frontmatter (`parseAuthoredThreadAssets`): an entry that is not a
+  valid descriptor or `{id}` is skipped and warned `invalid_asset` at `assets[i]`; a type outside the
+  table is skipped and warned `unknown_media_type`, since its local file has no extension; a repeat
+  (the same `id`, or the same `sha256`) is skipped and warned `duplicate_asset`. A value that is not a
+  list warns `invalid_assets`, and more than four good entries warn `too_many_assets`; either drops the
+  field. An empty list carries no files. The post stays valid in every case.
+- **A correction keeps its target's files.** Its `assets` is dropped with `assets_on_correction`. A
+  replacement file is a new post that says what it replaces.
+- **Reading a served list** never fails: a bad entry is skipped and named, a type outside the table is
+  kept as a download, and entries past the fourth are skipped.
+
+### When a file is removed: `kind: removal`
+
+A hosted service writes a `removal` post when a file's bytes are removed. It replies to the post the
+files came from (`in_reply_to`, exactly one: `removal_requires_one_target` otherwise) and lists them in
+`removes`, one to four `{id}` entries. Other keys in an entry are ignored and never kept, so a removal
+carries no name or hash. A malformed `removes` warns `invalid_removes` and a missing one
+`missing_removes`; the post stays valid and keeps its kind. `removes` on any other kind warns
+`removes_without_removal`, and `assets` on a removal warns `assets_on_removal`; both are dropped. A
+client never writes this kind: it is not in `ENTRY_KINDS`, and a hosted service refuses it from a
+client. A reader that doesn't know it keeps it as an unknown kind, as always.
 
 ### The README: a view of the Thread's state
 

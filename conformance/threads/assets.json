@@ -1,0 +1,1471 @@
+{
+  "format": "ideaspaces-thread-assets/v1",
+  "rule": "A post carries its files as `assets`, a descriptor for each and never the bytes. One shape in a local Thread and on a hosted service: name, media_type, bytes, sha256, and a picture's width and height when given. A local file lives at `_assets/<sha256>.<ext>` in the Thread's own folder, its extension from the type table; a hosted file is addressed by its Thread and its id. A post authored to a service names a file it staged as {id}; the service fills in the rest and serves each post's files as a top-level `assets` list, which is the only list a reader draws from. A correction keeps its target's files and a removal carries none. A body link to `_assets/<sha256>.<ext>` shows the matching file and never binds one. A removed file keeps no name, type, size or hash.",
+  "constants": {
+    "max_bytes": 200000,
+    "per_post": 4,
+    "name_max_bytes": 128,
+    "max_edge": 4096,
+    "max_pixels": 16000000,
+    "descriptor_max_bytes": 1024,
+    "descriptors_max_bytes": 4096
+  },
+  "file_id_pattern": "^f_[A-Za-z0-9_-]+$",
+  "types": {
+    "image/png": {
+      "ext": "png",
+      "extensions": [
+        "png"
+      ],
+      "inline": true
+    },
+    "image/jpeg": {
+      "ext": "jpg",
+      "extensions": [
+        "jpg",
+        "jpeg"
+      ],
+      "inline": true
+    },
+    "image/webp": {
+      "ext": "webp",
+      "extensions": [
+        "webp"
+      ],
+      "inline": true
+    },
+    "image/gif": {
+      "ext": "gif",
+      "extensions": [
+        "gif"
+      ],
+      "inline": true
+    },
+    "text/plain": {
+      "ext": "txt",
+      "extensions": [
+        "txt",
+        "log"
+      ],
+      "inline": false
+    },
+    "text/markdown": {
+      "ext": "md",
+      "extensions": [
+        "md"
+      ],
+      "inline": false
+    },
+    "text/csv": {
+      "ext": "csv",
+      "extensions": [
+        "csv"
+      ],
+      "inline": false
+    },
+    "application/json": {
+      "ext": "json",
+      "extensions": [
+        "json"
+      ],
+      "inline": false
+    }
+  },
+  "operations": {
+    "parse_post": "parse one post (parseThreadPost); compare status, kind, warnings in order, assets (null when absent) and removes (null when absent).",
+    "read_served": "read a hosted post's top-level assets (readServedThreadAssets); compare the kept list and the skipped entries.",
+    "asset_path": "the local path of a descriptor (threadAssetPath), or null.",
+    "match_link": "the index of the file a body link shows (matchThreadAssetLink), or null.",
+    "valid_name": "whether an original filename is kept for a type (isThreadAssetName)."
+  },
+  "fixtures": "The read_served inputs are the service's post projection: served-none, served-four-available, served-removed-keeps-no-name-or-hash. A service sends a removed file without its name, type, size or hash; the reader drops them if sent.",
+  "vectors": [
+    {
+      "id": "no-files",
+      "operation": "parse_post",
+      "covers": [
+        "assets_none"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_shot\n---\nSee the picture.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "post",
+        "warnings": [],
+        "assets": null,
+        "removes": null
+      }
+    },
+    {
+      "id": "empty-list-carries-none",
+      "operation": "parse_post",
+      "covers": [
+        "assets_none"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_shot\nassets: []\n---\nSee the picture.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "post",
+        "warnings": [],
+        "assets": null,
+        "removes": null
+      }
+    },
+    {
+      "id": "four-local-files",
+      "operation": "parse_post",
+      "covers": [
+        "assets_local_four",
+        "assets_raster_dimensions",
+        "assets_name_rules"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_shot\nassets:\n  - name: \"screenshot.png\"\n    media_type: \"image/png\"\n    bytes: 182044\n    sha256: \"8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c\"\n    width: 1280\n    height: 800\n  - name: \"photo.JPEG\"\n    media_type: \"image/jpeg\"\n    bytes: 199999\n    sha256: \"f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe\"\n  - name: \"run.log\"\n    media_type: \"text/plain\"\n    bytes: 4096\n    sha256: \"486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0\"\n  - name: \"Rezult\\u0101ti.csv\"\n    media_type: \"text/csv\"\n    bytes: 200000\n    sha256: \"53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f\"\n---\n![screenshot](_assets/8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c.png)\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "post",
+        "warnings": [],
+        "assets": [
+          {
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "name": "photo.JPEG",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          },
+          {
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          },
+          {
+            "name": "Rezultāti.csv",
+            "media_type": "text/csv",
+            "bytes": 200000,
+            "sha256": "53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f"
+          }
+        ],
+        "removes": null
+      }
+    },
+    {
+      "id": "five-files-drop-the-field",
+      "operation": "parse_post",
+      "covers": [
+        "assets_too_many"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_shot\nassets:\n  - name: \"screenshot.png\"\n    media_type: \"image/png\"\n    bytes: 182044\n    sha256: \"8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c\"\n    width: 1280\n    height: 800\n  - name: \"photo.JPEG\"\n    media_type: \"image/jpeg\"\n    bytes: 199999\n    sha256: \"f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe\"\n  - name: \"run.log\"\n    media_type: \"text/plain\"\n    bytes: 4096\n    sha256: \"486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0\"\n  - name: \"Rezult\\u0101ti.csv\"\n    media_type: \"text/csv\"\n    bytes: 200000\n    sha256: \"53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f\"\n  - name: \"data.json\"\n    media_type: \"application/json\"\n    bytes: 12\n    sha256: \"02bd175f329720378ce83dd56a1b6b1f5291a60182d6c54b5e0d1e8d248a267a\"\n---\nSee the picture.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "post",
+        "warnings": [
+          {
+            "field": "assets",
+            "warning": "too_many_assets"
+          }
+        ],
+        "assets": null,
+        "removes": null
+      }
+    },
+    {
+      "id": "hosted-reference-form",
+      "operation": "parse_post",
+      "covers": [
+        "assets_reference_form"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_shot\nassets:\n  - id: \"f_0123456789abcdef01234567\"\n  - id: \"f_Ab-9_Z\"\n---\nSee the picture.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "post",
+        "warnings": [],
+        "assets": [
+          {
+            "id": "f_0123456789abcdef01234567"
+          },
+          {
+            "id": "f_Ab-9_Z"
+          }
+        ],
+        "removes": null
+      }
+    },
+    {
+      "id": "bad-entries-skipped-good-kept",
+      "operation": "parse_post",
+      "covers": [
+        "assets_invalid_entry_skipped",
+        "assets_name_rules",
+        "assets_raster_dimensions"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_shot\nassets:\n  - name: \"notes/secret.txt\"\n    media_type: \"text/plain\"\n    bytes: 10\n    sha256: \"486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0\"\n  - name: \"shot.png\"\n    media_type: \"image/png\"\n    bytes: 200001\n    sha256: \"8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c\"\n  - name: \"shot.txt\"\n    media_type: \"image/png\"\n    bytes: 10\n    sha256: \"8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c\"\n  - name: \"shot.png\"\n    media_type: \"image/png\"\n    bytes: 10\n    sha256: \"8F8CBB7DCF46E0BC7D53265749A6C17D116093A6BA95E442764060C76FD4A86C\"\n  - name: \"doc.txt\"\n    media_type: \"text/plain\"\n    bytes: 10\n    sha256: \"486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0\"\n    width: 10\n    height: 10\n  - name: \"big.png\"\n    media_type: \"image/png\"\n    bytes: 10\n    sha256: \"8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c\"\n    width: 4097\n    height: 1\n  - name: \"ok.md\"\n    media_type: \"text/markdown\"\n    bytes: 10\n    sha256: \"21262a3cb5337627b0fad9d891c16adb40706bd3e57534416dd02bbe5917d184\"\n---\nSee the picture.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "post",
+        "warnings": [
+          {
+            "field": "assets[0]",
+            "warning": "invalid_asset"
+          },
+          {
+            "field": "assets[1]",
+            "warning": "invalid_asset"
+          },
+          {
+            "field": "assets[2]",
+            "warning": "invalid_asset"
+          },
+          {
+            "field": "assets[3]",
+            "warning": "invalid_asset"
+          },
+          {
+            "field": "assets[4]",
+            "warning": "invalid_asset"
+          },
+          {
+            "field": "assets[5]",
+            "warning": "invalid_asset"
+          }
+        ],
+        "assets": [
+          {
+            "name": "ok.md",
+            "media_type": "text/markdown",
+            "bytes": 10,
+            "sha256": "21262a3cb5337627b0fad9d891c16adb40706bd3e57534416dd02bbe5917d184"
+          }
+        ],
+        "removes": null
+      }
+    },
+    {
+      "id": "unknown-type-skipped-locally",
+      "operation": "parse_post",
+      "covers": [
+        "assets_unknown_type_local"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_shot\nassets:\n  - name: \"report.pdf\"\n    media_type: \"application/pdf\"\n    bytes: 10\n    sha256: \"c35b21d6ca39aa7cc3b79a705d989f1a6e88b99ab43988d74048799e3db926a3\"\n  - name: \"run.log\"\n    media_type: \"text/plain\"\n    bytes: 4096\n    sha256: \"486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0\"\n---\nSee the picture.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "post",
+        "warnings": [
+          {
+            "field": "assets[0]",
+            "warning": "unknown_media_type"
+          }
+        ],
+        "assets": [
+          {
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          }
+        ],
+        "removes": null
+      }
+    },
+    {
+      "id": "repeat-skipped",
+      "operation": "parse_post",
+      "covers": [
+        "assets_duplicate"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_shot\nassets:\n  - name: \"run.log\"\n    media_type: \"text/plain\"\n    bytes: 4096\n    sha256: \"486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0\"\n  - name: \"again.txt\"\n    media_type: \"text/plain\"\n    bytes: 4096\n    sha256: \"486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0\"\n  - id: \"f_1\"\n  - id: \"f_1\"\n---\nSee the picture.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "post",
+        "warnings": [
+          {
+            "field": "assets[1]",
+            "warning": "duplicate_asset"
+          },
+          {
+            "field": "assets[3]",
+            "warning": "duplicate_asset"
+          }
+        ],
+        "assets": [
+          {
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          },
+          {
+            "id": "f_1"
+          }
+        ],
+        "removes": null
+      }
+    },
+    {
+      "id": "not-a-list",
+      "operation": "parse_post",
+      "covers": [
+        "assets_invalid_entry_skipped"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_shot\nassets: _assets/x.png\n---\nSee the picture.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "post",
+        "warnings": [
+          {
+            "field": "assets",
+            "warning": "invalid_assets"
+          }
+        ],
+        "assets": null,
+        "removes": null
+      }
+    },
+    {
+      "id": "correction-keeps-its-targets-files",
+      "operation": "parse_post",
+      "covers": [
+        "assets_on_correction"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_fix\nkind: correction\nsupersedes: msg_shot\nin_reply_to: msg_shot\nassets:\n  - name: \"run.log\"\n    media_type: \"text/plain\"\n    bytes: 4096\n    sha256: \"486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0\"\n---\nThe log, with the right date.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "correction",
+        "warnings": [
+          {
+            "field": "assets",
+            "warning": "assets_on_correction"
+          }
+        ],
+        "assets": null,
+        "removes": null
+      }
+    },
+    {
+      "id": "removal",
+      "operation": "parse_post",
+      "covers": [
+        "removal_kind"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_gone\nkind: removal\nin_reply_to: msg_shot\nremoves:\n  - id: f_0123456789abcdef01234567\n    name: diagnosis.txt\n    sha256: \"486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0\"\n---\nA file was removed.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "removal",
+        "warnings": [],
+        "assets": null,
+        "removes": [
+          "f_0123456789abcdef01234567"
+        ]
+      }
+    },
+    {
+      "id": "removal-without-removes",
+      "operation": "parse_post",
+      "covers": [
+        "removal_invalid_removes"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_gone\nkind: removal\nin_reply_to: msg_shot\n---\nA file was removed.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "removal",
+        "warnings": [
+          {
+            "field": "removes",
+            "warning": "missing_removes"
+          }
+        ],
+        "assets": null,
+        "removes": null
+      }
+    },
+    {
+      "id": "removal-malformed-removes",
+      "operation": "parse_post",
+      "covers": [
+        "removal_invalid_removes"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_gone\nkind: removal\nin_reply_to: msg_shot\nremoves: [f_1]\n---\nA file was removed.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "removal",
+        "warnings": [
+          {
+            "field": "removes",
+            "warning": "invalid_removes"
+          }
+        ],
+        "assets": null,
+        "removes": null
+      }
+    },
+    {
+      "id": "removal-names-one-post",
+      "operation": "parse_post",
+      "covers": [
+        "removal_invalid_removes"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_gone\nkind: removal\nremoves:\n  - id: f_1\n---\nA file was removed.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "removal",
+        "warnings": [
+          {
+            "field": "in_reply_to",
+            "warning": "removal_requires_one_target"
+          }
+        ],
+        "assets": null,
+        "removes": [
+          "f_1"
+        ]
+      }
+    },
+    {
+      "id": "removal-carries-no-files",
+      "operation": "parse_post",
+      "covers": [
+        "removal_assets_dropped"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_gone\nkind: removal\nin_reply_to: msg_shot\nremoves:\n  - id: f_1\nassets:\n  - name: \"run.log\"\n    media_type: \"text/plain\"\n    bytes: 4096\n    sha256: \"486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0\"\n---\nA file was removed.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "removal",
+        "warnings": [
+          {
+            "field": "assets",
+            "warning": "assets_on_removal"
+          }
+        ],
+        "assets": null,
+        "removes": [
+          "f_1"
+        ]
+      }
+    },
+    {
+      "id": "removes-on-an-ordinary-post",
+      "operation": "parse_post",
+      "covers": [
+        "removes_without_removal"
+      ],
+      "input": {
+        "path": "_threads/t/2026-11-30T12-00-00-000Z-msg_shot.md",
+        "content": "---\nid: msg_shot\nremoves:\n  - id: f_1\n---\nSee the picture.\n"
+      },
+      "expected": {
+        "status": "valid",
+        "kind": "post",
+        "warnings": [
+          {
+            "field": "removes",
+            "warning": "removes_without_removal"
+          }
+        ],
+        "assets": null,
+        "removes": null
+      }
+    },
+    {
+      "id": "served-none",
+      "operation": "read_served",
+      "covers": [
+        "assets_served_none"
+      ],
+      "input": {
+        "assets": []
+      },
+      "expected": {
+        "assets": [],
+        "skipped": []
+      }
+    },
+    {
+      "id": "served-absent",
+      "operation": "read_served",
+      "covers": [
+        "assets_served_none"
+      ],
+      "input": {
+        "assets": null
+      },
+      "expected": {
+        "assets": [],
+        "skipped": []
+      }
+    },
+    {
+      "id": "served-four-available",
+      "operation": "read_served",
+      "covers": [
+        "assets_served_available"
+      ],
+      "input": {
+        "assets": [
+          {
+            "id": "f_000000000000000000000001",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "id": "f_000000000000000000000002",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "photo.JPEG",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          },
+          {
+            "id": "f_000000000000000000000003",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          },
+          {
+            "id": "f_000000000000000000000004",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "Rezultāti.csv",
+            "media_type": "text/csv",
+            "bytes": 200000,
+            "sha256": "53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f"
+          }
+        ]
+      },
+      "expected": {
+        "assets": [
+          {
+            "id": "f_000000000000000000000001",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "id": "f_000000000000000000000002",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "photo.JPEG",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          },
+          {
+            "id": "f_000000000000000000000003",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          },
+          {
+            "id": "f_000000000000000000000004",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "Rezultāti.csv",
+            "media_type": "text/csv",
+            "bytes": 200000,
+            "sha256": "53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f"
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "served-removed-keeps-no-name-or-hash",
+      "operation": "read_served",
+      "covers": [
+        "assets_served_removed"
+      ],
+      "input": {
+        "assets": [
+          {
+            "id": "f_000000000000000000000001",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "id": "f_000000000000000000000009",
+            "post_id": "msg_shot",
+            "state": "removed",
+            "removed_by": "msg_gone",
+            "name": "diagnosis.txt",
+            "media_type": "text/plain",
+            "bytes": 10,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          }
+        ]
+      },
+      "expected": {
+        "assets": [
+          {
+            "id": "f_000000000000000000000001",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "id": "f_000000000000000000000009",
+            "post_id": "msg_shot",
+            "state": "removed",
+            "removed_by": "msg_gone"
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "served-unknown-state-unavailable",
+      "operation": "read_served",
+      "covers": [
+        "assets_served_unknown_state"
+      ],
+      "input": {
+        "assets": [
+          {
+            "id": "f_000000000000000000000003",
+            "post_id": "msg_shot",
+            "state": "quarantined",
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          },
+          {
+            "id": "f_000000000000000000000004",
+            "post_id": "msg_shot",
+            "state": "staged",
+            "name": "Rezultāti.csv",
+            "media_type": "text/csv",
+            "bytes": 200000,
+            "sha256": "53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f"
+          }
+        ]
+      },
+      "expected": {
+        "assets": [
+          {
+            "id": "f_000000000000000000000003",
+            "post_id": "msg_shot",
+            "state": "unavailable"
+          },
+          {
+            "id": "f_000000000000000000000004",
+            "post_id": "msg_shot",
+            "state": "unavailable"
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "served-unknown-type-is-a-download",
+      "operation": "read_served",
+      "covers": [
+        "assets_served_unknown_type"
+      ],
+      "input": {
+        "assets": [
+          {
+            "id": "f_000000000000000000000007",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "report.pdf",
+            "media_type": "application/pdf",
+            "bytes": 1000,
+            "sha256": "c35b21d6ca39aa7cc3b79a705d989f1a6e88b99ab43988d74048799e3db926a3"
+          }
+        ]
+      },
+      "expected": {
+        "assets": [
+          {
+            "id": "f_000000000000000000000007",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "report.pdf",
+            "media_type": "application/pdf",
+            "bytes": 1000,
+            "sha256": "c35b21d6ca39aa7cc3b79a705d989f1a6e88b99ab43988d74048799e3db926a3"
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "id": "served-bad-entries-skipped",
+      "operation": "read_served",
+      "covers": [
+        "assets_served_invalid_skipped"
+      ],
+      "input": {
+        "assets": [
+          {
+            "id": "x_1",
+            "post_id": "msg_shot",
+            "state": "available"
+          },
+          {
+            "id": "f_000000000000000000000001",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "nope",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "id": "f_000000000000000000000002",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "photo.JPEG",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          },
+          {
+            "id": "f_000000000000000000000002",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "other.jpg",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          },
+          "f_2"
+        ]
+      },
+      "expected": {
+        "assets": [
+          {
+            "id": "f_000000000000000000000002",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "photo.JPEG",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          }
+        ],
+        "skipped": [
+          {
+            "index": 0,
+            "reason": "invalid_entry"
+          },
+          {
+            "index": 1,
+            "reason": "invalid_descriptor"
+          },
+          {
+            "index": 3,
+            "reason": "duplicate_id"
+          },
+          {
+            "index": 4,
+            "reason": "invalid_entry"
+          }
+        ]
+      }
+    },
+    {
+      "id": "served-past-four-skipped",
+      "operation": "read_served",
+      "covers": [
+        "assets_served_invalid_skipped"
+      ],
+      "input": {
+        "assets": [
+          {
+            "id": "f_000000000000000000000001",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "id": "f_000000000000000000000002",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "photo.JPEG",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          },
+          {
+            "id": "f_000000000000000000000003",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          },
+          {
+            "id": "f_000000000000000000000004",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "Rezultāti.csv",
+            "media_type": "text/csv",
+            "bytes": 200000,
+            "sha256": "53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f"
+          },
+          {
+            "id": "f_000000000000000000000005",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          }
+        ]
+      },
+      "expected": {
+        "assets": [
+          {
+            "id": "f_000000000000000000000001",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "id": "f_000000000000000000000002",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "photo.JPEG",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          },
+          {
+            "id": "f_000000000000000000000003",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          },
+          {
+            "id": "f_000000000000000000000004",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "Rezultāti.csv",
+            "media_type": "text/csv",
+            "bytes": 200000,
+            "sha256": "53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f"
+          }
+        ],
+        "skipped": [
+          {
+            "index": 4,
+            "reason": "over_limit"
+          }
+        ]
+      }
+    },
+    {
+      "id": "served-not-a-list",
+      "operation": "read_served",
+      "covers": [
+        "assets_served_invalid_skipped"
+      ],
+      "input": {
+        "assets": {
+          "id": "f_1"
+        }
+      },
+      "expected": {
+        "assets": [],
+        "skipped": [
+          {
+            "index": null,
+            "reason": "not_a_list"
+          }
+        ]
+      }
+    },
+    {
+      "id": "path-png",
+      "operation": "asset_path",
+      "covers": [
+        "assets_path_derived"
+      ],
+      "input": {
+        "descriptor": {
+          "name": "screenshot.png",
+          "media_type": "image/png",
+          "bytes": 182044,
+          "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+          "width": 1280,
+          "height": 800
+        }
+      },
+      "expected": {
+        "path": "_assets/8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c.png"
+      }
+    },
+    {
+      "id": "path-jpeg-takes-jpg",
+      "operation": "asset_path",
+      "covers": [
+        "assets_path_derived"
+      ],
+      "input": {
+        "descriptor": {
+          "name": "photo.JPEG",
+          "media_type": "image/jpeg",
+          "bytes": 199999,
+          "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+        }
+      },
+      "expected": {
+        "path": "_assets/f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe.jpg"
+      }
+    },
+    {
+      "id": "path-log-takes-txt",
+      "operation": "asset_path",
+      "covers": [
+        "assets_path_derived"
+      ],
+      "input": {
+        "descriptor": {
+          "name": "run.log",
+          "media_type": "text/plain",
+          "bytes": 4096,
+          "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+        }
+      },
+      "expected": {
+        "path": "_assets/486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0.txt"
+      }
+    },
+    {
+      "id": "path-unknown-type",
+      "operation": "asset_path",
+      "covers": [
+        "assets_path_derived"
+      ],
+      "input": {
+        "descriptor": {
+          "media_type": "application/pdf",
+          "sha256": "c35b21d6ca39aa7cc3b79a705d989f1a6e88b99ab43988d74048799e3db926a3"
+        }
+      },
+      "expected": {
+        "path": null
+      }
+    },
+    {
+      "id": "link-matched-by-hash",
+      "operation": "match_link",
+      "covers": [
+        "assets_link_matched"
+      ],
+      "input": {
+        "href": "_assets/486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0.txt",
+        "assets": [
+          {
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "name": "photo.JPEG",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          },
+          {
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          },
+          {
+            "name": "Rezultāti.csv",
+            "media_type": "text/csv",
+            "bytes": 200000,
+            "sha256": "53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f"
+          }
+        ]
+      },
+      "expected": {
+        "index": 2
+      }
+    },
+    {
+      "id": "link-dot-slash",
+      "operation": "match_link",
+      "covers": [
+        "assets_link_matched"
+      ],
+      "input": {
+        "href": "./_assets/8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c.png",
+        "assets": [
+          {
+            "id": "f_000000000000000000000001",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "id": "f_000000000000000000000002",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "photo.JPEG",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          },
+          {
+            "id": "f_000000000000000000000003",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          },
+          {
+            "id": "f_000000000000000000000004",
+            "post_id": "msg_shot",
+            "state": "available",
+            "name": "Rezultāti.csv",
+            "media_type": "text/csv",
+            "bytes": 200000,
+            "sha256": "53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f"
+          }
+        ]
+      },
+      "expected": {
+        "index": 0
+      }
+    },
+    {
+      "id": "link-wrong-extension",
+      "operation": "match_link",
+      "covers": [
+        "assets_link_unmatched"
+      ],
+      "input": {
+        "href": "_assets/f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe.jpeg",
+        "assets": [
+          {
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "name": "photo.JPEG",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          },
+          {
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          },
+          {
+            "name": "Rezultāti.csv",
+            "media_type": "text/csv",
+            "bytes": 200000,
+            "sha256": "53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f"
+          }
+        ]
+      },
+      "expected": {
+        "index": null
+      }
+    },
+    {
+      "id": "link-to-a-removed-file",
+      "operation": "match_link",
+      "covers": [
+        "assets_link_unmatched"
+      ],
+      "input": {
+        "href": "_assets/486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0.txt",
+        "assets": [
+          {
+            "id": "f_000000000000000000000009",
+            "post_id": "msg_shot",
+            "state": "removed",
+            "removed_by": "msg_gone"
+          }
+        ]
+      },
+      "expected": {
+        "index": null
+      }
+    },
+    {
+      "id": "link-by-name-is-not-a-match",
+      "operation": "match_link",
+      "covers": [
+        "assets_link_unmatched"
+      ],
+      "input": {
+        "href": "_assets/screenshot.png",
+        "assets": [
+          {
+            "name": "screenshot.png",
+            "media_type": "image/png",
+            "bytes": 182044,
+            "sha256": "8f8cbb7dcf46e0bc7d53265749a6c17d116093a6ba95e442764060c76fd4a86c",
+            "width": 1280,
+            "height": 800
+          },
+          {
+            "name": "photo.JPEG",
+            "media_type": "image/jpeg",
+            "bytes": 199999,
+            "sha256": "f8146b6cb4961f87a1519047b8c83402754ed108ade55457d43166e564b7b4fe"
+          },
+          {
+            "name": "run.log",
+            "media_type": "text/plain",
+            "bytes": 4096,
+            "sha256": "486b9a6fc855abf48847e9639f3c090855c6aafdc22a13b10e3244c37f03d3e0"
+          },
+          {
+            "name": "Rezultāti.csv",
+            "media_type": "text/csv",
+            "bytes": 200000,
+            "sha256": "53bb9b0b38ac812554abeb88ea6d56760d07ec147a75e8761c4f57ecc298218f"
+          }
+        ]
+      },
+      "expected": {
+        "index": null
+      }
+    },
+    {
+      "id": "name-00",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "screenshot.png",
+        "media_type": "image/png",
+        "why": "plain"
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "name-01",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "Ekrānuzņēmums 2026.PNG",
+        "media_type": "image/png",
+        "why": "non-ASCII and upper-case extension"
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "name-02",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "run.log",
+        "media_type": "text/plain",
+        "why": "a second extension of text/plain"
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "name-03",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "a/b.png",
+        "media_type": "image/png",
+        "why": "a path"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "name-04",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "a\\b.png",
+        "media_type": "image/png",
+        "why": "a Windows path"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "name-05",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": " shot.png",
+        "media_type": "image/png",
+        "why": "leading space"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "name-06",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "shot‮.png",
+        "media_type": "image/png",
+        "why": "a bidi override"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "name-07",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "shot\n.png",
+        "media_type": "image/png",
+        "why": "a line break"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "name-08",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "shot.png",
+        "media_type": "text/plain",
+        "why": "an extension of another type"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "name-09",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "shot",
+        "media_type": "image/png",
+        "why": "no extension"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "name-10",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "..",
+        "media_type": "text/plain",
+        "why": "dot-dot"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "name-11",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "é.txt",
+        "media_type": "text/plain",
+        "why": "not NFC"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "name-12",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+        "media_type": "text/plain",
+        "why": "128 bytes"
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "name-13",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+        "media_type": "text/plain",
+        "why": "129 bytes"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "name-14",
+      "operation": "valid_name",
+      "covers": [
+        "assets_name_rules"
+      ],
+      "input": {
+        "name": "āāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāāā.txt",
+        "media_type": "text/plain",
+        "why": "128 bytes in two-byte characters"
+      },
+      "expected": {
+        "valid": true
+      }
+    }
+  ]
+}
