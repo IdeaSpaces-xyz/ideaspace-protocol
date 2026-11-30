@@ -42,12 +42,12 @@ identity signs in with: that is the person's own step.
 
 ## The namespace
 
-A host spells the six verbs under **one namespace of its own**, the same on every route it serves:
+A host spells the four verbs under **one namespace of its own**, the same on every route it serves:
 `<namespace> <verb>` in a terminal, server `<namespace>` with tool `<verb>` over MCP,
 `<namespace>_<verb>` in a flat tool list. A route MUST NOT prefix inside the namespace, and MUST NOT
 offer a second tool named `write` beside the verb. Every guard keyed on a tool's name is keyed on
-the verb, so an alias meets the same guard as the verb, and because the acts that change who can read
-are one tool, a host can allow it, ask on it or leave it out by its name.
+the verb, so an alias meets the same guard as the verb, and a host can allow a verb, ask on it or
+leave it out by its name.
 
 **Old names** a host keeps are **aliases** of the verb they fold under: an alias takes the same
 request and gives the same answer; a **retired** name answers one refusal, `retired_name`, whose
@@ -68,6 +68,10 @@ maps), and the other fields are the verb's. An address is one of three forms, to
   members, ids the person gave, and what its own act made for the person); an address outside it is
   refused `out_of_reach`.
 
+**A session is reached the same way.** A conversation a host keeps is an environment like a folder
+or a Thread: `map` and `look` take its address, in the grammar above, with no new form. What it
+answers, and what it refuses, is its type's.
+
 **Who is writing.** A request never says who is writing: the host writes that, from what it
 witnessed.
 
@@ -80,9 +84,10 @@ witnessed.
 | Field | Shape | Meaning |
 |---|---|---|
 | `start` | address | where to map from. A start the host lists the remote from is a **list** (below). At any other entity, `read` gives its **about-Map** ([`map-about.md`](map-about.md)) |
-| `request` | `read` (default), `create`, `add`, `remove` | read is what is there; the others change a curated Map or a Space's Map |
+| `request` | `read` (default), `create`, `add`, `remove` | read is what is there; the others change a curated Map |
 | `depth` | one of the five rungs | a ceiling for the handles returned; default `summary` |
 | `kind`, `query` | string | optional filters on what is listed |
+| `since` | the host's cursor | `read` only: what moved after that cursor ([below](#since-what-moved)) |
 | `name`, `summary` | string | `create` only: the new Map's own |
 | `member` | address, or a position member as [`maps.md`](maps.md) defines it | `add` only |
 | `member_index` | non-negative integer | `remove` only |
@@ -90,6 +95,18 @@ witnessed.
 
 A member added to a Map that others read gives nobody access: it shows them the name and summary its
 author wrote, and opens nothing.
+
+#### `since`: what moved
+
+`map` with `since` answers **what moved** after a cursor. **`since` is answered where the
+environment's type says time is kept, and refused otherwise** (`not_here`, `next` the same `map`
+without `since`). The cursor is the host's: an opaque string the agent only gives back, compared for
+equality and never parsed. On something that keeps time it may be [`time.md`](time.md)'s own cursor.
+**Every answer to `map` with `since` carries `facts.cursor`,** the one to ask from next time. A
+cursor the host can't answer from is refused `cursor_expired`, with `next` the same `map` without
+`since`; it is never answered in part as if whole. **A list start is still a list:** `map` with
+`since` from one is read only with the person, as Lists rule 3 says, so asking again is never a way
+round it.
 
 ### `look`
 
@@ -198,14 +215,15 @@ and a diagnostic out of what the model reads.
 
 | Field | Shape | When | Meaning |
 |---|---|---|---|
-| `outcome` | `ok`, `partial`, `refused` | always | `partial` as [`local-effects.md`](local-effects.md) defines it |
+| `outcome` | `ok`, `partial`, `pending`, `refused` | always | `partial` as [`local-effects.md`](local-effects.md) defines it; `pending`, below |
+| `cursor` | the host's opaque string | `map` with `since` | where to ask from next time ([`since`](#since-what-moved)) |
 | `path` | portable position or address | when one thing was written or read | where |
 | `saved` | boolean | `write` | the file is on disk as asked |
 | `history` | boolean | `write`, `post` | the change is in history |
 | `shared` | `true`, `false`, `not_checked` | any write, `post` | anyone else can read it now |
 | `change` | the full object id | `history: true` | the history entry; never shortened |
 | `post` | entry id | `post` with `entry`, `look` at an entry | the entry's own id |
-| `item` | address | the acts on a remote | the item acted on or made. What a conversation's own act made stands as the `target` of the next act the same sentence asked for: the host, not the model, keeps it |
+| `item` | address | the acts on a remote; `pending` | the item acted on, made, or kept: what to look at |
 | `address` | `https://` link | the acts on a remote | the item's own address; it gives nobody anything |
 | `counts` | `{ <name>: non-negative integer }` | when a sentence gives numbers | the numbers, so an agent need not read them out of a sentence |
 | `pin`, `now` | full commit ids | `look`, `map` at a Map address; a look at a remote | the Map's moment and the current one |
@@ -217,6 +235,16 @@ and a diagnostic out of what the model reads.
 | `warnings` | `[{ field, warning }]` | any | field-tolerant diagnostics |
 | `reason_code` | `snake_case` | `refused`, `partial` | why |
 | `next` | a call or `null` | `refused` | the call that would work |
+
+### An act that waits
+
+An act the host has kept and not yet done answers **`pending`**, never `ok` and never `refused`: it
+waits for the person, or for the host itself. It always carries **`item`**, what to look at, and
+`next`, the `look` at it, or `null` when there is nothing to look at yet. `reason_code` says why it
+waits, in the host's own code. **An agent never repeats a pending request; a host that can recognise
+the repeat answers it the same.** `said` never says the act is done. An agent learns how it ends by
+`look` at the item, or by `map` with `since`. **A reader that meets an `outcome` it doesn't know reads
+it as `pending`:** it doesn't send again, and it looks at the item, or asks the person.
 
 ### A refusal
 
@@ -235,11 +263,12 @@ work, with `verb` one of the four, or a verb the host's profile adds. When no ca
 | `local_only` | `write` | a remote address | `post` |
 | `keeps_time` | `write` | the target is an entry | the correcting `post` |
 | `changed_since_read` | `write` | the file moved after the last look | `look` at the target |
-| `no_identity` | `write`, `post` | the Space has no name to save under | `null` |
+| `no_identity` | `write`, `post` | the repo has no name to save under | `null` |
 | `no_lists` | `map` from a list start | a listener or a launched child | `null` |
 | `not_signed_in` | any remote | the person is not signed in on this route | `null` |
-| `not_here` | any | this route does not do this act | `null` |
+| `not_here` | any | this route does not do this act; on `map` with `since`, the environment keeps no time | `null`; on `map`, the same `map` without `since` |
 | `not_known` | any remote | the remote did not answer in time | `look` at the target |
+| `cursor_expired` | `map` with `since` | the host can't answer from that cursor | the same `map` without `since` |
 | any code of [`local-effects.md`](local-effects.md) | `write`, `post` | the effect's own refusal | as above |
 
 A host's profile adds the reason codes of the verbs it adds.
@@ -284,7 +313,7 @@ Where `post` and `write` add to history they follow [`../SPEC.md#identity`](../S
 
 - **Author = the person**, on every commit, including one an agent drove.
 - **The agent = `Co-authored-by: <its Agreement name> <agent:<id>@…>`**, on every commit an agent
-  made or assisted. Which address follows the `@` is **Open (2)**, below; today
+  made or assisted. Which address follows the `@` is **Open (1)**, below; today
   [`trailers.md`](trailers.md) and [`local-effects.md`](local-effects.md) fix it as `@ideaspaces`.
 - **`Conversation: <id>`** names the session.
 - **No signatures.** A trailer is attribution; a remote MUST NOT grant or refuse anything because of
@@ -292,6 +321,37 @@ Where `post` and `write` add to history they follow [`../SPEC.md#identity`](../S
 
 `facts.change` is that commit's full id. A host that cannot author as the person refuses
 `no_identity` with `next: null` and never guesses a name.
+
+## What a host owes
+
+A host answers the four verbs over what it holds:
+
+- It discloses by rung, with a revision, and never makes up what it doesn't have: no path, pin or
+  frame it lacks, and `not_checked` rather than a guess.
+- What keeps time it supplies whole and in its order (every entry the rules read, corrections and
+  marks included), and it never edits; a change is a new entry.
+- What it can't do it refuses, with the call that would work or `null`.
+- On every answer it keeps the guards: who wrote it is the host's witness, never the request's; no
+  credential; nothing the person didn't write said back as written; seeing is not reaching.
+
+## Where an environment's type is found
+
+Every environment comes with its **type**, from its host or its adapter: what this place is, and how
+the four verbs read in it. An environment's type is one rung from its root, and answers these lines,
+as guidance, never validation, the way `_agent/schema.md` is read:
+
+1. what this is, and its addresses, one per kind of thing;
+2. `map`: what it lists here, and the filters it takes;
+3. `look`: what each rung shows, only where it differs from the five;
+4. `post`: its entry or request kinds, and which of them wait (`pending`);
+5. `write`: yes, or refused and why;
+6. time: what a `since` cursor is, or "not kept";
+7. what it refuses, and to whom;
+8. what never leaves it;
+9. who granted it, and on what.
+
+There is no list of types, and no id anyone registers. A type a reader can't find or read changes
+nothing: the four verbs and their answers still say what is there.
 
 ## A host's profile
 
@@ -302,14 +362,13 @@ the core's guard on every answer), the call for a request that is another verb's
 decides who can read, fact, list and access fields, reason codes, a refusal of its own at one of the
 core's check points, and answer checks of its own. It never loosens a core rule: every core refusal
 still comes first where the core puts it. A host with no code can give its list starts as data,
-`context.list_starts`.
+`context.list_starts`. The reference implementation's named check points are four: `map_list`, at a
+list start after its fields and before `no_lists`; `look`, after reach; `post_entry`, before reach;
+and `post_start_thread`.
 
 ## Open, for the human
 
-1. **What is "a Space's Map" in `map`?** The human, 2026-11-29: "In IdeaSpace context Space is vault
-   locally and on remote it is company and private environment." So a Space's Map is ours, and the
-   core's `map` may keep only "a curated Map". Whether it moves to our profile is the human's word.
-2. **What follows the `@` in the agent's trailer?** Today `@ideaspaces`, fixed by `trailers.md` and by
+1. **What follows the `@` in the agent's trailer?** Today `@ideaspaces`, fixed by `trailers.md` and by
    `local-effects.md`'s check of `co_authored_by`, which a released reader enforces. For any remote it
    could be the host's own name (`agent:<id>@<host>`), with nothing after the `@` read, as the identity
    contract already says of a person's address. Changing it changes a released contract and its
@@ -319,7 +378,7 @@ still comes first where the core puts it. A host with no code can give its list 
 
 A tool that claims **verbs conformance** passes every required coverage vector in
 [`../conformance/verbs/manifest.json`](../conformance/verbs/manifest.json): `format:
-"ideaspaces-verbs/v1"`, the fixed lists, `required_coverage`, and `vectors` of three pure
+"ideaspaces-verbs/v2"`, the fixed lists, `required_coverage`, and `vectors` of three pure
 operations, `validate_request`, `check_answer` and `render_answer`. The vectors use no host's forms:
 their remote is `https://example.org/…` and their forbidden words are an example list.
 

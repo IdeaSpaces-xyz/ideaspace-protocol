@@ -63,6 +63,10 @@ aliases is the host's release note, not this page. An old name that did in one c
 | `sync` | `post` with `sync` and `sync_check`, as this page had them before; the CLI's `publish`, `push`, `pull`, `sync` and `integrate` (the human, 2026-11-28: "Yes"), each as the request of the same name, `publish` and `integrate` as `sync` |
 ## Our address forms, and who
 
+**A Space's Map.** `map` with `add` or `remove` also changes a Space's Map, the Map of a vault
+here or of a company's or a person's environment on IdeaSpaces (4.33); it takes a file as it takes a
+folder. The protocol's `map` changes only a curated Map.
+
 Our remote's addresses, beside the core page's `https://` and `repo:n_…`: a **service address** is `repo:n_…`, `thread:x_…`, `person:…`, a bare `x_…` id, an `https://` link,
   or the literal `ideaspaces`, the person's own account. Which addresses a conversation may name is
   the host's **reach** (its Thread, its launch Map's members, ids the person gave, and what its own

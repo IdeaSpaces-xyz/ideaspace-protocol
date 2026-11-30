@@ -550,6 +550,7 @@ export {
   MAP_REQUESTS,
   FACT_FIELDS,
   OUTCOMES,
+  readOutcome,
   VERB_REASON_CODES,
   spellVerb,
   isRemoteAddress,

@@ -49,6 +49,7 @@ export const FACT_FIELDS = [
   "counts",
   "pin",
   "now",
+  "cursor",
   "look",
   "map",
   "list",
@@ -60,7 +61,15 @@ export const FACT_FIELDS = [
 ] as const;
 export type FactField = (typeof FACT_FIELDS)[number];
 
-export const OUTCOMES = ["ok", "partial", "refused"] as const;
+export const OUTCOMES = ["ok", "partial", "pending", "refused"] as const;
+
+/**
+ * How a reader takes an outcome. An outcome it doesn't know reads as `pending`: it doesn't send
+ * again, and it looks at the item or asks the person (schema/verbs.md, An act that waits).
+ */
+export function readOutcome(value: unknown): VerbOutcome {
+  return typeof value === "string" && (OUTCOMES as readonly string[]).includes(value) ? (value as VerbOutcome) : "pending";
+}
 export type VerbOutcome = (typeof OUTCOMES)[number];
 
 /** The refusal codes this page names. local-effects codes are also valid in `reason_code`. */
@@ -80,6 +89,7 @@ export const VERB_REASON_CODES = [
   "not_signed_in",
   "not_here",
   "not_known",
+  "cursor_expired",
 ] as const;
 export type VerbReasonCode = (typeof VERB_REASON_CODES)[number];
 
@@ -98,7 +108,7 @@ export const LIST_NAME_MAX = 120;
 
 /** Field sets per verb. `post` and `map` refine them per `request`. */
 const VERB_FIELDS: Record<Verb, { required: string[]; optional: string[] }> = {
-  map: { required: ["start"], optional: ["request", "depth", "kind", "query", "name", "summary", "member", "member_index", "if_match"] },
+  map: { required: ["start"], optional: ["request", "depth", "kind", "query", "since", "name", "summary", "member", "member_index", "if_match"] },
   look: { required: ["target"], optional: ["depth", "agreement", "limit", "order", "since", "post"] },
   post: { required: [], optional: ["target", "request"] },
   write: { required: [], optional: ["target", "body", "edits", "frontmatter", "history", "message", "as_read"] },
@@ -113,7 +123,7 @@ const POST_FIELDS: Record<PostRequest, { required: string[]; optional: string[] 
 };
 
 const MAP_FIELDS: Record<MapRequest, { required: string[]; optional: string[] }> = {
-  read: { required: ["start"], optional: ["depth", "kind", "query"] },
+  read: { required: ["start"], optional: ["depth", "kind", "query", "since"] },
   create: { required: ["start", "name"], optional: ["summary"] },
   add: { required: ["start", "member"], optional: ["if_match"] },
   remove: { required: ["start", "member_index"], optional: ["if_match"] },
@@ -350,6 +360,8 @@ export function validateVerbRequest(input: unknown, context: VerbContext = {}, p
       const bad = checkFields(verb, rest, MAP_FIELDS[kind as MapRequest], ["request"]);
       if (bad) return bad;
       if (!isNonEmptyString(rest.start)) return refuse("invalid_field", { verb }, "start");
+      // The cursor is the host's: one opaque line the agent gives back.
+      if (rest.since !== undefined && (!isNonEmptyString(rest.since) || CONTROL_OR_BREAK.test(rest.since))) return refuse("invalid_field", { verb, start: rest.start.trim() }, "since");
       if (kind === "remove" && (typeof rest.member_index !== "number" || !Number.isInteger(rest.member_index) || rest.member_index < 0)) {
         return refuse("invalid_field", { verb }, "member_index");
       }
@@ -463,6 +475,7 @@ export type VerbAnswerProblemCode =
   | "reason_code_missing"
   | "reason_code_invalid"
   | "next_missing"
+  | "item_missing"
   | "next_invalid"
   | "next_git_command"
   | "credential_in_answer"
@@ -558,7 +571,7 @@ export function checkVerbAnswer(input: unknown, context: VerbContext = {}, profi
   if (facts.list !== undefined) checkList(facts.list, problems, profile);
   if (facts.access !== undefined) checkAccess(facts.access, problems, context, profile);
   if (isRecord(facts.look) && facts.look.address !== undefined) checkHostedLook(facts.look, problems, profile);
-  if (facts.outcome === "refused" || facts.outcome === "partial") {
+  if (facts.outcome === "refused" || facts.outcome === "partial" || facts.outcome === "pending") {
     if (facts.reason_code === undefined) problems.push({ code: "reason_code_missing", field: "reason_code" });
     else if (typeof facts.reason_code !== "string" || !REASON_CODE.test(facts.reason_code)) problems.push({ code: "reason_code_invalid", field: "reason_code" });
   }
@@ -567,8 +580,22 @@ export function checkVerbAnswer(input: unknown, context: VerbContext = {}, profi
     else if (facts.next !== null && (!isRecord(facts.next) || ![...VERBS, ...Object.keys(profile?.verbs ?? {})].includes(facts.next.verb as string))) {
       problems.push({ code: "next_invalid", field: "next" });
     }
+  } else if (facts.outcome === "pending") {
+    // An act that waits always names the item to look at, and `next` is the `look` at it, or null.
+    if (facts.item === undefined) problems.push({ code: "item_missing", field: "item" });
+    if (!("next" in facts)) problems.push({ code: "next_missing", field: "next" });
+    else if (facts.next !== null && (!isRecord(facts.next) || facts.next.verb !== "look")) problems.push({ code: "next_invalid", field: "next" });
   } else if (facts.next !== undefined) {
     problems.push({ code: "next_invalid", field: "next" });
+  }
+  // A cursor the host can't answer from points back to the same `map` without `since`.
+  if (facts.reason_code === "cursor_expired") {
+    const next = facts.next;
+    if (!isRecord(next) || next.verb !== "map" || next.since !== undefined) problems.push({ code: "next_invalid", field: "next" });
+  }
+  // The cursor is the host's: one opaque line, given back and never parsed.
+  if (facts.cursor !== undefined && (typeof facts.cursor !== "string" || facts.cursor.length === 0 || facts.cursor.length > 512 || CONTROL_OR_BREAK.test(facts.cursor))) {
+    problems.push({ code: "fact_invalid", field: "cursor" });
   }
   profile?.checkAnswer?.(input, facts, context, problems);
   // Guard 2: no string anywhere in the answer, a key or a value, carries a credential the host holds.

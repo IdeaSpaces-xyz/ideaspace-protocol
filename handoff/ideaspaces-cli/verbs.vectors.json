@@ -1,5 +1,5 @@
 {
-  "format": "ideaspaces-verbs/v1",
+  "format": "ideaspaces-verbs/v2",
   "profile": "ideaspaces",
   "core": "../../conformance/verbs/manifest.json",
   "schema": "verbs.md",

@@ -536,7 +536,7 @@ try {
     if (mapProjection?.format !== "ideaspaces-map-projection/v1" || !mapProjection.required_coverage?.length) {
       throw new Error("Map-projection conformance manifest did not load");
     }
-    if (verbs?.format !== "ideaspaces-verbs/v1" || !verbs.required_coverage?.length) {
+    if (verbs?.format !== "ideaspaces-verbs/v2" || !verbs.required_coverage?.length) {
       throw new Error("Verbs conformance manifest did not load");
     }
     if (!verbsSchema.endsWith("schema/verbs.md")) {

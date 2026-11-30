@@ -5,6 +5,8 @@ import {
   FACT_FIELDS,
   MAP_REQUESTS,
   POST_REQUESTS,
+  OUTCOMES,
+  readOutcome,
   renderVerbAnswer,
   validateVerbRequest,
   VERB_REASON_CODES,
@@ -30,6 +32,7 @@ const manifest = JSON.parse(
   readFileSync(new URL("../conformance/verbs/manifest.json", import.meta.url), "utf-8"),
 ) as {
   format: string;
+  outcomes: string[];
   verbs: string[];
   post_requests: string[];
   map_requests: string[];
@@ -39,7 +42,7 @@ const manifest = JSON.parse(
   vectors: Vector[];
 };
 
-const OPERATIONS = new Set(["spell_verb", "validate_request", "check_answer", "render_answer"]);
+const OPERATIONS = new Set(["validate_request", "check_answer", "render_answer", "read_outcome"]);
 
 /** Replace every `$CASE.<field>` string with that case's field, as the local-effects runner does. */
 function materialize<T>(value: T, kase: Record<string, unknown>): T {
@@ -74,7 +77,8 @@ function asSet(result: unknown): unknown {
 
 describe("the four verbs: language-neutral manifest", () => {
   it("has the supported format, the fixed lists, and unique vector ids", () => {
-    expect(manifest.format).toBe("ideaspaces-verbs/v1");
+    expect(manifest.format).toBe("ideaspaces-verbs/v2");
+    expect(manifest.outcomes).toEqual([...OUTCOMES]);
     expect(manifest.verbs).toEqual([...VERBS]);
     expect(manifest.post_requests).toEqual([...POST_REQUESTS]);
     // Four verbs, and nothing of `share` or `sync`: those are a host's.
@@ -112,6 +116,9 @@ describe("the four verbs: language-neutral manifest", () => {
         return;
       case "render_answer":
         expect(renderVerbAnswer(vector.answer as unknown as VerbAnswer)).toBe(vector.expected);
+        return;
+      case "read_outcome":
+        expect(readOutcome((vector as unknown as { outcome: unknown }).outcome)).toBe(vector.expected);
         return;
     }
   });
@@ -222,7 +229,7 @@ describe("the four verbs: the core page", () => {
     // The page may name IdeaSpaces among the remotes it holds for, in its manifest format, and in the
     // trailer it marks as open; nowhere else.
     const lines = page.split("\n").filter((line) => /ideaspaces/i.test(line));
-    for (const line of lines) expect(/IdeaSpaces, or one someone else runs|ideaspaces-verbs\/v1|`@ideaspaces`|In IdeaSpace context/.test(line), line).toBe(true);
+    for (const line of lines) expect(/IdeaSpaces, or one someone else runs|ideaspaces-verbs\/v2|`@ideaspaces`|In IdeaSpace context/.test(line), line).toBe(true);
     for (const word of ["the service", "Backend", "hostname:", "thread:x_", "knock", "collaborate", "team", "`share`", "`sync`", "not_on_remote", "person_press"]) {
       expect(page.includes(word), word).toBe(false);
     }
