@@ -64,7 +64,8 @@ maps), and the other fields are the verb's. An address is one of three forms, to
   pin when the Map carries one;
 - a **remote address**: an `https://` link, or `repo:n_…` (a root's own id,
   [`root-identity.md`](root-identity.md)), or another form the host's remote names its items by.
-  Which addresses a conversation may name is the host's **reach** (its Thread, its launch Map's
+  **An address shaped `<type>:<id>` is never read as a local path:** it is a remote address, and a
+  host that doesn't name items that way refuses it `out_of_reach`. Which addresses a conversation may name is the host's **reach** (its Thread, its launch Map's
   members, ids the person gave, and what its own act made for the person); an address outside it is
   refused `out_of_reach`.
 
@@ -103,11 +104,15 @@ author wrote, and opens nothing.
 
 `map` with `since` answers **what moved** after a cursor. **`since` is answered where the
 environment's type says time is kept, and refused otherwise** (`not_here`, `next` the same `map`
-without `since`). The cursor is the host's: an opaque string the agent only gives back, compared for
-equality and never parsed. On something that keeps time it may be [`time.md`](time.md)'s own cursor.
-**Every answer to `map` with `since` carries `facts.cursor`,** the one to ask from next time. A
-cursor the host can't answer from is refused `cursor_expired`, with `next` the same `map` without
-`since`; it is never answered in part as if whole. **A list start is still a list:** `map` with
+without `since`). The cursor is the host's: an opaque token the agent only gives back, compared for
+equality and never parsed. It says nothing about what the reader can't read, is bound to the start
+and the caller, and never widens what the request names. On something that keeps time it may be [`time.md`](time.md)'s own cursor.
+**Every `map` read where the type keeps time carries `facts.cursor`,** the one to ask from next
+time: the first cursor comes from a plain `map`, and so does a fresh one after `cursor_expired`. It is
+not `page.nextCursor`, which pages one answer; `cursor` is where what moved is asked from. **The host
+mints it as one token,** with no whitespace and at most 256 characters, and the check refuses any
+other. A cursor the host can't answer from is refused `cursor_expired`, with `next` the same `map`
+without `since`; it is never answered in part as if whole. **A list start is still a list:** `map` with
 `since` from one is read only with the person, as Lists rule 3 says, so asking again is never a way
 round it.
 
@@ -219,7 +224,7 @@ and a diagnostic out of what the model reads.
 | Field | Shape | When | Meaning |
 |---|---|---|---|
 | `outcome` | `ok`, `partial`, `pending`, `refused` | always | `partial` as [`local-effects.md`](local-effects.md) defines it; `pending`, below |
-| `cursor` | the host's opaque string | `map` with `since` | where to ask from next time ([`since`](#since-what-moved)) |
+| `cursor` | the host's token: no whitespace, at most 256 characters | every `map` read where the type keeps time | where to ask from next time ([`since`](#since-what-moved)); not `page.nextCursor` |
 | `path` | portable position or address | when one thing was written or read | where |
 | `saved` | boolean | `write` | the file is on disk as asked |
 | `history` | boolean | `write`, `post` | the change is in history |
@@ -236,18 +241,20 @@ and a diagnostic out of what the model reads.
 | `access` | `{ public, people: [{ who, level }], … }` or `not_checked` | `look` at a remote address | who can read the item |
 | `page` | `{ total, shown, order, nextCursor? }` | paged `look`, `map` | the page |
 | `warnings` | `[{ field, warning }]` | any | field-tolerant diagnostics |
-| `reason_code` | `snake_case` | `refused`, `partial` | why |
-| `next` | a call or `null` | `refused` | the call that would work |
+| `reason_code` | `snake_case` | `refused`, `partial`, `pending` | why |
+| `next` | a call, or `null` on a refusal | `refused`, `partial`, `pending` | the call that would work; on `pending`, the `look` at the item |
 
 ### An act that waits
 
 An act the host has kept and not yet done answers **`pending`**, never `ok` and never `refused`: it
 waits for the person, or for the host itself. It always carries **`item`**, what to look at, and
-`next`, the `look` at it, or `null` when there is nothing to look at yet. `reason_code` says why it
-waits, in the host's own code. **An agent never repeats a pending request; a host that can recognise
+`next`, the `look` at it. `reason_code` says why it waits, in the host's own code. **Nothing in it says
+the act happened:** no `shared: true`, `saved: true`, `history: true` or `change`
+(`pending_says_done`). **An agent never repeats a pending request; a host that can recognise
 the repeat answers it the same.** `said` never says the act is done. An agent learns how it ends by
 `look` at the item, or by `map` with `since`. **A reader that meets an `outcome` it doesn't know reads
-it as `pending`:** it doesn't send again, and it looks at the item, or asks the person.
+it as `pending`:** it doesn't send again, and it looks at the item, or asks the person. So any outcome
+added later must be safe to read as `pending`.
 
 ### A refusal
 
@@ -341,15 +348,15 @@ A host answers the four verbs over what it holds:
 ## Where an environment's type is found
 
 Every environment comes with its **type**, from its host or its adapter: what this place is, and how
-the four verbs read in it. An environment's type is one rung from its root, and answers these lines,
-as guidance, never validation, the way `_agent/schema.md` is read:
+the four verbs read in it. An environment's type is what `look` at its root answers at `surface`,
+and it answers these lines, as guidance, never validation, the way `_agent/schema.md` is read:
 
 1. what this is, and its addresses, one per kind of thing;
 2. `map`: what it lists here, and the filters it takes;
 3. `look`: what each rung shows, only where it differs from the five;
 4. `post`: its entry or request kinds, and which of them wait (`pending`);
 5. `write`: yes, or refused and why;
-6. time: what a `since` cursor is, or "not kept";
+6. time: what a `since` cursor is, whether it can be read as of a moment, or "not kept";
 7. what it refuses, and to whom;
 8. what never leaves it;
 9. who granted it, and on what.
@@ -385,8 +392,8 @@ and `post_start_thread`.
 
 A tool that claims **verbs conformance** passes every required coverage vector in
 [`../conformance/verbs/manifest.json`](../conformance/verbs/manifest.json): `format:
-"ideaspaces-verbs/v2"`, the fixed lists, `required_coverage`, and `vectors` of three pure
-operations, `validate_request`, `check_answer` and `render_answer`. The vectors use no host's forms:
+"ideaspaces-verbs/v2"`, the fixed lists, `required_coverage`, and `vectors` of four pure
+operations, `validate_request`, `check_answer`, `render_answer` and `read_outcome`. The vectors use no host's forms:
 their remote is `https://example.org/…` and their forbidden words are an example list.
 
 - `validate_request(request, context, profile?)` returns `{ status: "valid", verb, request }` or
@@ -398,6 +405,8 @@ their remote is `https://example.org/…` and their forbidden words are an examp
   problems }`. The problems are a set: their order carries no meaning. `context.forbidden_words` is
   the host's list, `context.unwritten` the text the person didn't write, and `context.secrets` the
   strings the host holds that must never reach the model.
+- `read_outcome(outcome)` is how a reader takes an outcome: an outcome it doesn't know reads as
+  `pending`.
 - `spell_verb(route, verb, namespace)` spells a verb under the host's namespace.
 
 Both are pure: no filesystem, no Git, no network. A runner MUST reject an unknown manifest format,

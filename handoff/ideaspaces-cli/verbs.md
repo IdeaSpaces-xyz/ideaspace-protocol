@@ -63,6 +63,11 @@ aliases is the host's release note, not this page. An old name that did in one c
 | `sync` | `post` with `sync` and `sync_check`, as this page had them before; the CLI's `publish`, `push`, `pull`, `sync` and `integrate` (the human, 2026-11-28: "Yes"), each as the request of the same name, `publish` and `integrate` as `sync` |
 ## Our address forms, and who
 
+**What a Space is.** Moved here from SPEC's opening on 2026-11-30 (the Protocol guardian: it "is our
+service's (4.33), and it makes the first page read as ours"), word for word:
+
+A **Space** is the shared place a person or a company works in: their own Space, or a Company Space. It was called a Vault until 2026-11-14. A Space holds Repos, Threads, and the people and agents who work there; membership comes from grants on the Space, and being in a Space never grants its content. A **Map** is a view: pointers into Repos, Notes, Threads and agents, each with a depth and, for a moment, a pin. It holds no content and grants no access to what it points at; each content owner grants access separately, and a reader without access can ask for it through a knock. A Map is not a Space, and a Space is no longer a lens. Local and remote Spaces are separate and update independently. Import and export make copies; they do not sync Spaces.
+
 **A Space's Map.** `map` with `add` or `remove` also changes a Space's Map, the Map of a vault
 here or of a company's or a person's environment on IdeaSpaces (4.33); it takes a file as it takes a
 folder. The protocol's `map` changes only a curated Map.

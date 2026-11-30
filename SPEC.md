@@ -1,24 +1,23 @@
 ---
 name: The Ideaspace Spec
 summary: >
-  A simple, shareable, traceable piece of brain — and the fixed, platform-neutral
-  shape that makes it so. Knowledge in `.md` files, how-to-work in `_agent/`,
-  opaque extension containers, and git carries identity and history. Any
-  conformant Repo. The base layer gives awareness and safe local effects; skills
-  carry intent and judgment.
+  How an agent finds its way around a place and works there: it asks what is
+  here, opens what it needs as far as it needs, changes things, and tells
+  others, and whoever keeps the place answers those four. A folder of Markdown
+  in Git is the first such place, yours, offline and portable; the Shape below
+  is how it answers: knowledge in `.md` files, how-to-work in `_agent/`, opaque
+  extension containers, and git carries identity and history.
 ---
 
 # The Ideaspace Spec
 
 > This is how an agent finds its way around a place and works there. It asks what is here, opens what it needs as far as it needs, changes things, and tells others. Whoever keeps the place answers those four. A folder of Markdown in Git is the first such place: it is yours, it works offline, and you can take it anywhere.
 
-Whoever keeps the place is its **host**, and a host answers the [four verbs](#the-four-verbs). The folder of Markdown under Git is the **reference host**, and the Shape below is its binding: the promises of a simple, shareable, traceable piece of brain are its promises. An agent that knows this shape can inhabit any conformant Repo: orient, navigate, work, with no bespoke instructions.
+Whoever keeps the place is its **host**, and a host answers the [four verbs](#the-four-verbs). The folder of Markdown under Git is the **reference host**. The Shape below is how that first place answers the four, and its promises (yours, offline, portable, every change kept in Git) are that place's. An agent that knows the four verbs can work in any place whose host answers them; one that knows this shape can inhabit any conformant Repo: orient, navigate, work, with no bespoke instructions.
 
 A Repo is a folder of Markdown under git. Knowledge accumulates as `.md` files; how-to-work lives in `_agent/`; optional payload lives in opaque extension containers; git makes it shareable and carries who-did-what. The shape is fixed so it is *predictable*: drop a conformant agent into a conformant Repo and it already knows where to look. This document names no platform — a Claude Code agent, a Pi agent, or a third-party tool all read the same shape.
 
-A **Space** is the shared place a person or a company works in: their own Space, or a Company Space. It was called a Vault until 2026-11-14. A Space holds Repos, Threads, and the people and agents who work there; membership comes from grants on the Space, and being in a Space never grants its content. A **Map** is a view: pointers into Repos, Notes, Threads and agents, each with a depth and, for a moment, a pin. It holds no content and grants no access to what it points at; each content owner grants access separately, and a reader without access can ask for it through a knock. A Map is not a Space, and a Space is no longer a lens. Local and remote Spaces are separate and update independently. Import and export make copies; they do not sync Spaces.
-
-The repository shape below is distinct from a Space. Existing API names that use `Space` for repository context, `vault` for a Space's ownership, or `space` for the grants on its Map remain compatibility names; this clarification changes no format or loading rule.
+The repository shape below is a Repo, not a Space a host keeps. Existing API names that use `Space` for repository context, `vault` for a Space's ownership, or `space` for the grants on its Map remain compatibility names; this clarification changes no format or loading rule.
 
 Three properties, three pillars:
 
