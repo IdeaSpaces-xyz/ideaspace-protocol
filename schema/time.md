@@ -38,6 +38,10 @@ opening, as a Thread writer may choose to by default.
 
 `README.md` and `_agent/` are never entries in either kind of folder.
 
+**A host may keep time for a collection that is not a folder.** Its entries are read by every rule
+on this page, as the entries of a folder are: the host supplies them whole and in their order, and
+the operations below take them from the caller, as they already do.
+
 ## Entries
 
 Every entry is an immutable Markdown file with a YAML frontmatter metalayer. Once written and

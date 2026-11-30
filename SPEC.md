@@ -10,7 +10,9 @@ summary: >
 
 # The Ideaspace Spec
 
-> **A simple, shareable, traceable piece of brain** — and the shape that makes it so. An agent that knows this shape can inhabit any conformant Repo: orient, navigate, work, with no bespoke instructions.
+> This is how an agent finds its way around a place and works there. It asks what is here, opens what it needs as far as it needs, changes things, and tells others. Whoever keeps the place answers those four. A folder of Markdown in Git is the first such place: it is yours, it works offline, and you can take it anywhere.
+
+Whoever keeps the place is its **host**, and a host answers the [four verbs](#the-four-verbs). The folder of Markdown under Git is the **reference host**, and the Shape below is its binding: the promises of a simple, shareable, traceable piece of brain are its promises. An agent that knows this shape can inhabit any conformant Repo: orient, navigate, work, with no bespoke instructions.
 
 A Repo is a folder of Markdown under git. Knowledge accumulates as `.md` files; how-to-work lives in `_agent/`; optional payload lives in opaque extension containers; git makes it shareable and carries who-did-what. The shape is fixed so it is *predictable*: drop a conformant agent into a conformant Repo and it already knows where to look. This document names no platform — a Claude Code agent, a Pi agent, or a third-party tool all read the same shape.
 
@@ -404,8 +406,13 @@ There is one `write` per route; it refuses to change an entry in a folder that k
 history only when asked. `post` adds its one immutable entry to history on its own, by design.
 
 Every verb answers with **`said`**, one sentence first, and then **`facts`**, under a closed set of
-named fields. A refusal carries `reason_code` and `next`, the call that would work, one of the verbs
-the host offers, or `null` when no call of the agent's would work. `said` never says back as written
+named fields. The outcome is `ok`, `partial`, `pending` or `refused`. An act the host kept and has
+not done is `pending`, with the item to look at: an agent never repeats a pending request, and a
+reader takes an outcome it doesn't know as `pending`. A refusal carries `reason_code` and `next`, the
+call that would work, one of the verbs the host offers, or `null` when no call of the agent's would
+work. `map` takes `since`, a cursor of the host's, and answers what moved, where the environment's
+type says time is kept. What every host owes, and where an environment's type is found, are said
+once on the page. `said` never says back as written
 what the person didn't write, and which words it never carries is the host's list, checked by
 `check_answer`. The sign-in never reaches the model: a host checks every answer against the
 credentials it holds, and a credential in a field's name is reported by its slot. Lists are not
@@ -465,7 +472,7 @@ A tool that claims provisional **Map parsing compatibility** additionally MUST p
 
 A tool that claims **assets conformance** additionally MUST pass every required coverage vector in [`conformance/assets/manifest.json`](conformance/assets/manifest.json), including exact recognition, relative resolution from the containing Markdown file, explicit authored selection when root and nested folders coexist, root escape, and repository-validator skipping. The pure language-neutral operation and its boundary are normative in [`schema/assets.md`](schema/assets.md). A tool that reads identity images also passes [`conformance/assets/repository-image.json`](conformance/assets/repository-image.json).
 
-A tool that claims **verbs conformance** (a host that offers `map`, `look`, `write` and `post` on any route) additionally MUST pass every required coverage vector in [`conformance/verbs/manifest.json`](conformance/verbs/manifest.json): aliases and retired names, each verb's and each kind's fields, an unknown request refused, `post` taking no people, the guard on every answer, text the person didn't write never said back as written, the list rules, a look at a remote by its address, and the answer shape: `said` first, the closed fact set, a full `change`, and a refusal's `reason_code` and `next` as a verb call. The pure operations and their boundary are normative in [`schema/verbs.md`](schema/verbs.md).
+A tool that claims **verbs conformance** (a host that offers `map`, `look`, `write` and `post` on any route) additionally MUST pass every required coverage vector in [`conformance/verbs/manifest.json`](conformance/verbs/manifest.json): aliases and retired names, each verb's and each kind's fields, an unknown request refused, `post` taking no people, `pending` naming its item, an unknown outcome read as `pending`, `map` with `since` and its cursor, the guard on every answer, text the person didn't write never said back as written, the list rules, a look at a remote by its address, and the answer shape: `said` first, the closed fact set, a full `change`, and a refusal's `reason_code` and `next` as a verb call. The pure operations and their boundary are normative in [`schema/verbs.md`](schema/verbs.md).
 
 ---
 
