@@ -509,10 +509,12 @@ export function parseWrittenBy(value: unknown): WrittenBy | null {
 /**
  * Who wrote an entry, for "who did this": the firefly its `written_by` names when it names one, else
  * its `author` (a legacy `actor_ref` when it has no author). Undefined when the entry names nobody.
- * Two entries have the same writer exactly when this string is equal. A firefly's entry is the
- * firefly's and never its person's, and two fireflies writing for one person are two writers. The
- * person stays in `author`: who signs and answers for the entry. Pure: a reading over two claims,
- * never resolved, and it grants nothing.
+ * Two entries have the same writer exactly when this string is equal. For "who did this", a firefly's
+ * entry is the firefly's and not its person's, and two fireflies writing for one person are two
+ * writers. The person stays in `author`: who signs and answers for the entry. A firefly's entry on its
+ * person's sign-in is not the person's writing, so it ends no ask to the person, except a `done` mark
+ * on that ask, which ticks it off ({@link asksTo}). Pure: a reading over two claims, never resolved,
+ * and it grants nothing.
  */
 export function entryWriter(entry: Entry): string | undefined {
   if (entry.writtenBy) return entry.writtenBy.agent;
@@ -863,8 +865,12 @@ export function supersededIds(entries: readonly Entry[]): Set<string> {
   return superseded;
 }
 
-/** Where an ask stands for one reader: `open`, `answered` by that reader, or `withdrawn` by a correction. */
-export type AskState = "open" | "answered" | "withdrawn";
+/**
+ * Where an ask stands for one reader: `withdrawn` by a correction; `answered`, the reader wrote in the
+ * folder after the ask, or a firefly ticked it off for them; `closed`, the folder is closed and the
+ * reader had not; else `open`.
+ */
+export type AskState = "open" | "answered" | "withdrawn" | "closed";
 
 /** One entry that asks the reader, and where it stands for them. */
 export interface Ask {
@@ -874,40 +880,130 @@ export interface Ask {
   /** The reader's names the entry's `to` holds, in the entry's order. */
   matched: string[];
   state: AskState;
-  /** The reader's first reply to it, when there is one. */
+  /** The first entry that ended the ask, when there is one: any entry of the reader's after it, or a tick. */
   answer?: string;
+  /** The mark value of `answer`, when that entry is a mark (`done`, `declined`). */
+  mark?: string;
+  /**
+   * The firefly that ticked the ask off for the reader, as `written_by.agent`: set when `answer` is a
+   * `done` mark on this ask that the firefly wrote on one of the reader's names. The ask was ended by
+   * the firefly, never in the reader's own words.
+   */
+  agent?: string;
+  /** The entry that closed the folder, when the state is `closed`. */
+  closed?: string;
+}
+
+/** What a caller of {@link asksTo} knows beside the entries it could read. */
+export interface AsksToOptions {
+  /**
+   * The folder's entries the caller could not read, each by its file name or by any path that ends
+   * in it: only the file name is compared, so the form need not be the entries' own. One whose file
+   * name sorts after that of the entry that settled `closed` leaves `closed` unknown, as in
+   * {@link inspectEntries}, and then no ask reads `closed`. A path with no file name names no entry.
+   */
+  unreadable?: readonly string[];
+  /**
+   * True where only the reader ends asks to them (for a person, "only I end asks here"). Then a
+   * firefly's `done` mark on an ask to the reader ends nothing, and only the reader's own writing,
+   * a withdrawal or a closing ends it. Where this is set and by whom is the caller's: the reading
+   * takes it as given, like the reader's names.
+   */
+  onlyReaderEnds?: boolean;
+}
+
+/** Whose sign-in an entry is on: its `author` (a legacy `actor_ref` when it has none). */
+function entrySigner(entry: Entry): string | undefined {
+  const { author, actor_ref: actorRef } = entry.frontmatter;
+  return (typeof author === "string" && author) || (typeof actorRef === "string" && actorRef) || undefined;
+}
+
+/** The file name of a path in any form: what follows its last `/` or `\`. */
+function fileNameOf(path: string): string {
+  return path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
 }
 
 /**
- * The asks one folder's entries hold for one reader, in entry order, each `open`, `answered` or
- * `withdrawn`. `reader` is every name the reader goes by, as the caller knows them; names are compared
- * exactly and never resolved. An entry asks the reader when its `to` holds one of the names and the
- * reader did not write it ({@link entryWriter}). It is `withdrawn` when a correction supersedes it, else
- * `answered` when an entry the reader wrote names it in `in_reply_to`, else `open`. A mark answers
- * nothing, a reply to a reply does not answer the ask, and a reply that was later superseded still
- * answered it. Pure: it adds no field, and delivery and waking are a host's.
+ * The asks one folder's entries hold for one reader, in entry order. An ask is open until the one
+ * asked next writes in that folder, the asker withdraws it, or the folder closes.
+ *
+ * `reader` is every name the reader goes by, as the caller knows them; names are compared exactly and
+ * never resolved. An entry asks the reader when its `to` holds one of the names and the reader did not
+ * write it ({@link entryWriter}). An entry is the reader's writing when its writer is one of the names.
+ * A firefly's entry on its person's sign-in is the firefly's, and ends nothing of the person's, with
+ * one exception, a tick: a `done` mark whose one target is the ask, signed with one of the reader's
+ * names and written by a firefly that is none of them, ends that ask and no other, and the result
+ * names the firefly in `agent`, whichever firefly wrote the ask. With `options.onlyReaderEnds` a tick
+ * ends nothing. So a firefly that asks its person ends that ask only by its tick: its other entries
+ * are not the reader's. Every kind of the reader's own counts, wherever it sits in the folder. "After" is
+ * the folder's order (file names in code-unit order, then ids, never an authored `date`); an entry
+ * that names the ask in `in_reply_to` is after it.
+ *
+ * The ask is `withdrawn` when the asker's correction supersedes it: one on the ask's sign-in, written
+ * by the ask's own writer or by the person who signed the ask. Anyone else's correction supersedes the
+ * entry and leaves the ask where it stood. Else it is `answered` when the reader wrote after
+ * it or a tick ended it; else `closed` when the folder is closed as its entries stand, so a reopened
+ * folder's asks are open again; else `open`. The folder is closed only when its `closed` reads `true` by the state rule:
+ * when an entry in `options.unreadable` is newer than the one that settled `closed`, by file name, it
+ * reads `unknown` and the ask stays `open`, because that entry may have reopened the folder. An entry of the reader's
+ * that was later superseded still ended it. Pure: it adds no field, and delivery and waking are a host's.
  */
-export function asksTo(entries: readonly Entry[], reader: readonly string[]): Ask[] {
+export function asksTo(entries: readonly Entry[], reader: readonly string[], options: AsksToOptions = {}): Ask[] {
   const names = new Set(reader);
   if (names.size === 0) return [];
-  const mine = (entry: Entry) => {
+  const wrote = (entry: Entry) => {
     const writer = entryWriter(entry);
     return writer !== undefined && names.has(writer);
   };
+  const signed = (entry: Entry) => {
+    const signer = entrySigner(entry);
+    return signer !== undefined && names.has(signer);
+  };
   const sorted = [...entries].sort((a, b) => compareOrdinal(a.path, b.path) || compareOrdinal(a.id, b.id));
-  const superseded = supersededIds(sorted);
-  // The reader's replies, oldest first. A mark changes no ask.
-  const answers = new Map<string, string>();
-  for (const entry of sorted) {
-    if (entry.kind === "mark" || !mine(entry)) continue;
-    for (const parent of entry.inReplyTo) if (!answers.has(parent)) answers.set(parent, entry.id);
-  }
-  return sorted.flatMap((entry): Ask[] => {
+  const corrections = sorted.filter((entry) => entry.kind === "correction" && entry.supersedes !== undefined);
+  // The reader's own writing, in the folder's order: a firefly's entry on the reader's sign-in is not.
+  const mine = sorted.flatMap((entry, at) => wrote(entry) ? [{ entry, at }] : []);
+  // Ticks: a `done` mark on one entry, signed with one of the reader's names by a firefly that is none
+  // of them. Each ends only the ask it marks. None where only the reader ends asks.
+  const ticks = options.onlyReaderEnds ? [] : sorted.flatMap((entry, at) =>
+    foldableMark(entry) && entry.mark === "done" && entry.writtenBy !== undefined && signed(entry) && !wrote(entry)
+      ? [{ entry, at }] : []);
+  // The folder's `closed` as these entries stand: the newest entry that sets it. An unreadable entry
+  // newer than that one may have set it too, so `closed` is unknown and nothing reads as closed.
+  const settled = [...sorted].reverse().find((entry) => entry.closed !== undefined);
+  const unknown = settled !== undefined && (options.unreadable ?? []).some((path) => {
+    const name = fileNameOf(path);
+    return name !== "" && compareOrdinal(name, fileNameOf(settled.path)) > 0;
+  });
+  const closing = settled?.closed && !unknown ? settled : undefined;
+  return sorted.flatMap((entry, at): Ask[] => {
     const matched = (entry.to ?? []).filter((name) => names.has(name));
-    if (matched.length === 0 || mine(entry)) return [];
-    const answer = answers.get(entry.id);
-    const state: AskState = superseded.has(entry.id) ? "withdrawn" : answer !== undefined ? "answered" : "open";
-    return [{ id: entry.id, path: entry.path, matched, state, ...(answer !== undefined ? { answer } : {}) }];
+    if (matched.length === 0 || wrote(entry)) return [];
+    // The reader's first entry after the ask. A reply that names the ask is after it wherever its file
+    // sorts. The ask's own writer is never the reader, so none of its entries is here.
+    const own = mine.find((other) => other.at > at || other.entry.inReplyTo.includes(entry.id));
+    // A tick on this ask, by any firefly that signs for the reader, the ask's own writer included.
+    const tick = ticks.find((other) => other.entry.inReplyTo[0] === entry.id);
+    // The first of the two in the folder's order; a tick names the ask, so it is after it.
+    const ending = own === undefined ? tick : tick === undefined || own.at < tick.at ? own : tick;
+    const end = ending?.entry;
+    // Withdrawn by the asker alone: a correction on the ask's sign-in, by the ask's own writer or by
+    // the person who signed the ask. Never a second firefly's, nor a firefly's of its person's ask.
+    const asker = entryWriter(entry);
+    const signer = entrySigner(entry);
+    const withdrawn = signer !== undefined && corrections.some((correction) => {
+      const by = entryWriter(correction);
+      return correction.supersedes === entry.id && entrySigner(correction) === signer && (by === asker || by === signer);
+    });
+    const closed = !withdrawn && end === undefined ? closing : undefined;
+    const state: AskState = withdrawn ? "withdrawn" : end !== undefined ? "answered" : closed !== undefined ? "closed" : "open";
+    return [{
+      id: entry.id, path: entry.path, matched, state,
+      ...(end !== undefined ? { answer: end.id } : {}),
+      ...(end?.kind === "mark" && end.mark !== undefined ? { mark: end.mark } : {}),
+      ...(ending !== undefined && ending === tick && end?.writtenBy ? { agent: end.writtenBy.agent } : {}),
+      ...(closed !== undefined ? { closed: closed.id } : {}),
+    }];
   });
 }
 

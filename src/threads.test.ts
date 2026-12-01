@@ -930,18 +930,23 @@ describe("written_by: the firefly that wrote a post", () => {
 });
 
 describe("when an ask is open, for one reader", () => {
-  const parsed = (vector: any) => vector.input.posts.map(({ content, path }: any) => {
-    const post = parseThreadPost(content, path);
-    if (post.status !== "valid") throw new Error(`Invalid fixture ${path}`);
-    return post.post;
-  });
-  const read = (vector: any, reader: string[] = vector.input.reader) =>
-    asksTo(parsed(vector), reader).map(({ id, state, matched, answer }) => ({ id, state, matched, ...(answer ? { answer } : {}) }));
+  // A vector's posts are files of one Thread. One that can't be read is handed over by its path. A
+  // vector may also name unreadable files itself, in the form a caller holds them: they go in as they are.
+  const files = (vector: any) => vector.input.posts.map(({ content, path }: any) => ({ path, result: parseThreadPost(content, path) }));
+  const parsed = (vector: any) => files(vector).flatMap(({ result }: any) => result.status === "valid" ? [result.post] : []);
+  const broken = (vector: any): string[] => files(vector).flatMap(({ path, result }: any) => result.status === "valid" ? [] : [path]);
+  const unreadable = (vector: any): string[] => [...(vector.input.unreadable ?? []), ...broken(vector)];
+  // A vector says `only_reader_ends` for a folder set so that only the reader ends asks there.
+  const options = (vector: any) => ({ unreadable: unreadable(vector), ...(vector.input.only_reader_ends ? { onlyReaderEnds: true } : {}) });
+  const read = (vector: any, reader: string[] = vector.input.reader, given = options(vector)) =>
+    asksTo(parsed(vector), reader, given).map(({ id, state, matched, answer, mark, agent, closed }) => ({
+      id, state, matched, ...(answer ? { answer } : {}), ...(mark ? { mark } : {}), ...(agent ? { agent } : {}), ...(closed ? { closed } : {}),
+    }));
   const named = (id: string) => askVectors.vectors.find((vector: any) => vector.id === id);
 
   it("is pointed at from the manifest", () => {
     expect((manifest as any).ask_vectors).toBe("asks.json");
-    expect(askVectors.format).toBe("ideaspaces-thread-asks/v1");
+    expect(askVectors.format).toBe("ideaspaces-thread-asks/v2");
     expect(askVectors.operation).toBe("asks_to");
   });
 
@@ -949,17 +954,65 @@ describe("when an ask is open, for one reader", () => {
     expect(read(vector)).toEqual(vector.expected.asks);
   });
 
-  it("holds the seven cases the reading was agreed with", () => {
+  it("holds the cases the reading was agreed with, and the ones the one rule added", () => {
     const ids = askVectors.vectors.map((vector: any) => vector.id);
     for (const id of [
       "an-ask-is-open-until-answered",
       "a-reply-by-someone-not-asked-leaves-it-open",
-      "a-reply-by-the-persons-firefly-leaves-it-open-for-the-person",
+      "a-reply-by-the-persons-firefly-leaves-it-open",
       "an-ask-to-a-firefly-is-answered-by-that-firefly",
       "an-ask-to-two-is-open-for-the-one-who-has-not-answered",
       "a-withdrawn-ask-is-not-open",
       "a-post-is-not-an-ask-to-its-own-writer",
+      "a-mark-ends-it-and-the-result-says-its-value",
+      "a-reply-to-a-reply-ends-it",
+      "a-corrected-reply-still-answered",
+      "a-reply-under-another-post-ends-it",
+      "a-closed-thread-has-no-open-asks",
+      "two-posts-with-the-same-time-read-in-the-threads-order",
+      "an-authored-date-does-not-reorder",
+      "a-reply-is-after-the-ask-it-names",
+      "a-reopened-thread-opens-its-asks-again",
+      "an-entry-by-the-asks-own-writer-never-ends-it",
+      "a-second-firefly-ticks-off-an-ask-the-first-wrote",
+      "a-withdrawn-ask-stays-withdrawn-after-an-answer",
+      "a-withdrawn-ask-stays-withdrawn-in-a-closed-thread",
+      "an-unreadable-post-after-the-closing-leaves-the-ask-open",
+      "an-unreadable-post-before-the-closing-changes-nothing",
+      "a-correction-by-someone-else-does-not-withdraw",
+      "the-person-withdraws-an-ask-their-firefly-wrote",
+      "a-firefly-does-not-withdraw-an-ask-it-did-not-write",
+      "an-unreadable-post-named-by-its-file-name-alone-still-counts",
+      "an-unreadable-post-is-placed-by-its-file-name-not-its-folder",
+      "a-persons-firefly-ticks-off-one-ask-by-marking-it-done",
+      "a-fireflys-other-marks-end-nothing-of-its-persons",
+      "where-only-the-person-ends-asks-a-tick-ends-nothing",
+      "where-only-the-person-ends-asks-the-person-still-does",
+      "the-firefly-that-asked-ticks-off-its-own-ask",
     ]) expect(ids).toContain(id);
+    expect(ids).toHaveLength(32);
+    // Only the two cases about an unreadable post hold one.
+    expect(askVectors.vectors.filter((vector: any) => broken(vector).length > 0).map((vector: any) => vector.id)).toEqual([
+      "an-unreadable-post-after-the-closing-leaves-the-ask-open",
+      "an-unreadable-post-before-the-closing-changes-nothing",
+    ]);
+    // Two more name an unreadable file in another form than their posts' paths.
+    expect(askVectors.vectors.filter((vector: any) => vector.input.unreadable).map((vector: any) => vector.id)).toEqual([
+      "an-unreadable-post-named-by-its-file-name-alone-still-counts",
+      "an-unreadable-post-is-placed-by-its-file-name-not-its-folder",
+    ]);
+  });
+
+  it("reads an unreadable path by its file name, in any form a caller holds it", () => {
+    const vector = named("an-unreadable-post-after-the-closing-leaves-the-ask-open");
+    const name = "2026-11-24T10-02-00-000Z-msg_broken.md";
+    for (const path of [name, `_threads/t/${name}`, `./_threads/t/${name}`, `/Users/anna/vault/_threads/t/${name}`, `C:\\vault\\_threads\\t\\${name}`]) {
+      expect(asksTo(parsed(vector), ["Anna"], { unreadable: [path] }).map((ask) => ask.state), path).toEqual(["open"]);
+    }
+    // A path with no file name names no entry.
+    for (const path of ["", "_threads/t/"]) {
+      expect(asksTo(parsed(vector), ["Anna"], { unreadable: [path] }).map((ask) => ask.state), path).toEqual(["closed"]);
+    }
   });
 
   it("reads each reader on its own, in any order of the supplied posts", () => {
@@ -967,10 +1020,30 @@ describe("when an ask is open, for one reader", () => {
     expect(read(two, ["Anna"])).toEqual([{ id: "msg_ask", state: "answered", matched: ["Anna"], answer: "msg_anna" }]);
     expect(read(two, ["Ben"])).toEqual([]);
     expect(read(two, [])).toEqual([]);
-    const firefly = named("a-reply-by-the-persons-firefly-leaves-it-open-for-the-person");
+    const firefly = named("a-reply-by-the-persons-firefly-leaves-it-open");
     expect(read(firefly, ["agent:n_0123456789abcdef01234567"])).toEqual([]);
-    const until = named("an-ask-is-open-until-answered");
-    expect(asksTo([...parsed(until)].reverse(), ["Anna"]).map((ask) => ask.id)).toEqual(["msg_ask", "msg_second"]);
+    for (const vector of askVectors.vectors) {
+      expect(asksTo([...parsed(vector)].reverse(), vector.input.reader, options(vector)), vector.id).toEqual(asksTo(parsed(vector), vector.input.reader, options(vector)));
+    }
+  });
+
+  it("where only the reader ends asks, changes only what a tick ended", () => {
+    for (const vector of askVectors.vectors) {
+      if (vector.input.only_reader_ends) continue;
+      const plain = read(vector);
+      const only = read(vector, vector.input.reader, { ...options(vector), onlyReaderEnds: true });
+      if (plain.some((ask: any) => ask.agent)) expect(only, vector.id).not.toEqual(plain);
+      else expect(only, vector.id).toEqual(plain);
+    }
+  });
+
+  it("keeps a withdrawn ask withdrawn in a closed Thread, and names no closing on it", () => {
+    const withdrawn = named("a-withdrawn-ask-is-not-open");
+    const close = parseThreadPost("---\nid: msg_close\nauthor: Ben\nclosed: true\n---\nClosing.\n", "_threads/t/2026-11-24T10-05-00-000Z-msg_close.md");
+    if (close.status !== "valid") throw new Error("Invalid fixture");
+    expect(asksTo([...parsed(withdrawn), close.post], ["Anna"]).map(({ path: _path, ...ask }) => ask)).toEqual([
+      { id: "msg_ask", matched: ["Anna"], state: "withdrawn" },
+    ]);
   });
 
   it("reports a withdrawn ask as withdrawn even when it was answered first, and mutates nothing", () => {

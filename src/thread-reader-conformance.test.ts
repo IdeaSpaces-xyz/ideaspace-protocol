@@ -62,6 +62,21 @@ describe("Thread and agent-context reader conformance", () => {
     ]);
     // The fixture's notes/ folder holds a Note, and the folder target's children are still only its posts.
     expect(manifest.targets[0]?.children?.some((child) => child.includes("/notes/"))).toBe(false);
+    // Its _assets/ holds a picture and a post-shaped Markdown file; neither is ever one of the posts.
+    expect(manifest.targets[0]?.children?.some((child) => child.includes("/_assets/"))).toBe(false);
+  });
+
+  it("keeps a Thread's _assets/ out of its posts: the fixture's folder holds a picture and a post-shaped file", async () => {
+    const assets = join(root, "_threads", "decision", "_assets");
+    expect((await fs.readdir(assets)).sort()).toEqual(["caption.md", "screenshot.png"]);
+    expect(await fs.readFile(join(assets, "caption.md"), "utf-8")).toMatch(/^---\nid: msg_not_a_post\n/);
+    for (const depth of ["children", "full"] as const) {
+      const result = await assembleContentLook({ position: join(root, "_threads", "decision"), depth });
+      expect(result?.status).toBe("ok");
+      if (!result || result.status !== "ok") return;
+      expect(result.target.children?.map((child) => child.name)).not.toContain("Not a post");
+      expect(result.target.children?.some((child) => "position" in child && child.position.includes("/_assets/"))).toBe(false);
+    }
   });
 
   for (const target of manifest.targets) {

@@ -137,19 +137,23 @@ author.
 - **The rule.** The writer of an entry is `written_by.agent` when the entry carries a valid
   `written_by`, else its `author` (a legacy `actor_ref` when it has no author). An entry with
   neither names nobody.
-- **The same writer is the same string,** compared exactly, as `to` is. So an entry a firefly wrote
-  is the firefly's and not its person's, and two fireflies that write for one person are two
-  writers. A reply a firefly writes for Anna is the firefly's reply, not Anna's. An `author` written
+- **The same writer is the same string,** compared exactly, as `to` is. So, for who did this, an
+  entry a firefly wrote is the firefly's and not its person's, and two fireflies that write for one
+  person are two writers. A reply a firefly writes for Anna is the firefly's reply, not Anna's; it
+  is still on Anna's sign-in, and it ends an ask to Anna only as a tick (below). An `author` written
   as an `agent:<id>` address is the same writer as a firefly with that address.
 - **A dropped `written_by` names no firefly.** A malformed value warns `invalid_written_by`, and the
   entry reads as its author's.
 - **What reads by it.** `mark` folding, below, and any reading of who claimed, finished or answered
   something. It does not say whose side an entry is on: whose Map counts for reach stays with
   `author` ([the current Map](#the-current-map)'s `authors`), because a firefly writes on its
-  person's side.
+  person's side. Whose writing ends an ask reads the writer: a firefly's entry ends an ask to its
+  person only as a tick ([When an ask is open](#when-an-ask-is-open)), and is never the person's
+  own words.
 - **Still two claims.** The reading resolves nothing and grants nothing. On a hosted service the
   signer comes from the sign-in and never from the entry's text; there the signer stands where
-  `author` stands here, and the reading is otherwise the same.
+  `author` stands here, and it takes who wrote an entry from the credential, never from
+  `written_by` alone.
 - **Entries written before the field** are unchanged: with no `written_by`, the writer is the
   author, as it always was. A firefly that signed with its own name as `author` and is later named
   by `written_by` reads as two writers, the name and the address. Nothing is rewritten.
@@ -186,38 +190,103 @@ entry:
 An entry that carries `to` asks whoever it names. Where that ask stands is a reading over the
 folder's entries, for one reader at a time. It adds no field and changes nothing that is written.
 
+> **An ask is open until the one asked next writes in that folder, the asker withdraws it, or the
+> folder closes.**
+
 - **The reader** is every name one actor goes by, as the caller supplies them (`Scout`,
   `agent:n_…`). Names are compared exactly, as `to` is. The reading never decides who the reader is.
 - **An ask to the reader** is an entry whose `to` holds one of the reader's names and that the
   reader did not write: its [writer](#who-wrote-an-entry) is none of those names. An entry is never
   an ask to its own writer. A firefly that writes for Anna can ask Anna, because the writer is the
   firefly.
-- **Three states,** for each such entry:
+- **Four states,** for each such entry, the first that holds:
 
   | State | When |
   |---|---|
-  | `withdrawn` | a readable `correction` supersedes it |
-  | `answered` | not withdrawn, and an entry the reader wrote names it in `in_reply_to` |
-  | `open` | neither |
+  | `withdrawn` | the asker's readable `correction` supersedes it |
+  | `answered` | the reader wrote in the folder after it, or a firefly ticked it off for them |
+  | `closed` | the folder is closed |
+  | `open` | none of these |
 
-- **What answers.** A reply, by the one who was asked. A reply is an entry whose `in_reply_to`
-  names the ask; a reply to a reply does not answer the ask. It counts when the reader wrote it,
-  by the writer rule: a reply by anyone else leaves the ask open; a reply Anna's firefly writes
-  leaves an ask to Anna open; and an ask to a firefly is answered by that firefly's reply. A `mark`
-  answers nothing: no mark changes where an ask stands. A reply that was later superseded still
-  answered it.
-- **Each reader on its own.** An ask to two is answered for the one who replied and open for the
-  other.
-- **Withdrawn follows the supersede rule above.** Who may correct an entry is the writing surface's
-  policy, as it is for any correction; the reading does not check it.
+  So an ask the reader had ended stays `answered` when the folder closes, and a withdrawn ask stays
+  `withdrawn`.
 
-The operation is `asks_to` (`asksTo`): the asks the supplied entries hold for the reader, in entry
-order, each with its `state`, the names `matched`, and the reader's first reply as `answer` when
-there is one. It reads what it is given: a caller that supplies part of a folder, or could not
-read an entry, may miss the reply or the correction, and says so to its reader. Vectors:
+- **What ends it: the reader's next entry.** Any entry the reader writes in the folder after the
+  ask: a reply under the ask, a reply under another entry, a reply to a reply, an entry that
+  replies to nothing, a `mark`. Its kind and its place in the reply DAG do not matter. So one entry
+  ends every earlier ask the folder holds for that reader.
+- **Whose writing counts.** An entry is the reader's when its [writer](#who-wrote-an-entry) is
+  one of the reader's names. So an ask to a firefly ends when that firefly writes. An entry Anna's
+  firefly writes, signed by Anna, is the firefly's: its replies, its other marks, its reactions and
+  its corrections end nothing of Anna's. An entry by anyone else changes nothing.
+- **A tick.** A firefly ends an ask to its person one way: a `mark` entry whose value is `done`
+  and whose one `in_reply_to` is the ask, signed with one of the reader's names (`author`) and
+  written by a firefly that is none of them (`written_by`), whichever firefly wrote the ask. It
+  ends that ask and no other, and the result names the firefly. A `done` mark on another entry,
+  or on two, is no tick. The value is compared exactly, as names are. A tick is the firefly's
+  act, shown as the firefly's: it is never the reader's own words, and `answered` is a state of a
+  list, never a yes.
+- **Where only the reader ends asks.** A caller may say that, for this reading, only the reader
+  ends asks to them: for a person, "only I end asks here". Then a tick ends nothing, and the
+  reader's own entry, a withdrawal and a closing still do. Where that setting is kept and who sets
+  it is not part of the reading, which takes it as given, as it takes the reader's names.
+- **The ask's own writer.** A firefly that asks its person on the person's sign-in ends that ask
+  as any firefly of the person's does: by its tick, and by nothing else it writes, since none of
+  its entries is the reader's. Its correction of the ask withdraws it, as below.
+- **After** is the folder's [order](#order): file names in code-unit order, then ids. An authored
+  `date` never reorders, and two entries with the same stamp read in that order. An entry that
+  names the ask in `in_reply_to` is after it, wherever its file sorts.
+- **A closed folder has no open asks.** While the folder's `closed` reads `true`
+  ([Entries set state](#entries-set-state)), an ask the reader has not ended reads `closed`, and
+  the result names the entry that closed the folder. The reading takes `closed` as the supplied
+  entries leave it, so when the folder reopens, an ask that ended only by the closing is open
+  again.
+- **A closing that can't be trusted ends nothing.** When an entry newer than the one that settled
+  `closed` can't be read, `closed` reads `unknown` by the state rule, not `true`, and no ask reads
+  `closed`: the entry that can't be read may be the one that reopened the folder. Such an ask
+  stays `open`. An unreadable entry older than the closing changes nothing.
+- **Still ended.** An entry of the reader's that was later superseded still ended the ask: a
+  corrected answer does not reopen it.
+- **Each reader on its own.** An ask to two ends for the one who wrote and is open for the other.
+- **Only the asker withdraws.** A correction withdraws an ask when it is on the ask's sign-in (the
+  same `author`) and its [writer](#who-wrote-an-entry) is the ask's own writer, or the person who
+  signed the ask. So a firefly withdraws an ask it wrote, and the person it wrote for can withdraw
+  it too. A second firefly on that sign-in cannot, a firefly cannot withdraw an ask its person
+  wrote herself, and nobody else can. Any other correction still supersedes the entry by the rule
+  above, and leaves the ask where it stood: one reader's correction never withdraws an ask for
+  another. Who may write a correction at all stays the writing surface's policy.
+
+The operation is `asks_to` (`asksTo`). It takes the folder's entries, the reader's names, and the
+entries the caller could not read. Each of those is given by its file name, or by any path that
+ends in it: a bare name, a path from the root, an absolute path. Only the file name is compared,
+with the file name of the entry that settled `closed`, so the form need not be the entries' own. A
+path with no file name names no entry. It gives the asks the entries hold for the reader, in entry
+order, each with its `state`, the names `matched`, and what ended it:
+
+- `answer`: the first entry that ended it, when there is one: the reader's own after the ask, or
+  a tick. A withdrawn ask keeps it.
+- `mark`: that entry's mark value when it is a `mark`, so `done` reads apart from `declined` and
+  from a reply.
+- `agent`: the firefly that ticked the ask off, as its `written_by.agent`, when the entry that
+  ended it is a tick. Absent when the reader's own entry ended it.
+- `closed`: the entry that closed the folder, when the state is `closed`.
+
+It reads what it is given. A caller that supplies part of a folder may miss the reader's entry,
+the correction, the closing or the reopening, and says so to its reader. An entry that can't be
+read may have been any of those: it never ends an ask, and after a closing it keeps the ask open,
+as above. A caller that does not hand over the unreadable paths gets `closed` from the readable
+entries alone, and owes its reader the same warning. `asksTo` takes "only the reader ends" as
+`onlyReaderEnds`. Vectors:
 [`../conformance/threads/asks.json`](../conformance/threads/asks.json). What a host does with an
 open ask is not here: delivery, waking, a read position, and the list a
 host shows as an inbox.
+
+**Not fixed here, and no vector holds them.** What witnesses that a firefly signs for its person,
+beyond the two claims `author` and `written_by`; how a reader tells a tick written with nobody
+present from one written in a conversation; where "only the reader ends" is kept and who sets it;
+and how an ask an actor addresses to itself is ended by another session of the
+same actor, since an entry is never an ask to its own writer and the format does not tell one
+session from another.
 
 ## Entries set state
 
@@ -399,7 +468,9 @@ name a consumer imports today is removed.
 8. **`entry_writer`** (`entryWriter`; `threadPostWriter`): who wrote one parsed entry: the firefly
    its `written_by` names, else its `author`, else nobody. Pure; never resolved.
 9. **`asks_to`** (`asksTo`): the asks the supplied entries hold for one reader, by the names the
-   caller supplies, each `open`, `answered` or `withdrawn`. Pure; no delivery.
+   caller supplies, each `open`, `answered`, `withdrawn` or `closed`, with what ended it (`answer`,
+   `mark`, `closed`). Takes the paths of the entries the caller could not read, for `closed`. Pure;
+   no delivery.
 
 Vectors are in [`../conformance/time/manifest.json`](../conformance/time/manifest.json): the
 state rule, `closed` and its exception, the legacy kinds, the selections, a memory-shaped folder (add,
