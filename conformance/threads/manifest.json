@@ -163,7 +163,8 @@
     "ask_cutover_by_file_name",
     "ask_cutover_correction_withdraws",
     "ask_correction_with_to_same_ask",
-    "ask_correction_with_to_new_reader"
+    "ask_correction_with_to_new_reader",
+    "ask_withdrawal_superseded_still_withdrew"
   ],
   "vectors": [
     {

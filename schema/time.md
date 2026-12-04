@@ -262,7 +262,7 @@ this rule's are `v3`.
   reader's whose `in_reply_to` names that correction answers the ask, as one naming the ask does, and
   a tick on it is a tick on the ask. For a reader the ask already names, the asker's correction is
   that ask said better and not a second one, even when its own `to` names them again, as writers'
-  corrections usually do; for a reader it newly names, it is an ask. Anyone else's correction
+  corrections often do; for a reader it newly names, it is an ask. Anyone else's correction
   supersedes the entry by the rule above and changes nothing about the ask.
 - **Only the asker withdraws,** with a `mark` entry whose value is `withdrawn` and whose one
   `in_reply_to` is the ask (or the asker's correction of it), when that mark is on the ask's sign-in
@@ -318,7 +318,9 @@ beyond the two claims `author` and `written_by`; how a reader tells a tick writt
 present from one written in a conversation; where "only the reader ends" is kept and who sets it;
 and how an ask an actor addresses to itself is ended by another session of the
 same actor, since an entry is never an ask to its own writer and the format does not tell one
-session from another.
+session from another; and a chain of corrections: a reply to the asker's correction of an ask
+answers it, but a reply to a correction of that correction answers nothing, and only the direct
+correction stands for the ask.
 
 ## Entries set state
 

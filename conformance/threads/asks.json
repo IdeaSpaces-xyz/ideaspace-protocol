@@ -835,6 +835,25 @@
           {"id": "msg_fix", "state": "open", "matched": ["Carl"]}
         ]
       }
+    },
+    {
+      "id": "a-withdrawal-taken-back-still-withdrew",
+      "covers": [
+        "ask_withdrawal_superseded_still_withdrew"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-12-05T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-12-05T10-01-00-000Z-msg_off.md", "content": "---\nid: msg_off\nkind: mark\nmark: withdrawn\nin_reply_to: msg_ask\nauthor: Ben\n---\nNever mind.\n"},
+          {"path": "_threads/t/2026-12-05T10-02-00-000Z-msg_undo.md", "content": "---\nid: msg_undo\nkind: correction\nsupersedes: msg_off\nin_reply_to: msg_off\nauthor: Ben\n---\nSorry, I do need it.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "withdrawn", "matched": ["Anna"]}
+        ]
+      }
     }
   ]
 }

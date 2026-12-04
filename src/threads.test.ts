@@ -1000,8 +1000,9 @@ describe("when an ask is open, for one reader", () => {
       "before-the-cutover-a-correction-still-withdraws",
       "a-correction-that-names-the-reader-again-is-not-a-second-ask",
       "a-correction-that-names-a-new-reader-asks-them",
+      "a-withdrawal-taken-back-still-withdrew",
     ]) expect(ids).toContain(id);
-    expect(ids).toHaveLength(42);
+    expect(ids).toHaveLength(43);
     // Only the two cases about an unreadable post hold one.
     expect(askVectors.vectors.filter((vector: any) => broken(vector).length > 0).map((vector: any) => vector.id)).toEqual([
       "an-unreadable-post-after-the-closing-leaves-the-ask-open",

@@ -8,7 +8,7 @@ summary: "Gathered for v0.36.0 and not released: an ask is answered by a reply o
 
 **An ask is answered by a reply to it.** An ask is open until the one asked answers it, the asker
 withdraws it, or the Thread closes. The one asked answers it with a post whose `in_reply_to` names
-it: a reply, or a mark of any value. Nothing else they write ends it. Forty-two cases in
+it: a reply, or a mark of any value. Nothing else they write ends it. Forty-three cases in
 `conformance/threads/asks.json`.
 
 - **The meaning changed, so the cases have a new name: `ideaspaces-thread-asks/v3`.** Under `v2`
@@ -27,7 +27,8 @@ it: a reply, or a mark of any value. Nothing else they write ends it. Forty-two 
   `a-correction-that-names-the-reader-again-is-not-a-second-ask`,
   `a-correction-that-names-a-new-reader-asks-them`.
 - **Two mark words, closed.** `done` (a firefly's tick) and `withdrawn` (the asker's) are the only
-  values with a meaning of their own. A superseded `withdrawn` mark still withdrew.
+  values with a meaning of their own. A superseded `withdrawn` mark still withdrew
+  (`a-withdrawal-taken-back-still-withdrew`).
 - **A correction keeps the ask.** The asker's correction of an ask fixes what it says and keeps it
   open; a reply to the correction answers the ask. The asker withdraws with a `withdrawn` mark on
   the ask, on the same authority a correction had: the ask's writer, or the person who signed it.
