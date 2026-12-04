@@ -207,7 +207,7 @@ this rule's are `v3`.
 
   | State | When |
   |---|---|
-  | `withdrawn` | the asker's readable `correction` supersedes it |
+  | `withdrawn` | the asker marks it `withdrawn` |
   | `answered` | the reader answered it, or a firefly ticked it off for them |
   | `closed` | the folder is closed |
   | `open` | none of these |
@@ -241,7 +241,7 @@ this rule's are `v3`.
   it is not part of the reading, which takes it as given, as it takes the reader's names.
 - **The ask's own writer.** A firefly that asks its person on the person's sign-in ends that ask
   as any firefly of the person's does: by its tick, and by nothing else it writes, since none of
-  its entries is the reader's. Its correction of the ask withdraws it, as below.
+  its entries is the reader's. Its `withdrawn` mark on the ask withdraws it, as below.
 - **The first answer** is the first in the folder's [order](#order): file names in code-unit order,
   then ids. An authored `date` never reorders, and two entries with the same stamp read in that
   order. An entry that names the ask in `in_reply_to` answers it wherever its file sorts.
@@ -257,13 +257,25 @@ this rule's are `v3`.
 - **Still ended.** An entry of the reader's that was later superseded still ended the ask: a
   corrected answer does not reopen it.
 - **Each reader on its own.** An ask to two ends for the one who wrote and is open for the other.
-- **Only the asker withdraws.** A correction withdraws an ask when it is on the ask's sign-in (the
-  same `author`) and its [writer](#who-wrote-an-entry) is the ask's own writer, or the person who
-  signed the ask. So a firefly withdraws an ask it wrote, and the person it wrote for can withdraw
-  it too. A second firefly on that sign-in cannot, a firefly cannot withdraw an ask its person
-  wrote herself, and nobody else can. Any other correction still supersedes the entry by the rule
-  above, and leaves the ask where it stood: one reader's correction never withdraws an ask for
-  another. Who may write a correction at all stays the writing surface's policy.
+- **A correction keeps the ask.** The asker's `correction` of an ask (one that supersedes it, by the
+  asker as below) fixes what the ask says and keeps it open: it withdraws nothing. An entry of the
+  reader's whose `in_reply_to` names that correction answers the ask, as one naming the ask does, and
+  a tick on it is a tick on the ask. Anyone else's correction supersedes the entry by the rule above
+  and changes nothing about the ask.
+- **Only the asker withdraws,** with a `mark` entry whose value is `withdrawn` and whose one
+  `in_reply_to` is the ask (or the asker's correction of it), when that mark is on the ask's sign-in
+  (the same `author`) and its [writer](#who-wrote-an-entry) is the ask's own writer, or the person
+  who signed the ask. So a firefly withdraws an ask it wrote, and the person it wrote for can
+  withdraw it too. A second firefly on that sign-in cannot, a firefly cannot withdraw an ask its
+  person wrote herself, and nobody else can. A `withdrawn` mark by the reader is the reader's
+  answer, like any of their marks. Who may write a mark at all stays the writing surface's policy.
+- **Before a caller's cut-over, the earlier rule.** A caller that read asks by protocol 0.35.0's rule
+  may give the instant it changed rules at (`anyEntryAnswersBefore`). An ask written before it is
+  read by that rule, whole: any entry the reader writes after the ask answers it, and the asker's
+  correction of it withdraws it. Written means the instant in the ask's file name, else its authored
+  `date`, since an authored date alone is any writer's claim; an ask with neither reads by this
+  rule. So a reader's count doesn't change for asks from before the change, and the instant is the
+  caller's, as the reader's names are.
 
 The operation is `asks_to` (`asksTo`). It takes the folder's entries, the reader's names, and the
 entries the caller could not read. Each of those is given by its file name, or by any path that

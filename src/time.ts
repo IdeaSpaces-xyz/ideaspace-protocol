@@ -910,6 +910,12 @@ export interface AsksToOptions {
    * takes it as given, like the reader's names.
    */
   onlyReaderEnds?: boolean;
+  /**
+   * An instant (ISO 8601). An ask written before it, by its file name's instant (else its authored date), is read by the rule
+   * of protocol 0.35.0: any entry the reader writes after it answers it, and the asker's correction withdraws it. The caller
+   * supplies the instant it changed rules at, as it supplies the reader's names. An ask with no instant reads by today's rule.
+   */
+  anyEntryAnswersBefore?: string;
 }
 
 /** Whose sign-in an entry is on: its `author` (a legacy `actor_ref` when it has none). */
@@ -940,9 +946,10 @@ function fileNameOf(path: string): string {
  * are not the reader's. The first answer is the first in the folder's order (file names in code-unit
  * order, then ids, never an authored `date`).
  *
- * The ask is `withdrawn` when the asker's correction supersedes it: one on the ask's sign-in, written
- * by the ask's own writer or by the person who signed the ask. Anyone else's correction supersedes the
- * entry and leaves the ask where it stood. Else it is `answered` when the reader answered
+ * The ask is `withdrawn` when the asker marks it `withdrawn`: a mark on the ask's sign-in, written by
+ * the ask's own writer or by the person who signed the ask. The asker's correction of the ask keeps it
+ * open, and a reply to the correction answers it. With `options.anyEntryAnswersBefore`, an ask written
+ * before that instant is read by 0.35.0's rule, whole. Else it is `answered` when the reader answered
  * it or a tick ended it; else `closed` when the folder is closed as its entries stand, so a reopened
  * folder's asks are open again; else `open`. The folder is closed only when its `closed` reads `true` by the state rule:
  * when an entry in `options.unreadable` is newer than the one that settled `closed`, by file name, it
@@ -961,7 +968,6 @@ export function asksTo(entries: readonly Entry[], reader: readonly string[], opt
     return signer !== undefined && names.has(signer);
   };
   const sorted = [...entries].sort((a, b) => compareOrdinal(a.path, b.path) || compareOrdinal(a.id, b.id));
-  const corrections = sorted.filter((entry) => entry.kind === "correction" && entry.supersedes !== undefined);
   // The reader's own writing, in the folder's order: a firefly's entry on the reader's sign-in is not.
   const mine = sorted.flatMap((entry, at) => wrote(entry) ? [{ entry, at }] : []);
   // Ticks: a `done` mark on one entry, signed with one of the reader's names by a firefly that is none
@@ -977,26 +983,39 @@ export function asksTo(entries: readonly Entry[], reader: readonly string[], opt
     return name !== "" && compareOrdinal(name, fileNameOf(settled.path)) > 0;
   });
   const closing = settled?.closed && !unknown ? settled : undefined;
+  const cutover = options.anyEntryAnswersBefore === undefined ? undefined : instantOf(options.anyEntryAnswersBefore);
   return sorted.flatMap((entry, at): Ask[] => {
     const matched = (entry.to ?? []).filter((name) => names.has(name));
     if (matched.length === 0 || wrote(entry)) return [];
-    // The reader's first answer: an entry of theirs that names the ask in `in_reply_to`, a reply or a mark
-    // of any value. Nothing else they write ends it (0.36.0; 0.35 ended it by any later entry). The ask's
-    // own writer is never the reader, so none of its entries is here.
-    const own = mine.find((other) => other.entry.inReplyTo.includes(entry.id));
+    const asker = entryWriter(entry);
+    const signer = entrySigner(entry);
+    // The asker's authority over its ask: on the ask's sign-in, written by the ask's own writer or by the person who signed it.
+    // Never a second firefly's, nor a firefly's of its person's ask.
+    const askers = (other: Entry) => {
+      const by = entryWriter(other);
+      return signer !== undefined && entrySigner(other) === signer && (by === asker || by === signer);
+    };
+    const askedAt = instantOf(dateFromFileName(entry.path) ?? entry.date);
+    // Asks written before the caller's cut-over read by protocol 0.35.0's rule, whole.
+    const before = cutover !== undefined && askedAt !== undefined && askedAt < cutover;
+    // What stands for the ask: the ask, and since 0.36.0 each correction of it by its asker, which keeps the ask and doesn't
+    // withdraw it. An answer names one of these in `in_reply_to`.
+    const corrections = before ? [] : sorted.filter((other) => other.kind === "correction" && other.supersedes === entry.id && askers(other));
+    const targets = new Set([entry.id, ...corrections.map((other) => other.id)]);
+    // The reader's first answer. Before the cut-over, any entry of theirs after the ask; since, one that names it.
+    const own = mine.find((other) => before
+      ? other.at > at || other.entry.inReplyTo.includes(entry.id)
+      : other.entry.inReplyTo.some((id) => targets.has(id)));
     // A tick on this ask, by any firefly that signs for the reader, the ask's own writer included.
-    const tick = ticks.find((other) => other.entry.inReplyTo[0] === entry.id);
+    const tick = ticks.find((other) => targets.has(other.entry.inReplyTo[0]!));
     // The first of the two in the folder's order; a tick names the ask, so it is after it.
     const ending = own === undefined ? tick : tick === undefined || own.at < tick.at ? own : tick;
     const end = ending?.entry;
-    // Withdrawn by the asker alone: a correction on the ask's sign-in, by the ask's own writer or by
-    // the person who signed the ask. Never a second firefly's, nor a firefly's of its person's ask.
-    const asker = entryWriter(entry);
-    const signer = entrySigner(entry);
-    const withdrawn = signer !== undefined && corrections.some((correction) => {
-      const by = entryWriter(correction);
-      return correction.supersedes === entry.id && entrySigner(correction) === signer && (by === asker || by === signer);
-    });
+    // Withdrawn by the asker alone. Before the cut-over, by the asker's correction of the ask; since, by the asker's
+    // `withdrawn` mark on it, since a correction keeps the ask.
+    const withdrawn = before
+      ? sorted.some((other) => other.kind === "correction" && other.supersedes === entry.id && askers(other))
+      : sorted.some((other) => foldableMark(other) && other.mark === "withdrawn" && targets.has(other.inReplyTo[0]!) && askers(other));
     const closed = !withdrawn && end === undefined ? closing : undefined;
     const state: AskState = withdrawn ? "withdrawn" : end !== undefined ? "answered" : closed !== undefined ? "closed" : "open";
     return [{

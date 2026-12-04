@@ -136,8 +136,8 @@
     "ask_withdrawn_before_closed",
     "ask_closed_unknown_newer_unreadable",
     "ask_closed_older_unreadable_settled",
-    "ask_correction_by_another",
-    "ask_correction_claiming_the_askers_firefly",
+    "ask_withdrawal_by_another",
+    "ask_withdrawal_claiming_the_askers_firefly",
     "ask_withdrawn_by_the_person",
     "ask_correction_by_second_firefly",
     "ask_correction_by_firefly_of_its_persons_ask",
@@ -156,7 +156,12 @@
     "ask_only_reader_ends",
     "ask_only_reader_ends_reader_still_does",
     "ask_asker_ticks_its_own_ask",
-    "ask_asker_other_entries_end_nothing"
+    "ask_asker_other_entries_end_nothing",
+    "ask_correction_keeps_it",
+    "ask_reply_to_its_correction",
+    "ask_cutover_before",
+    "ask_cutover_by_file_name",
+    "ask_cutover_correction_withdraws"
   ],
   "vectors": [
     {

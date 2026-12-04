@@ -8,7 +8,7 @@ summary: "Gathered for v0.36.0 and not released: an ask is answered by a reply o
 
 **An ask is answered by a reply to it.** An ask is open until the one asked answers it, the asker
 withdraws it, or the Thread closes. The one asked answers it with a post whose `in_reply_to` names
-it: a reply, or a mark of any value. Nothing else they write ends it. Thirty-five cases in
+it: a reply, or a mark of any value. Nothing else they write ends it. Forty cases in
 `conformance/threads/asks.json`.
 
 - **The meaning changed, so the cases have a new name: `ideaspaces-thread-asks/v3`.** Under `v2`
@@ -18,7 +18,19 @@ it: a reply, or a mark of any value. Nothing else they write ends it. Thirty-fiv
 - **The flipped cases have new names:** `a-reply-answers-the-ask-it-names-and-no-other`,
   `a-reply-to-a-reply-leaves-it-open`, `a-reply-under-another-post-leaves-it-open`. New:
   `writing-elsewhere-in-the-thread-leaves-it-open`, `one-reply-with-two-parents-answers-both`,
-  `any-mark-of-the-one-asked-on-the-ask-answers-it`.
+  `any-mark-of-the-one-asked-on-the-ask-answers-it`, `a-correction-keeps-the-ask-it-corrects`,
+  `a-reply-to-the-correction-answers-the-ask`. Withdrawal cases now use the `withdrawn` mark;
+  `a-correction-by-someone-else-does-not-withdraw` is `a-withdrawal-by-someone-else-withdraws-nothing`.
+- **A correction keeps the ask.** The asker's correction of an ask fixes what it says and keeps it
+  open; a reply to the correction answers the ask. The asker withdraws with a `withdrawn` mark on
+  the ask, on the same authority a correction had: the ask's writer, or the person who signed it.
+  Under v0.35.0 a correction meant to fix a word withdrew every ask in the post.
+- **A caller's cut-over.** `anyEntryAnswersBefore` takes the instant a caller changed rules at; an
+  ask written before it (by its file name's instant) is read by v0.35.0's rule, whole. So adopting
+  this rule doesn't reopen every ask a reader already ended by writing elsewhere: on one Space,
+  one reader's open asks went from 17 to 408 without it. Cases:
+  `before-the-cutover-any-later-entry-answers`, `the-cutover-reads-the-file-name-not-the-authored-date`,
+  `before-the-cutover-a-correction-still-withdraws`.
 - **Any mark answers.** The protocol keeps no list of status words: `claimed`, `declined`, `done`
   and a team's own all answer, and `mark` in the result tells them apart.
 - **For a person, an agent's post answers only as a tick,** as in v0.35.0: a `done` mark on the

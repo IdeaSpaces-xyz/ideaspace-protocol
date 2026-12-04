@@ -937,7 +937,8 @@ describe("when an ask is open, for one reader", () => {
   const broken = (vector: any): string[] => files(vector).flatMap(({ path, result }: any) => result.status === "valid" ? [] : [path]);
   const unreadable = (vector: any): string[] => [...(vector.input.unreadable ?? []), ...broken(vector)];
   // A vector says `only_reader_ends` for a folder set so that only the reader ends asks there.
-  const options = (vector: any) => ({ unreadable: unreadable(vector), ...(vector.input.only_reader_ends ? { onlyReaderEnds: true } : {}) });
+  const options = (vector: any) => ({ unreadable: unreadable(vector), ...(vector.input.only_reader_ends ? { onlyReaderEnds: true } : {}),
+    ...(vector.input.any_entry_answers_before ? { anyEntryAnswersBefore: vector.input.any_entry_answers_before } : {}) });
   const read = (vector: any, reader: string[] = vector.input.reader, given = options(vector)) =>
     asksTo(parsed(vector), reader, given).map(({ id, state, matched, answer, mark, agent, closed }) => ({
       id, state, matched, ...(answer ? { answer } : {}), ...(mark ? { mark } : {}), ...(agent ? { agent } : {}), ...(closed ? { closed } : {}),
@@ -982,7 +983,7 @@ describe("when an ask is open, for one reader", () => {
       "a-withdrawn-ask-stays-withdrawn-in-a-closed-thread",
       "an-unreadable-post-after-the-closing-leaves-the-ask-open",
       "an-unreadable-post-before-the-closing-changes-nothing",
-      "a-correction-by-someone-else-does-not-withdraw",
+      "a-withdrawal-by-someone-else-withdraws-nothing",
       "the-person-withdraws-an-ask-their-firefly-wrote",
       "a-firefly-does-not-withdraw-an-ask-it-did-not-write",
       "an-unreadable-post-named-by-its-file-name-alone-still-counts",
@@ -992,8 +993,13 @@ describe("when an ask is open, for one reader", () => {
       "where-only-the-person-ends-asks-a-tick-ends-nothing",
       "where-only-the-person-ends-asks-the-person-still-does",
       "the-firefly-that-asked-ticks-off-its-own-ask",
+      "a-correction-keeps-the-ask-it-corrects",
+      "a-reply-to-the-correction-answers-the-ask",
+      "before-the-cutover-any-later-entry-answers",
+      "the-cutover-reads-the-file-name-not-the-authored-date",
+      "before-the-cutover-a-correction-still-withdraws",
     ]) expect(ids).toContain(id);
-    expect(ids).toHaveLength(35);
+    expect(ids).toHaveLength(40);
     // Only the two cases about an unreadable post hold one.
     expect(askVectors.vectors.filter((vector: any) => broken(vector).length > 0).map((vector: any) => vector.id)).toEqual([
       "an-unreadable-post-after-the-closing-leaves-the-ask-open",

@@ -194,7 +194,7 @@ post keeps its own kind.
   nothing else they write in the Thread ends it, and a post with two parents answers both; protocol
   0.35.0 ended it by any later post), or once their firefly ticked it off with a `done` mark on that ask, signed
   for them (that ask alone, whichever firefly wrote it, and not where only they end asks; any
-  other post the firefly writes ends nothing of theirs), withdrawn when the asker's own correction supersedes it (never anyone else's), closed
+  other post the firefly writes ends nothing of theirs), withdrawn when the asker marks it `withdrawn` (never anyone else; the asker's correction of an ask keeps it, and a reply to that correction answers it), closed
   while the Thread is closed
   ([`time.md`](time.md#when-an-ask-is-open)). It is one reading over the
   Thread's posts, `asksTo`,
