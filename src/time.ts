@@ -984,20 +984,32 @@ export function asksTo(entries: readonly Entry[], reader: readonly string[], opt
   });
   const closing = settled?.closed && !unknown ? settled : undefined;
   const cutover = options.anyEntryAnswersBefore === undefined ? undefined : instantOf(options.anyEntryAnswersBefore);
+  // The asker's authority over an ask: on the ask's sign-in, written by the ask's own writer or by the person who signed it.
+  // Never a second firefly's, nor a firefly's of its person's ask.
+  const askerOf = (ask: Entry) => (other: Entry) => {
+    const signer = entrySigner(ask);
+    const by = entryWriter(other);
+    return signer !== undefined && entrySigner(other) === signer && (by === entryWriter(ask) || by === signer);
+  };
+  // Asks written before the caller's cut-over read by protocol 0.35.0's rule, whole. Written is the instant in the file name,
+  // as the folder's order reads it, else the authored date.
+  const beforeCutover = (ask: Entry) => {
+    const askedAt = instantOf(dateFromFileName(ask.path) ?? ask.date);
+    return cutover !== undefined && askedAt !== undefined && askedAt < cutover;
+  };
+  const byId = new Map(sorted.map((entry) => [entry.id, entry]));
+  const asksReader = (entry: Entry) => !wrote(entry) && (entry.to ?? []).some((name) => names.has(name));
   return sorted.flatMap((entry, at): Ask[] => {
     const matched = (entry.to ?? []).filter((name) => names.has(name));
     if (matched.length === 0 || wrote(entry)) return [];
-    const asker = entryWriter(entry);
-    const signer = entrySigner(entry);
-    // The asker's authority over its ask: on the ask's sign-in, written by the ask's own writer or by the person who signed it.
-    // Never a second firefly's, nor a firefly's of its person's ask.
-    const askers = (other: Entry) => {
-      const by = entryWriter(other);
-      return signer !== undefined && entrySigner(other) === signer && (by === asker || by === signer);
-    };
-    const askedAt = instantOf(dateFromFileName(entry.path) ?? entry.date);
-    // Asks written before the caller's cut-over read by protocol 0.35.0's rule, whole.
-    const before = cutover !== undefined && askedAt !== undefined && askedAt < cutover;
+    // The asker's correction of an ask that already names this reader is that ask said better, not a second ask to them: it
+    // stands for the ask below. For a reader it newly names, it is an ask. Before the cut-over, 0.35.0 read it as its own ask.
+    if (entry.kind === "correction" && entry.supersedes !== undefined) {
+      const original = byId.get(entry.supersedes);
+      if (original && original.id !== entry.id && asksReader(original) && !beforeCutover(original) && askerOf(original)(entry)) return [];
+    }
+    const askers = askerOf(entry);
+    const before = beforeCutover(entry);
     // What stands for the ask: the ask, and since 0.36.0 each correction of it by its asker, which keeps the ask and doesn't
     // withdraw it. An answer names one of these in `in_reply_to`.
     const corrections = before ? [] : sorted.filter((other) => other.kind === "correction" && other.supersedes === entry.id && askers(other));

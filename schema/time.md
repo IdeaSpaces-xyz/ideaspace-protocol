@@ -260,21 +260,32 @@ this rule's are `v3`.
 - **A correction keeps the ask.** The asker's `correction` of an ask (one that supersedes it, by the
   asker as below) fixes what the ask says and keeps it open: it withdraws nothing. An entry of the
   reader's whose `in_reply_to` names that correction answers the ask, as one naming the ask does, and
-  a tick on it is a tick on the ask. Anyone else's correction supersedes the entry by the rule above
-  and changes nothing about the ask.
+  a tick on it is a tick on the ask. For a reader the ask already names, the asker's correction is
+  that ask said better and not a second one, even when its own `to` names them again, as writers'
+  corrections usually do; for a reader it newly names, it is an ask. Anyone else's correction
+  supersedes the entry by the rule above and changes nothing about the ask.
 - **Only the asker withdraws,** with a `mark` entry whose value is `withdrawn` and whose one
   `in_reply_to` is the ask (or the asker's correction of it), when that mark is on the ask's sign-in
   (the same `author`) and its [writer](#who-wrote-an-entry) is the ask's own writer, or the person
   who signed the ask. So a firefly withdraws an ask it wrote, and the person it wrote for can
   withdraw it too. A second firefly on that sign-in cannot, a firefly cannot withdraw an ask its
   person wrote herself, and nobody else can. A `withdrawn` mark by the reader is the reader's
-  answer, like any of their marks. Who may write a mark at all stays the writing surface's policy.
+  answer, like any of their marks. A `withdrawn` mark that a later correction supersedes still
+  withdrew the ask, as a tick taken back still ended its ask: the asker asks again with a new
+  entry, which its reader sees as new. Who may write a mark at all stays the writing surface's
+  policy.
+- **Two mark values mean something here, and no other does.** `done`, written for a person by
+  their firefly, ticks an ask off; `withdrawn`, written by the asker, withdraws it. Any value the
+  one asked writes answers, and the reading keeps no list of answering values. The list of words
+  with a meaning of their own is closed at these two: a third comes only with a reading that
+  needs it.
 - **Before a caller's cut-over, the earlier rule.** A caller that read asks by protocol 0.35.0's rule
   may give the instant it changed rules at (`anyEntryAnswersBefore`). An ask written before it is
   read by that rule, whole: any entry the reader writes after the ask answers it, and the asker's
-  correction of it withdraws it. Written means the instant in the ask's file name, else its authored
-  `date`, since an authored date alone is any writer's claim; an ask with neither reads by this
-  rule. So a reader's count doesn't change for asks from before the change, and the instant is the
+  correction of it withdraws it. Written means the instant in the ask's file name, as the folder's
+  [order](#order) does, else its authored `date`: which side of a change of rules an ask was
+  written on is a question of order, and an authored date alone is any writer's claim. An ask with
+  neither reads by this rule. So a reader's count doesn't change for asks from before the change, and the instant is the
   caller's, as the reader's names are.
 
 The operation is `asks_to` (`asksTo`). It takes the folder's entries, the reader's names, and the
@@ -347,6 +358,12 @@ in the timeline, with its reason in its body, never an edit to the entry that cl
 it, and a legacy `kind: snapshot` without a Map is kept with the warning `snapshot_requires_map` on
 field `map`, naming the entry; it never replaces the current Map. New writers put the Map on a `post`
 (or on any kind that fits what they are saying) and write no `snapshot`.
+
+**When the cut-over goes.** `anyEntryAnswersBefore` keeps protocol 0.35.0's ask rule inside this
+reading, for callers that read asks by it before; its cases are `ideaspaces-thread-asks/v2`, in that
+tagged release. It is legacy surface, not permanent surface. It may be dropped when no caller
+passes an instant, no earlier than 1.0, in a release these notes name when it is chosen; asks on
+disk then read by this rule.
 
 **When the legacy kinds go.** The legacy reads (`kind: snapshot` as a Map carrier with its
 `snapshot_requires_map` warning, and `kind: closure` as `closed: true`) stay in every reader until
