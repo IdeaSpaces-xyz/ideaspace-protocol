@@ -880,7 +880,7 @@ export interface Ask {
   /** The reader's names the entry's `to` holds, in the entry's order. */
   matched: string[];
   state: AskState;
-  /** The first entry that ended the ask, when there is one: any entry of the reader's after it, or a tick. */
+  /** The first entry that ended the ask, when there is one: the reader's own whose `in_reply_to` names it, or a tick. */
   answer?: string;
   /** The mark value of `answer`, when that entry is a mark (`done`, `declined`). */
   mark?: string;
@@ -925,7 +925,9 @@ function fileNameOf(path: string): string {
 
 /**
  * The asks one folder's entries hold for one reader, in entry order. An ask is open until the one
- * asked next writes in that folder, the asker withdraws it, or the folder closes.
+ * asked answers it, the asker withdraws it, or the folder closes. The one asked answers it with an entry
+ * of theirs whose `in_reply_to` names it: a reply, or a mark of any value. Nothing else they write ends
+ * it (0.36.0; under 0.35.0 any later entry of theirs did).
  *
  * `reader` is every name the reader goes by, as the caller knows them; names are compared exactly and
  * never resolved. An entry asks the reader when its `to` holds one of the names and the reader did not
@@ -935,13 +937,12 @@ function fileNameOf(path: string): string {
  * names and written by a firefly that is none of them, ends that ask and no other, and the result
  * names the firefly in `agent`, whichever firefly wrote the ask. With `options.onlyReaderEnds` a tick
  * ends nothing. So a firefly that asks its person ends that ask only by its tick: its other entries
- * are not the reader's. Every kind of the reader's own counts, wherever it sits in the folder. "After" is
- * the folder's order (file names in code-unit order, then ids, never an authored `date`); an entry
- * that names the ask in `in_reply_to` is after it.
+ * are not the reader's. The first answer is the first in the folder's order (file names in code-unit
+ * order, then ids, never an authored `date`).
  *
  * The ask is `withdrawn` when the asker's correction supersedes it: one on the ask's sign-in, written
  * by the ask's own writer or by the person who signed the ask. Anyone else's correction supersedes the
- * entry and leaves the ask where it stood. Else it is `answered` when the reader wrote after
+ * entry and leaves the ask where it stood. Else it is `answered` when the reader answered
  * it or a tick ended it; else `closed` when the folder is closed as its entries stand, so a reopened
  * folder's asks are open again; else `open`. The folder is closed only when its `closed` reads `true` by the state rule:
  * when an entry in `options.unreadable` is newer than the one that settled `closed`, by file name, it
@@ -979,9 +980,10 @@ export function asksTo(entries: readonly Entry[], reader: readonly string[], opt
   return sorted.flatMap((entry, at): Ask[] => {
     const matched = (entry.to ?? []).filter((name) => names.has(name));
     if (matched.length === 0 || wrote(entry)) return [];
-    // The reader's first entry after the ask. A reply that names the ask is after it wherever its file
-    // sorts. The ask's own writer is never the reader, so none of its entries is here.
-    const own = mine.find((other) => other.at > at || other.entry.inReplyTo.includes(entry.id));
+    // The reader's first answer: an entry of theirs that names the ask in `in_reply_to`, a reply or a mark
+    // of any value. Nothing else they write ends it (0.36.0; 0.35 ended it by any later entry). The ask's
+    // own writer is never the reader, so none of its entries is here.
+    const own = mine.find((other) => other.entry.inReplyTo.includes(entry.id));
     // A tick on this ask, by any firefly that signs for the reader, the ask's own writer included.
     const tick = ticks.find((other) => other.entry.inReplyTo[0] === entry.id);
     // The first of the two in the folder's order; a tick names the ask, so it is after it.

@@ -1,15 +1,15 @@
 {
-  "format": "ideaspaces-thread-asks/v2",
+  "format": "ideaspaces-thread-asks/v3",
   "operation": "asks_to",
-  "rule": "Where an ask stands, for one reader. An ask is open until the one asked next writes in that Thread, the asker withdraws it, or the Thread closes. The reader is every name one actor goes by, supplied by the caller and compared exactly. A post asks the reader when its to holds one of those names and the reader did not write it; who wrote a post is the firefly written_by names when it names one, else its author. A post is the reader's writing when its writer is one of the reader's names, so an ask to a firefly ends when that firefly writes. A post a firefly writes on its person's sign-in is the firefly's and ends nothing of the person's, with one exception, a tick: a post of kind mark whose mark is done, whose one in_reply_to is the ask, whose author is one of the reader's names and whose written_by names a firefly that is none of them. A tick ends that ask and no other, and the result names the firefly. Any other mark, reaction, reply or correction such a firefly writes ends nothing, and so does a done mark on another post or on two. Where input.only_reader_ends is true, only the reader ends asks to them, and a tick ends nothing; where that setting is kept, and who sets it, is not part of the reading. A tick ends the ask whichever firefly wrote the ask, its own writer included; that writer's other posts are not the reader's and end nothing. Every kind of the reader's own counts, and so does every place in the Thread: a reply under the ask, a reply under another post, a reply to a reply, a mark. After is the Thread's order, file names in code-unit order and then ids, never an authored date; and a post that names the ask in in_reply_to is after it. An ask is withdrawn when the asker's readable correction supersedes it: a correction whose author is the ask's author and whose writer is the ask's own writer or that author. So a firefly withdraws an ask it wrote and so does the person it wrote for; a second firefly on that sign-in does not, a firefly does not withdraw an ask its person wrote, and nobody else does. Any other correction leaves the ask where it stood. Else it is answered when the reader wrote after it or a tick ended it; else closed when the Thread is closed, as its posts leave it, so the asks of a reopened Thread are open again; else open. Those are in order, the first that holds: a withdrawn ask stays withdrawn after an answer and in a closed Thread. The Thread is closed only when its closed reads true by the state rule: when a post newer than the one that settled closed cannot be read, closed is unknown and no ask reads closed, because that post may have reopened the Thread. A post in a vector's input that cannot be read is a file of the Thread like the others: it is handed to the operation by its path, never as a post. A vector may also name unreadable files in input.unreadable, in the form a caller holds them; they are handed over as they are, beside any post that cannot be read. Only the file name of an unreadable path is compared, with the file name of the post that settled closed, so a bare file name and a path under another folder read the same. A post of the reader's that was later superseded still ended the ask. An ask to two stands for each reader on its own. A pure reading over the posts of one Thread: it adds no field, and delivery, waking and read positions are a host's.",
-  "expected_fields": "asks: the posts that ask the reader, in post order, each with id, state (open, answered, withdrawn or closed), matched (the reader's names its to holds, in the post's order), answer (the id of the first post that ended it: the reader's own after the ask, or a tick) when there is one, mark (that post's mark value) when it is a mark, agent (the written_by agent of the firefly) when that post is a tick, and closed (the id of the post that closed the Thread) when the state is closed",
+  "rule": "Where an ask stands, for one reader. An ask is open until the one asked answers it, the asker withdraws it, or the Thread closes. The one asked answers it with a post of theirs whose in_reply_to names it: a reply, or a mark of any value. Nothing else they write ends it. This replaces the rule of ideaspaces-thread-asks/v2 (protocol 0.35.0), under which any post the one asked wrote after the ask ended it. The reader is every name one actor goes by, supplied by the caller and compared exactly. A post asks the reader when its to holds one of those names and the reader did not write it; who wrote a post is the firefly written_by names when it names one, else its author. A post is the reader's writing when its writer is one of the reader's names, so an ask to a firefly is answered when that firefly replies to it. A post a firefly writes on its person's sign-in is the firefly's and ends nothing of the person's, with one exception, a tick: a post of kind mark whose mark is done, whose one in_reply_to is the ask, whose author is one of the reader's names and whose written_by names a firefly that is none of them. A tick ends that ask and no other, and the result names the firefly. Any other mark, reaction, reply or correction such a firefly writes ends nothing, and so does a done mark on another post or on two. Where input.only_reader_ends is true, only the reader ends asks to them, and a tick ends nothing; where that setting is kept, and who sets it, is not part of the reading. A tick ends the ask whichever firefly wrote the ask, its own writer included; that writer's other posts are not the reader's and end nothing. Every kind of the reader's own that names the ask in in_reply_to answers it, a reply or a mark, whatever its value; a post with two parents answers both. A reply to a reply under the ask, a reply under another post, a post that replies to nothing and a post that names the ask only in references answer nothing. The first answer is the first in the Thread's order, file names in code-unit order and then ids, never an authored date. An ask is withdrawn when the asker's readable correction supersedes it: a correction whose author is the ask's author and whose writer is the ask's own writer or that author. So a firefly withdraws an ask it wrote and so does the person it wrote for; a second firefly on that sign-in does not, a firefly does not withdraw an ask its person wrote, and nobody else does. Any other correction leaves the ask where it stood. Else it is answered when the reader answered it or a tick ended it; else closed when the Thread is closed, as its posts leave it, so the asks of a reopened Thread are open again; else open. Those are in order, the first that holds: a withdrawn ask stays withdrawn after an answer and in a closed Thread. The Thread is closed only when its closed reads true by the state rule: when a post newer than the one that settled closed cannot be read, closed is unknown and no ask reads closed, because that post may have reopened the Thread. A post in a vector's input that cannot be read is a file of the Thread like the others: it is handed to the operation by its path, never as a post. A vector may also name unreadable files in input.unreadable, in the form a caller holds them; they are handed over as they are, beside any post that cannot be read. Only the file name of an unreadable path is compared, with the file name of the post that settled closed, so a bare file name and a path under another folder read the same. A post of the reader's that was later superseded still ended the ask. An ask to two stands for each reader on its own. A pure reading over the posts of one Thread: it adds no field, and delivery, waking and read positions are a host's.",
+  "expected_fields": "asks: the posts that ask the reader, in post order, each with id, state (open, answered, withdrawn or closed), matched (the reader's names its to holds, in the post's order), answer (the id of the first post that ended it: the reader's own whose in_reply_to names the ask, or a tick) when there is one, mark (that post's mark value) when it is a mark, agent (the written_by agent of the firefly) when that post is a tick, and closed (the id of the post that closed the Thread) when the state is closed",
   "vectors": [
     {
-      "id": "an-ask-is-open-until-answered",
+      "id": "a-reply-answers-the-ask-it-names-and-no-other",
       "covers": [
         "ask_open",
         "ask_answered",
-        "ask_one_post_ends_each"
+        "ask_reply_answers_only_its_ask"
       ],
       "input": {
         "reader": ["Anna"],
@@ -23,7 +23,7 @@
       "expected": {
         "asks": [
           {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_reply"},
-          {"id": "msg_second", "state": "answered", "matched": ["Anna"], "answer": "msg_reply"},
+          {"id": "msg_second", "state": "open", "matched": ["Anna"]},
           {"id": "msg_third", "state": "open", "matched": ["Anna"]}
         ]
       }
@@ -82,7 +82,7 @@
       "expected": {
         "asks": [
           {"id": "msg_by_address", "state": "answered", "matched": ["agent:n_0123456789abcdef01234567"], "answer": "msg_first"},
-          {"id": "msg_by_name", "state": "answered", "matched": ["Pilot"], "answer": "msg_first"}
+          {"id": "msg_by_name", "state": "answered", "matched": ["Pilot"], "answer": "msg_second"}
         ]
       }
     },
@@ -164,9 +164,9 @@
       }
     },
     {
-      "id": "a-reply-to-a-reply-ends-it",
+      "id": "a-reply-to-a-reply-leaves-it-open",
       "covers": [
-        "ask_reply_to_reply"
+        "ask_reply_to_reply_not_an_answer"
       ],
       "input": {
         "reader": ["Anna"],
@@ -178,7 +178,7 @@
       },
       "expected": {
         "asks": [
-          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_anna"}
+          {"id": "msg_ask", "state": "open", "matched": ["Anna"]}
         ]
       }
     },
@@ -202,9 +202,9 @@
       }
     },
     {
-      "id": "a-reply-under-another-post-ends-it",
+      "id": "a-reply-under-another-post-leaves-it-open",
       "covers": [
-        "ask_reply_under_another_post"
+        "ask_reply_under_another_post_not_an_answer"
       ],
       "input": {
         "reader": ["Anna"],
@@ -216,7 +216,67 @@
       },
       "expected": {
         "asks": [
-          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_anna"}
+          {"id": "msg_ask", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "writing-elsewhere-in-the-thread-leaves-it-open",
+      "covers": [
+        "ask_writing_is_not_an_answer"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_decision.md", "content": "---\nid: msg_decision\nauthor: Anna\n---\nWe go with the blue one.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "one-reply-with-two-parents-answers-both",
+      "covers": [
+        "ask_reply_two_parents"
+      ],
+      "input": {
+        "reader": ["Anna"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_budget.md", "content": "---\nid: msg_budget\nauthor: Carl\nto: Anna\n---\nAnd the budget?\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_venue.md", "content": "---\nid: msg_venue\nauthor: Carl\nto: Anna\n---\nAnd the venue?\n"},
+          {"path": "_threads/t/2026-11-24T10-03-00-000Z-msg_both.md", "content": "---\nid: msg_both\nin_reply_to:\n  - msg_ask\n  - msg_budget\nauthor: Anna\n---\nRead, and the budget holds.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_both"},
+          {"id": "msg_budget", "state": "answered", "matched": ["Anna"], "answer": "msg_both"},
+          {"id": "msg_venue", "state": "open", "matched": ["Anna"]}
+        ]
+      }
+    },
+    {
+      "id": "any-mark-of-the-one-asked-on-the-ask-answers-it",
+      "covers": [
+        "ask_any_mark_answers"
+      ],
+      "input": {
+        "reader": ["Scout"],
+        "posts": [
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_dispatch.md", "content": "---\nid: msg_dispatch\nauthor: d-pm\nto: Scout\n---\nScout, walk the release.\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_other.md", "content": "---\nid: msg_other\nauthor: d-pm\nto: Scout\n---\nAnd the install.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_claim.md", "content": "---\nid: msg_claim\nkind: mark\nmark: claimed\nin_reply_to: msg_dispatch\nauthor: Scout\n---\nMine.\n"}
+        ]
+      },
+      "expected": {
+        "asks": [
+          {"id": "msg_dispatch", "state": "answered", "matched": ["Scout"], "answer": "msg_claim", "mark": "claimed"},
+          {"id": "msg_other", "state": "open", "matched": ["Scout"]}
         ]
       }
     },
@@ -250,15 +310,13 @@
         "reader": ["Anna"],
         "posts": [
           {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
-          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_note.md", "content": "---\nid: msg_note\nauthor: Anna\n---\nNotes from Monday are in.\n"},
-          {"path": "_threads/t/2026-11-24T10-05-00-000Z-msg_aside.md", "content": "---\nid: msg_aside\nauthor: Anna\n---\nThe room is booked.\n"},
-          {"path": "_threads/t/2026-11-24T10-05-00-000Z-msg_budget.md", "content": "---\nid: msg_budget\nauthor: Ben\nto: Anna\n---\nAnd the budget?\n"}
+          {"path": "_threads/t/2026-11-24T10-05-00-000Z-msg_a.md", "content": "---\nid: msg_a\nin_reply_to: msg_ask\nauthor: Anna\n---\nRead.\n"},
+          {"path": "_threads/t/2026-11-24T10-05-00-000Z-msg_b.md", "content": "---\nid: msg_b\nin_reply_to: msg_ask\nauthor: Anna\n---\nGo ahead.\n"}
         ]
       },
       "expected": {
         "asks": [
-          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_note"},
-          {"id": "msg_budget", "state": "open", "matched": ["Anna"]}
+          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_a"}
         ]
       }
     },
@@ -270,15 +328,14 @@
       "input": {
         "reader": ["Anna"],
         "posts": [
-          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\ndate: 2027-01-01T00:00:00.000Z\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
-          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_anna.md", "content": "---\nid: msg_anna\ndate: 2026-11-24T10:30:00.000Z\nauthor: Anna\n---\nNotes from Monday are in.\n"},
-          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_budget.md", "content": "---\nid: msg_budget\ndate: 2026-11-24T10:02:00.000Z\nauthor: Ben\nto: Anna\n---\nAnd the budget?\n"}
+          {"path": "_threads/t/2026-11-24T10-00-00-000Z-msg_ask.md", "content": "---\nid: msg_ask\nauthor: Ben\nto: Anna\n---\nAnna, can you read this before Friday?\n"},
+          {"path": "_threads/t/2026-11-24T10-01-00-000Z-msg_first.md", "content": "---\nid: msg_first\ndate: 2026-11-24T10:30:00.000Z\nin_reply_to: msg_ask\nauthor: Anna\n---\nRead.\n"},
+          {"path": "_threads/t/2026-11-24T10-02-00-000Z-msg_later.md", "content": "---\nid: msg_later\ndate: 2026-11-24T10:02:00.000Z\nin_reply_to: msg_ask\nauthor: Anna\n---\nAnd signed.\n"}
         ]
       },
       "expected": {
         "asks": [
-          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_anna"},
-          {"id": "msg_budget", "state": "open", "matched": ["Anna"]}
+          {"id": "msg_ask", "state": "answered", "matched": ["Anna"], "answer": "msg_first"}
         ]
       }
     },

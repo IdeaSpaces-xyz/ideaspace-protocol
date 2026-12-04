@@ -946,7 +946,7 @@ describe("when an ask is open, for one reader", () => {
 
   it("is pointed at from the manifest", () => {
     expect((manifest as any).ask_vectors).toBe("asks.json");
-    expect(askVectors.format).toBe("ideaspaces-thread-asks/v2");
+    expect(askVectors.format).toBe("ideaspaces-thread-asks/v3");
     expect(askVectors.operation).toBe("asks_to");
   });
 
@@ -957,7 +957,7 @@ describe("when an ask is open, for one reader", () => {
   it("holds the cases the reading was agreed with, and the ones the one rule added", () => {
     const ids = askVectors.vectors.map((vector: any) => vector.id);
     for (const id of [
-      "an-ask-is-open-until-answered",
+      "a-reply-answers-the-ask-it-names-and-no-other",
       "a-reply-by-someone-not-asked-leaves-it-open",
       "a-reply-by-the-persons-firefly-leaves-it-open",
       "an-ask-to-a-firefly-is-answered-by-that-firefly",
@@ -965,9 +965,12 @@ describe("when an ask is open, for one reader", () => {
       "a-withdrawn-ask-is-not-open",
       "a-post-is-not-an-ask-to-its-own-writer",
       "a-mark-ends-it-and-the-result-says-its-value",
-      "a-reply-to-a-reply-ends-it",
+      "a-reply-to-a-reply-leaves-it-open",
       "a-corrected-reply-still-answered",
-      "a-reply-under-another-post-ends-it",
+      "a-reply-under-another-post-leaves-it-open",
+      "writing-elsewhere-in-the-thread-leaves-it-open",
+      "one-reply-with-two-parents-answers-both",
+      "any-mark-of-the-one-asked-on-the-ask-answers-it",
       "a-closed-thread-has-no-open-asks",
       "two-posts-with-the-same-time-read-in-the-threads-order",
       "an-authored-date-does-not-reorder",
@@ -990,7 +993,7 @@ describe("when an ask is open, for one reader", () => {
       "where-only-the-person-ends-asks-the-person-still-does",
       "the-firefly-that-asked-ticks-off-its-own-ask",
     ]) expect(ids).toContain(id);
-    expect(ids).toHaveLength(32);
+    expect(ids).toHaveLength(35);
     // Only the two cases about an unreadable post hold one.
     expect(askVectors.vectors.filter((vector: any) => broken(vector).length > 0).map((vector: any) => vector.id)).toEqual([
       "an-unreadable-post-after-the-closing-leaves-the-ask-open",

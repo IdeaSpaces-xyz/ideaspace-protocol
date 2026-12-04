@@ -190,8 +190,12 @@ entry:
 An entry that carries `to` asks whoever it names. Where that ask stands is a reading over the
 folder's entries, for one reader at a time. It adds no field and changes nothing that is written.
 
-> **An ask is open until the one asked next writes in that folder, the asker withdraws it, or the
-> folder closes.**
+> **An ask is open until the one asked answers it, the asker withdraws it, or the folder closes.**
+
+This replaces the rule of protocol 0.35.0, under which an ask was open "until the one asked next
+writes in that folder": any entry the reader wrote after an ask ended it, and so one entry ended
+every earlier ask the folder held for them, read or not. Its cases were `ideaspaces-thread-asks/v2`;
+this rule's are `v3`.
 
 - **The reader** is every name one actor goes by, as the caller supplies them (`Scout`,
   `agent:n_…`). Names are compared exactly, as `to` is. The reading never decides who the reader is.
@@ -204,28 +208,33 @@ folder's entries, for one reader at a time. It adds no field and changes nothing
   | State | When |
   |---|---|
   | `withdrawn` | the asker's readable `correction` supersedes it |
-  | `answered` | the reader wrote in the folder after it, or a firefly ticked it off for them |
+  | `answered` | the reader answered it, or a firefly ticked it off for them |
   | `closed` | the folder is closed |
   | `open` | none of these |
 
   So an ask the reader had ended stays `answered` when the folder closes, and a withdrawn ask stays
   `withdrawn`.
 
-- **What ends it: the reader's next entry.** Any entry the reader writes in the folder after the
-  ask: a reply under the ask, a reply under another entry, a reply to a reply, an entry that
-  replies to nothing, a `mark`. Its kind and its place in the reply DAG do not matter. So one entry
-  ends every earlier ask the folder holds for that reader.
+- **What answers it: the reader's entry under it.** An entry the reader writes whose `in_reply_to`
+  names the ask: a reply, or a `mark` of any value (`claimed`, `declined`, `done`, or a team's own
+  word). An entry with two parents answers both. Nothing else the reader writes ends it: a reply to
+  a reply under the ask, a reply under another entry, an entry that replies to nothing, an entry
+  that names the ask only in `references`, and anything in another folder. So the reader ends one
+  ask at a time, and writing in the folder ends none.
 - **Whose writing counts.** An entry is the reader's when its [writer](#who-wrote-an-entry) is
-  one of the reader's names. So an ask to a firefly ends when that firefly writes. An entry Anna's
-  firefly writes, signed by Anna, is the firefly's: its replies, its other marks, its reactions and
-  its corrections end nothing of Anna's. An entry by anyone else changes nothing.
+  one of the reader's names, so an ask to a firefly is answered when that firefly replies to it.
+  For a person, an entry written for them by a firefly answers only as the tick (below): an entry
+  Anna's firefly writes, signed by Anna, is the firefly's, and its replies under the ask, its other
+  marks, its reactions and its corrections end nothing of Anna's. An entry by anyone else changes
+  nothing.
 - **A tick.** A firefly ends an ask to its person one way: a `mark` entry whose value is `done`
   and whose one `in_reply_to` is the ask, signed with one of the reader's names (`author`) and
   written by a firefly that is none of them (`written_by`), whichever firefly wrote the ask. It
   ends that ask and no other, and the result names the firefly. A `done` mark on another entry,
   or on two, is no tick. The value is compared exactly, as names are. A tick is the firefly's
-  act, shown as the firefly's: it is never the reader's own words, and `answered` is a state of a
-  list, never a yes.
+  act, shown as the firefly's: it is never the reader's own words.
+- **`answered` says the one asked wrote under the ask,** or their firefly ticked it off. What they
+  said is in that entry, and may be "no" or "blocked": `answered` is a state of a list, never a yes.
 - **Where only the reader ends asks.** A caller may say that, for this reading, only the reader
   ends asks to them: for a person, "only I end asks here". Then a tick ends nothing, and the
   reader's own entry, a withdrawal and a closing still do. Where that setting is kept and who sets
@@ -233,9 +242,9 @@ folder's entries, for one reader at a time. It adds no field and changes nothing
 - **The ask's own writer.** A firefly that asks its person on the person's sign-in ends that ask
   as any firefly of the person's does: by its tick, and by nothing else it writes, since none of
   its entries is the reader's. Its correction of the ask withdraws it, as below.
-- **After** is the folder's [order](#order): file names in code-unit order, then ids. An authored
-  `date` never reorders, and two entries with the same stamp read in that order. An entry that
-  names the ask in `in_reply_to` is after it, wherever its file sorts.
+- **The first answer** is the first in the folder's [order](#order): file names in code-unit order,
+  then ids. An authored `date` never reorders, and two entries with the same stamp read in that
+  order. An entry that names the ask in `in_reply_to` answers it wherever its file sorts.
 - **A closed folder has no open asks.** While the folder's `closed` reads `true`
   ([Entries set state](#entries-set-state)), an ask the reader has not ended reads `closed`, and
   the result names the entry that closed the folder. The reading takes `closed` as the supplied
@@ -263,8 +272,8 @@ with the file name of the entry that settled `closed`, so the form need not be t
 path with no file name names no entry. It gives the asks the entries hold for the reader, in entry
 order, each with its `state`, the names `matched`, and what ended it:
 
-- `answer`: the first entry that ended it, when there is one: the reader's own after the ask, or
-  a tick. A withdrawn ask keeps it.
+- `answer`: the first entry that ended it, when there is one: the reader's own whose
+  `in_reply_to` names the ask, or a tick. A withdrawn ask keeps it.
 - `mark`: that entry's mark value when it is a `mark`, so `done` reads apart from `declined` and
   from a reply.
 - `agent`: the firefly that ticked the ask off, as its `written_by.agent`, when the entry that
