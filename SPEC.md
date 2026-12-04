@@ -282,7 +282,9 @@ history (separate past-version browsing), comment, edit, fork, pull and reshare,
 Editor (Collaborate) changes the current state and includes its past: edit implies comment, fork,
 history and pull (settled 2026-11-27). Copy (fork) is the snapshot and never implies history.
 Git fetch and push require edit plus pull on the Repo root, so a person's Repo Editor has Git and a
-folder or Note Editor has the past without Git; pull implies history. An agent's ceiling and
+folder or Note Editor has the past without Git; pull implies history. The past is Collaborate's
+and the owner's: on content a person's, group's or the public's history or pull counts only beside
+edit, so a history or pull row alone gives nothing, not even the current state. An agent's ceiling and
 consented acts name history and pull themselves: edit there implies neither. Scope never grows.
 Company content Editor includes sharing.
 

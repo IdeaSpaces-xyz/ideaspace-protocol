@@ -181,11 +181,13 @@ and Conversation export never become applicable through ownership. Git transport
 root target: both fetch and push require `check(..., edit)` **and** `check(..., pull)` on
 one fresh supplied snapshot. No caller rebuilds person/agent intersection: each check does that
 inside the evaluator. This is full Collaborate, not a read-only clone offering; a pull relation
-alone describes history entitlement, not approval of a Git operation. No descendant grant widens
+alone describes history entitlement, not approval of a Git operation. On content a person's, group's
+or the public's history or pull counts only beside edit (2026-11-27): a history or pull row alone gives
+nothing, neither the past, the current state nor Git. No descendant grant widens
 to root. The portable `git_access` vectors express this conjunction. A person's Repo edit supplies
 both halves; history alone supplies neither edit nor pull, and fork supplies neither; Git access
 supplies history through pull.
-Public read, state copying and full-history grants are explicit, separate choices. The served
+Public read and state copying are explicit, separate choices; a public history row gives nothing. The served
 public Git gate's human-only restriction is a host transport constraint, not a new relation.
 
 `canPassAccess(held, requested)` checks reshare and every requested right within the held closure.

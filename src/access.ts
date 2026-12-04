@@ -327,7 +327,11 @@ function relationPaths(facts: AccessFacts, object: AccessObject, relation: Acces
   for (const grant of facts.grants) {
     if (parseAccessGrant(grant).status !== "valid" || !subjectMatches(facts, grant.subject, person, agent)) continue;
     const index = chain.findIndex((t) => sameTarget(t, grant.target));
-    const applicable = grant.capabilities.filter((r) => applicableRelations(grant.target.kind).includes(r));
+    const held = grant.capabilities.filter((r) => applicableRelations(grant.target.kind).includes(r));
+    // The past is Collaborate's and the owner's (2026-11-27): on content a person's, group's or the public's
+    // history or pull counts only beside edit, so a history row alone gives nothing. The agent's half names its own.
+    const applicable = !agent && CONTENT_COPY_TARGETS.includes(grant.target.kind) && !held.includes("edit")
+      ? held.filter((r) => r !== "history" && r !== "pull") : held;
     if (index < 0 || !(agent ? expandAgentCapabilities : expandCapabilities)(applicable).includes(relation)) continue;
     paths.push({ source: "grant", target: grant.target, subject: grant.subject, via: chain.slice(index) });
   }
