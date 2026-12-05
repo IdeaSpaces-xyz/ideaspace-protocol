@@ -1,10 +1,61 @@
 ---
 name: Now
-summary: "Gathered for v0.35.0 and not released: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one. The CLI pins v0.34.0."
+summary: "Gathered for v0.36.0 and not released: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one. The CLI pins v0.34.0."
 ---
 # Now
 
-## v0.35.0 (gathered, not released)
+## v0.36.0 (gathered, not released)
+
+**An ask is answered by a reply to it.** An ask is open until the one asked answers it, the asker
+withdraws it, or the Thread closes. The one asked answers it with a post whose `in_reply_to` names
+it: a reply, or a mark of any value. Nothing else they write ends it. Forty-three cases in
+`conformance/threads/asks.json`.
+
+- **The meaning changed, so the cases have a new name: `ideaspaces-thread-asks/v3`.** Under `v2`
+  (v0.35.0), any post the one asked wrote after an ask ended it, so one post ended every earlier
+  ask to them in that Thread, read or not. A reader that pinned v0.35.0 reads the same words
+  (`asksTo`, `answered`) and gets fewer open asks; under this rule the count rises.
+- **The flipped cases have new names:** `a-reply-answers-the-ask-it-names-and-no-other`,
+  `a-reply-to-a-reply-leaves-it-open`, `a-reply-under-another-post-leaves-it-open`. New:
+  `writing-elsewhere-in-the-thread-leaves-it-open`, `one-reply-with-two-parents-answers-both`,
+  `any-mark-of-the-one-asked-on-the-ask-answers-it`, `a-correction-keeps-the-ask-it-corrects`,
+  `a-reply-to-the-correction-answers-the-ask`. Withdrawal cases now use the `withdrawn` mark;
+  `a-correction-by-someone-else-does-not-withdraw` is `a-withdrawal-by-someone-else-withdraws-nothing`.
+- **A correction that names the reader again is the same ask.** Writers copy `to` into corrections
+  (32 of one Space's 172 do). For a reader the ask already names, the asker's correction is that
+  ask, not a second; for one it newly names, it is an ask. Cases:
+  `a-correction-that-names-the-reader-again-is-not-a-second-ask`,
+  `a-correction-that-names-a-new-reader-asks-them`.
+- **Two mark words, closed.** `done` (a firefly's tick) and `withdrawn` (the asker's) are the only
+  values with a meaning of their own. A superseded `withdrawn` mark still withdrew
+  (`a-withdrawal-taken-back-still-withdrew`).
+- **A correction keeps the ask.** The asker's correction of an ask fixes what it says and keeps it
+  open; a reply to the correction answers the ask. The asker withdraws with a `withdrawn` mark on
+  the ask, on the same authority a correction had: the ask's writer, or the person who signed it.
+  Under v0.35.0 a correction meant to fix a word withdrew every ask in the post.
+- **A caller's cut-over.** `anyEntryAnswersBefore` takes the instant a caller changed rules at; an
+  ask written before it (by its file name's instant) is read by v0.35.0's rule, whole. So adopting
+  this rule doesn't reopen every ask a reader already ended by writing elsewhere: on one Space,
+  one reader's open asks went from 17 to 408 without it. Cases:
+  `before-the-cutover-any-later-entry-answers`, `the-cutover-reads-the-file-name-not-the-authored-date`,
+  `before-the-cutover-a-correction-still-withdraws`. **It is legacy surface:** it may be dropped when
+  no caller passes an instant, no earlier than 1.0, in a release these notes name (as for the legacy
+  kinds).
+- **Any mark answers.** The protocol keeps no list of status words: `claimed`, `declined`, `done`
+  and a team's own all answer, and `mark` in the result tells them apart.
+- **For a person, an agent's post answers only as a tick,** as in v0.35.0: a `done` mark on the
+  ask, signed for them. An agent's reply under its person's ask ends nothing of theirs.
+- **The rule reads less.** It no longer needs the folder's order to decide whether an ask ended,
+  only to say which answer was first, so a host whose sequence differs from a folder's reads the
+  same states. A host that doesn't return marks as entries ends asks there only by a reply or a
+  closing until it does.
+- **Not fixed here, still:** what witnesses that an agent signs for its person, and how an actor's
+  ask to itself is ended by another of its sessions (an entry is never an ask to its own writer).
+
+Why: in one decision post, an agent ended four asks it hadn't read, and couldn't end a stale ask
+without ending the live ones beside it. The Protocol guardian read the wording before it was built.
+
+## v0.35.0 (released)
 
 v0.35.0 carries three things: when an ask is open, with an agent's tick; a Thread's own
 `_assets/`; and who wrote a post (`written_by`), in the text since #119 and in no release yet.

@@ -187,11 +187,16 @@ entry:
 
 ### When an ask is open
 
-An entry that carries `to` asks whoever it names. Where that ask stands is a reading over the
+An entry that carries `to` asks whoever it names, and an entry without `to` asks nobody, whatever
+folder it is in. Where that ask stands is a reading over the
 folder's entries, for one reader at a time. It adds no field and changes nothing that is written.
 
-> **An ask is open until the one asked next writes in that folder, the asker withdraws it, or the
-> folder closes.**
+> **An ask is open until the one asked answers it, the asker withdraws it, or the folder closes.**
+
+This replaces the rule of protocol 0.35.0, under which an ask was open "until the one asked next
+writes in that folder": any entry the reader wrote after an ask ended it, and so one entry ended
+every earlier ask the folder held for them, read or not. Its cases were `ideaspaces-thread-asks/v2`;
+this rule's are `v3`.
 
 - **The reader** is every name one actor goes by, as the caller supplies them (`Scout`,
   `agent:n_…`). Names are compared exactly, as `to` is. The reading never decides who the reader is.
@@ -203,39 +208,44 @@ folder's entries, for one reader at a time. It adds no field and changes nothing
 
   | State | When |
   |---|---|
-  | `withdrawn` | the asker's readable `correction` supersedes it |
-  | `answered` | the reader wrote in the folder after it, or a firefly ticked it off for them |
+  | `withdrawn` | the asker marks it `withdrawn` |
+  | `answered` | the reader answered it, or a firefly ticked it off for them |
   | `closed` | the folder is closed |
   | `open` | none of these |
 
   So an ask the reader had ended stays `answered` when the folder closes, and a withdrawn ask stays
   `withdrawn`.
 
-- **What ends it: the reader's next entry.** Any entry the reader writes in the folder after the
-  ask: a reply under the ask, a reply under another entry, a reply to a reply, an entry that
-  replies to nothing, a `mark`. Its kind and its place in the reply DAG do not matter. So one entry
-  ends every earlier ask the folder holds for that reader.
+- **What answers it: the reader's entry under it.** An entry the reader writes whose `in_reply_to`
+  names the ask: a reply, or a `mark` of any value (`claimed`, `declined`, `done`, or a team's own
+  word). An entry with two parents answers both. Nothing else the reader writes ends it: a reply to
+  a reply under the ask, a reply under another entry, an entry that replies to nothing, an entry
+  that names the ask only in `references`, and anything in another folder. So the reader ends one
+  ask at a time, and writing in the folder ends none.
 - **Whose writing counts.** An entry is the reader's when its [writer](#who-wrote-an-entry) is
-  one of the reader's names. So an ask to a firefly ends when that firefly writes. An entry Anna's
-  firefly writes, signed by Anna, is the firefly's: its replies, its other marks, its reactions and
-  its corrections end nothing of Anna's. An entry by anyone else changes nothing.
+  one of the reader's names, so an ask to a firefly is answered when that firefly replies to it.
+  For a person, an entry written for them by a firefly answers only as the tick (below): an entry
+  Anna's firefly writes, signed by Anna, is the firefly's, and its replies under the ask, its other
+  marks, its reactions and its corrections end nothing of Anna's. An entry by anyone else changes
+  nothing.
 - **A tick.** A firefly ends an ask to its person one way: a `mark` entry whose value is `done`
   and whose one `in_reply_to` is the ask, signed with one of the reader's names (`author`) and
   written by a firefly that is none of them (`written_by`), whichever firefly wrote the ask. It
   ends that ask and no other, and the result names the firefly. A `done` mark on another entry,
   or on two, is no tick. The value is compared exactly, as names are. A tick is the firefly's
-  act, shown as the firefly's: it is never the reader's own words, and `answered` is a state of a
-  list, never a yes.
+  act, shown as the firefly's: it is never the reader's own words.
+- **`answered` says the one asked wrote under the ask,** or their firefly ticked it off. What they
+  said is in that entry, and may be "no" or "blocked": `answered` is a state of a list, never a yes.
 - **Where only the reader ends asks.** A caller may say that, for this reading, only the reader
   ends asks to them: for a person, "only I end asks here". Then a tick ends nothing, and the
   reader's own entry, a withdrawal and a closing still do. Where that setting is kept and who sets
   it is not part of the reading, which takes it as given, as it takes the reader's names.
 - **The ask's own writer.** A firefly that asks its person on the person's sign-in ends that ask
   as any firefly of the person's does: by its tick, and by nothing else it writes, since none of
-  its entries is the reader's. Its correction of the ask withdraws it, as below.
-- **After** is the folder's [order](#order): file names in code-unit order, then ids. An authored
-  `date` never reorders, and two entries with the same stamp read in that order. An entry that
-  names the ask in `in_reply_to` is after it, wherever its file sorts.
+  its entries is the reader's. Its `withdrawn` mark on the ask withdraws it, as below.
+- **The first answer** is the first in the folder's [order](#order): file names in code-unit order,
+  then ids. An authored `date` never reorders, and two entries with the same stamp read in that
+  order. An entry that names the ask in `in_reply_to` answers it wherever its file sorts.
 - **A closed folder has no open asks.** While the folder's `closed` reads `true`
   ([Entries set state](#entries-set-state)), an ask the reader has not ended reads `closed`, and
   the result names the entry that closed the folder. The reading takes `closed` as the supplied
@@ -248,13 +258,36 @@ folder's entries, for one reader at a time. It adds no field and changes nothing
 - **Still ended.** An entry of the reader's that was later superseded still ended the ask: a
   corrected answer does not reopen it.
 - **Each reader on its own.** An ask to two ends for the one who wrote and is open for the other.
-- **Only the asker withdraws.** A correction withdraws an ask when it is on the ask's sign-in (the
-  same `author`) and its [writer](#who-wrote-an-entry) is the ask's own writer, or the person who
-  signed the ask. So a firefly withdraws an ask it wrote, and the person it wrote for can withdraw
-  it too. A second firefly on that sign-in cannot, a firefly cannot withdraw an ask its person
-  wrote herself, and nobody else can. Any other correction still supersedes the entry by the rule
-  above, and leaves the ask where it stood: one reader's correction never withdraws an ask for
-  another. Who may write a correction at all stays the writing surface's policy.
+- **A correction keeps the ask.** The asker's `correction` of an ask (one that supersedes it, by the
+  asker as below) fixes what the ask says and keeps it open: it withdraws nothing. An entry of the
+  reader's whose `in_reply_to` names that correction answers the ask, as one naming the ask does, and
+  a tick on it is a tick on the ask. For a reader the ask already names, the asker's correction is
+  that ask said better and not a second one, even when its own `to` names them again, as writers'
+  corrections often do; for a reader it newly names, it is an ask. Anyone else's correction
+  supersedes the entry by the rule above and changes nothing about the ask.
+- **Only the asker withdraws,** with a `mark` entry whose value is `withdrawn` and whose one
+  `in_reply_to` is the ask (or the asker's correction of it), when that mark is on the ask's sign-in
+  (the same `author`) and its [writer](#who-wrote-an-entry) is the ask's own writer, or the person
+  who signed the ask. So a firefly withdraws an ask it wrote, and the person it wrote for can
+  withdraw it too. A second firefly on that sign-in cannot, a firefly cannot withdraw an ask its
+  person wrote herself, and nobody else can. A `withdrawn` mark by the reader is the reader's
+  answer, like any of their marks. A `withdrawn` mark that a later correction supersedes still
+  withdrew the ask, as a tick taken back still ended its ask: the asker asks again with a new
+  entry, which its reader sees as new. Who may write a mark at all stays the writing surface's
+  policy.
+- **Two mark values mean something here, and no other does.** `done`, written for a person by
+  their firefly, ticks an ask off; `withdrawn`, written by the asker, withdraws it. Any value the
+  one asked writes answers, and the reading keeps no list of answering values. The list of words
+  with a meaning of their own is closed at these two: a third comes only with a reading that
+  needs it.
+- **Before a caller's cut-over, the earlier rule.** A caller that read asks by protocol 0.35.0's rule
+  may give the instant it changed rules at (`anyEntryAnswersBefore`). An ask written before it is
+  read by that rule, whole: any entry the reader writes after the ask answers it, and the asker's
+  correction of it withdraws it. Written means the instant in the ask's file name, as the folder's
+  [order](#order) does, else its authored `date`: which side of a change of rules an ask was
+  written on is a question of order, and an authored date alone is any writer's claim. An ask with
+  neither reads by this rule. So a reader's count doesn't change for asks from before the change, and the instant is the
+  caller's, as the reader's names are.
 
 The operation is `asks_to` (`asksTo`). It takes the folder's entries, the reader's names, and the
 entries the caller could not read. Each of those is given by its file name, or by any path that
@@ -263,8 +296,8 @@ with the file name of the entry that settled `closed`, so the form need not be t
 path with no file name names no entry. It gives the asks the entries hold for the reader, in entry
 order, each with its `state`, the names `matched`, and what ended it:
 
-- `answer`: the first entry that ended it, when there is one: the reader's own after the ask, or
-  a tick. A withdrawn ask keeps it.
+- `answer`: the first entry that ended it, when there is one: the reader's own whose
+  `in_reply_to` names the ask, or a tick. A withdrawn ask keeps it.
 - `mark`: that entry's mark value when it is a `mark`, so `done` reads apart from `declined` and
   from a reply.
 - `agent`: the firefly that ticked the ask off, as its `written_by.agent`, when the entry that
@@ -286,7 +319,9 @@ beyond the two claims `author` and `written_by`; how a reader tells a tick writt
 present from one written in a conversation; where "only the reader ends" is kept and who sets it;
 and how an ask an actor addresses to itself is ended by another session of the
 same actor, since an entry is never an ask to its own writer and the format does not tell one
-session from another.
+session from another; and a chain of corrections: a reply to the asker's correction of an ask
+answers it, but a reply to a correction of that correction answers nothing, and only the direct
+correction stands for the ask.
 
 ## Entries set state
 
@@ -326,6 +361,12 @@ in the timeline, with its reason in its body, never an edit to the entry that cl
 it, and a legacy `kind: snapshot` without a Map is kept with the warning `snapshot_requires_map` on
 field `map`, naming the entry; it never replaces the current Map. New writers put the Map on a `post`
 (or on any kind that fits what they are saying) and write no `snapshot`.
+
+**When the cut-over goes.** `anyEntryAnswersBefore` keeps protocol 0.35.0's ask rule inside this
+reading, for callers that read asks by it before; its cases are `ideaspaces-thread-asks/v2`, in that
+tagged release. It is legacy surface, not permanent surface. It may be dropped when no caller
+passes an instant, no earlier than 1.0, in a release these notes name when it is chosen; asks on
+disk then read by this rule.
 
 **When the legacy kinds go.** The legacy reads (`kind: snapshot` as a Map carrier with its
 `snapshot_requires_map` warning, and `kind: closure` as `closed: true`) stay in every reader until

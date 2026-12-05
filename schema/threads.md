@@ -188,12 +188,13 @@ post keeps its own kind.
   accounts. A host may map names to its own identities; that is host policy, outside this format.
 - **What it does not do.** `to` grants no access, sends no notification, and does not restrict who
   may read or reply. What wakes its addressee is a host rule, not part of the post format.
-- **Where an ask stands.** An ask is open until the one asked next writes in that Thread, the
-  asker withdraws it, or the Thread closes. For one reader it reads open, answered, withdrawn or
-  closed: answered once the one asked has written anything in the Thread after it (a reply
-  anywhere, a mark), or once their firefly ticked it off with a `done` mark on that ask, signed
+- **Where an ask stands.** An ask is open until the one asked answers it, the asker withdraws it,
+  or the Thread closes. For one reader it reads open, answered, withdrawn or closed: answered once
+  the one asked has written a post whose `in_reply_to` names it (a reply or a mark of any value;
+  nothing else they write in the Thread ends it, and a post with two parents answers both; protocol
+  0.35.0 ended it by any later post), or once their firefly ticked it off with a `done` mark on that ask, signed
   for them (that ask alone, whichever firefly wrote it, and not where only they end asks; any
-  other post the firefly writes ends nothing of theirs), withdrawn when the asker's own correction supersedes it (never anyone else's), closed
+  other post the firefly writes ends nothing of theirs), withdrawn when the asker marks it `withdrawn` (never anyone else; the asker's correction of an ask keeps it, and a reply to that correction answers it), closed
   while the Thread is closed
   ([`time.md`](time.md#when-an-ask-is-open)). It is one reading over the
   Thread's posts, `asksTo`,

@@ -271,5 +271,5 @@ export { parseAddressees, ADDRESSEE_MAX_LENGTH as THREAD_ADDRESSEE_MAX_LENGTH, A
 export { parseWrittenBy, WRITTEN_BY_NAME_MAX, type WrittenBy } from "./time.js";
 /** Who wrote a post: the firefly `written_by` names when it names one, else the `author`. */
 export { entryWriter as threadPostWriter } from "./time.js";
-/** The asks a Thread's posts hold for one reader: open, answered, withdrawn or closed. Open until the one asked next writes there, the asker withdraws, or the Thread closes. */
+/** The asks a Thread's posts hold for one reader: open, answered, withdrawn or closed. Open until the one asked answers it (a reply or a mark naming it), the asker withdraws, or the Thread closes. */
 export { asksTo, type Ask, type AskState, type AsksToOptions } from "./time.js";
