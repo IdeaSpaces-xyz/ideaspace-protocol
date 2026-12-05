@@ -187,7 +187,8 @@ entry:
 
 ### When an ask is open
 
-An entry that carries `to` asks whoever it names. Where that ask stands is a reading over the
+An entry that carries `to` asks whoever it names, and an entry without `to` asks nobody, whatever
+folder it is in. Where that ask stands is a reading over the
 folder's entries, for one reader at a time. It adds no field and changes nothing that is written.
 
 > **An ask is open until the one asked answers it, the asker withdraws it, or the folder closes.**
