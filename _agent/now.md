@@ -1,10 +1,10 @@
 ---
 name: Now
-summary: "Gathered for v0.36.0 and not released: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one. The CLI pins v0.34.0."
+summary: "v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one. The CLI pins v0.34.0."
 ---
 # Now
 
-## v0.36.0 (gathered, not released)
+## v0.36.0 (released 2026-12-05)
 
 **An ask is answered by a reply to it.** An ask is open until the one asked answers it, the asker
 withdraws it, or the Thread closes. The one asked answers it with a post whose `in_reply_to` names
