@@ -264,6 +264,54 @@ headers, never stored as a generated index file.
 Only `_agent/agreement.md` is hand-kept and changes over time, tracked by Git history. `README.md`
 changes as a view of the posts. Posts remain strictly immutable.
 
+### Context on either side
+
+A Thread's context has the same disclosure rules whether its documents come from files or a host.
+This does not turn a hosted Thread into a repository or require a synthetic filesystem. The
+filesystem [Content awareness adapter](content-awareness.md) stays local; a hosted adapter supplies
+its own source addresses and revision tokens, never invented local paths or Git pins.
+
+- An Agreement is offered terms. In the selected own frame it loads in full; Agreements composing
+  along that frame's declared scope load root-first. A Thread parent link alone does not select or
+  inherit an authority frame. A reference read defaults to summary; explicit `agreement: full`
+  deepens the target's terms without making them the caller's authority.
+- Direct sibling `_agent/*.md` documents are discovered at summary, except the selected Agreement
+  and its declared `context.full` dependencies. That declaration still accepts only unique direct
+  regular Markdown siblings: no traversal, nesting, symlink, remote URL or missing dependency.
+  A source that cannot resolve every required dependency fails assembly; it MUST NOT silently
+  omit the dependency or render a partial frame as complete.
+- Skills are discovered by name and description, selected for full reading, with nearer names
+  shadowing farther ones. The existing `<id>.md` and `<id>/SKILL.md` conventions and same-level
+  directory-form precedence still apply. A skill body is text, not an executable asset grant.
+- Source address, exact-byte digest, opaque revision, representation actually loaded and owning
+  versus reference role must remain distinguishable. A digest is not a service revision; a Map's
+  ceiling is not actual disclosure; neither is access. Keep omissions and incomplete reads explicit.
+
+The narrow [context-change request](verbs.md#post-with-request-change_context) changes only the
+Agreement, not these discovery rules. A text-only host may refuse a declaration it cannot resolve;
+it does not get to reinterpret `context.full`. Notes remain under `notes/`, not `_agent/notes/`.
+No `_agent/maps/` catalog is required: the current Map is derived from posts. The host's current
+people, asks and subthreads are facts, not a second hand-kept context document.
+
+A **Thread context frame** here means the Agreement, current Map and facts a host supplies about
+that Thread to a reader. It prescribes no screen layout, text delimiters or session mechanism.
+The reader is the person or agent on whose behalf those reads are authorized.
+
+**These facts MUST be filtered by that reader's own live read access at assembly.** A parent or
+subthread that reader cannot read MUST be neither named nor counted. Asks MUST appear only for a
+Thread that reader can read; people MUST appear only as that Thread shows them to that reader.
+If the reader cannot read the Thread itself, the host MUST return no frame at all: no Agreement,
+facts or Map, and the same answer as for a missing Thread. An earlier successful preparation is not
+proof of current access. This applies to every source of the frame, including cached facts.
+
+Required host proof `reader_loses_access_before_assembly`: prepare a context read for a reader who
+can read the Thread, revoke that access before assembly, then assemble. The result MUST be identical
+to a missing Thread, with no Agreement, Map, hidden names or hidden counts. Also exercise a
+readable Thread with an unreadable parent/subthread: neither target contributes a name or count;
+asks from unreadable Threads and people not shown to this reader do not appear. These are host
+access proofs, not claims made by the filesystem adapter or pure selector tests.
+Private session state and service storage remain outside this contract.
+
 ### The current Thread Map
 
 The current Thread Map is the current Map of [`time.md`](time.md#the-current-map): the Map of the
@@ -272,6 +320,26 @@ with no roots and no members clears it; a malformed Map is skipped and named; a 
 falls back to the opening post's Map and reports `stopped`; no Map is a state with a reason. It is the
 Thread's frame and carries no access. The `README.md` view's own `map` is the curator's lens, not the
 current Thread Map.
+
+**A Thread context frame without a Map is valid, locally and hosted.** The host MUST distinguish
+complete absence, an explicit clear with its clearing post id, an incomplete read with its reason,
+and a real Map with its source (root and position, or address). A Map's name is data, never a
+status: a real Map named `none`, or with line breaks in its name, MUST NOT be represented as absence
+or a clear. No particular text spelling, quote syntax or visual layout is prescribed here. An
+unreadable Thread gets no frame, as above.
+
+The host MUST NOT invent a Map, revive a cleared one, or fetch a root to fill the gap. A selected
+empty Map (no roots and no members) clears the prior one; later absent or null `map` fields do not
+undo that clear. Preserve the clearing post as provenance. A partial/stopped read, unavailable
+opening, or malformed Map is not proof of absence: keep the reason, diagnostics and stopped flag
+visible with the result, never relabel it as a complete scan. This rule changes neither reach nor
+the own-side Map filter.
+
+The selector vectors in `conformance/threads/current-map.json` distinguish complete absence, an
+explicit clear, null retention, malformed input and a stopped scan. A consuming host additionally
+proves it accepts a frame without a Map on both sides, preserves those distinctions and diagnostics,
+and never treats a real Map's name as a state. Those are host presentation proofs, not a claim that
+the pure selector assembles or presents a frame.
 
 ## Authored references and Map pointers
 

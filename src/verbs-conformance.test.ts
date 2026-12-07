@@ -5,6 +5,7 @@ import {
   FACT_FIELDS,
   MAP_REQUESTS,
   POST_REQUESTS,
+  REACHING_REQUESTS,
   renderVerbAnswer,
   SAID_FORBIDDEN_WORDS,
   spellVerb,
@@ -127,6 +128,10 @@ describe("the four verbs: reference behaviour beyond the vectors", () => {
     const second = validateVerbRequest(request);
     expect(first).toEqual(second);
     expect(JSON.stringify(request)).toBe(before);
+  });
+
+  it("a context change is catalogued as reaching other people", () => {
+    expect(REACHING_REQUESTS).toContain("change_context");
   });
 
   it("the three guards fail closed: no caller reads as agent, nothing the person said reads as not from the person", () => {

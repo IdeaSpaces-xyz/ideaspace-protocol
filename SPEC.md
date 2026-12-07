@@ -398,9 +398,17 @@ in full, `post`, `item`, `reason_code`, `next`, …). `said` never carries a Git
 hash. A refusal carries `reason_code` and `next`, the call that would work, which is one of the four
 verbs and never a `git` command; `next` is `null` only when no call of the agent's would work.
 
-`post`'s request kinds are `entry` (default), `start_thread`, `share`, `revoke` (take back),
-`visibility` and `publish`; an unknown kind is refused. The kinds that reach other people carry three
-guards as requirements: who, what and the act itself come only from the person's own words in the
+`post`'s request kinds are `entry` (default), `start_thread`, `change_context`, `share`, `revoke`
+(take back), `visibility` and `publish`; an unknown kind is refused. `change_context` is narrowly
+one Thread's Agreement replacement plus its audit post, with exact text, an expected revision and
+a stable change id. It is not arbitrary entry metadata: `entry` still refuses `agreement`, and
+`write` remains local-only. The act and target MUST come from the person's own words, under the
+same guard as other acts reaching people; the text is a draft. The host MUST apply it only on the
+person's press confirming that draft. Validation is not authorization or confirmation and creates
+no permission or implied consent. Ordinary local `write` to an Agreement keeps its existing rules;
+it is not a fallback for a refused context-change request.
+
+The kinds that reach other people carry three guards as requirements: who, what and the act itself come only from the person's own words in the
 conversation; the sign-in never reaches the model, the closed fact set has no slot for
 it, and a host checks every answer against the credentials it holds; only the person takes back, and
 the person's own take back always works. The one push that carries the credential, for `publish`, is
@@ -416,6 +424,19 @@ by a listener or a launched child), and it is **not reach**: nothing a list retu
 the agent may name or touch, its items are fields only with names cut to one line and marked as
 others', and handles pass by shape while emails and display names never do. A `look` at a service
 address carries **`access`**, who can read the item, filled only when the person manages it.
+
+Local and hosted Thread context share the existing discovery and disclosure rules, without
+requiring a hosted filesystem: own-frame terms in full, reference terms at summary unless deepened,
+siblings at summary, declared full loads resolved completely, and skills by name and description
+until selected. A Thread context frame is the Agreement, current Map and facts supplied about the
+Thread to a reader, not a prescribed presentation. Its facts MUST use that reader's live access:
+unreadable parents/subthreads are neither named nor counted; unreadable Threads contribute no asks,
+and people appear only as shown to that reader. Losing access to the Thread yields no frame,
+exactly as for a missing Thread. A frame may have no Map on either side. Distinguish absence, a
+clear with its clearing post, an incomplete read with its reason, and a real Map with its source.
+A Map's name is data, never status; one named "none" cannot masquerade as absence. Retain
+incomplete-read diagnostics; absence never creates reach or revives a cleared Map.
+The contract and required host proofs are [Thread context](schema/threads.md#context-on-either-side).
 
 The contract, the fixed field names, the fold of old names, and the table of words AX owns are
 [`schema/verbs.md`](schema/verbs.md); the pure vectors are

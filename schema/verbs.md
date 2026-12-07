@@ -131,11 +131,95 @@ not the kind's is refused `unexpected_field`, a missing one `missing_field`, an 
 | `request` | Required | Optional | What it does |
 |---|---|---|---|
 | `entry` | `target`, `body` | `reply_to` (one id or a list), `kind` (`post`, `reframe`, `correction`, `mark`), `mark`, `supersedes`, `to` (who the entry asks: one name or a list), `name`, `summary`, `map`, `tags`, `parent`, `about`, `closed`, `author` | one immutable entry under [`time.md`](time.md). Local: written, then added to history on its own, that one file, never pushed. Hosted (`thread:x_…`): sent, not retried |
+| `change_context` | `target`, `text`, `expected_revision`, `change_id` | `body`, `reply_to` (one post id) | replaces the Thread's Agreement and records one audit post; the narrow request below, not entry metadata |
 | `start_thread` | `name` | `target` (a folder, or `ideaspaces`), `summary`, `body`, `with` (one person), `parent`, `about`, `map` | opens a Thread: locally its folder, Agreement, README and opening post; on a service, a hosted Thread |
 | `share` | `target`, `with` | `grade` | asks the service to let one person (`with`, a handle or email) read `target`. `grade` is a grantable level the service names ([`access.md`](access.md)); left out, the service grants its **lowest** level; given, it is a word the person said (guard 1). History is never shared by this call |
 | `revoke` | `target`, `from` | — | **take back**: ends what `from` was given on `target`. By the person only (guard 3); the person's own take back is checked against nothing else, so it always works |
 | `visibility` | `target`, `public` (boolean) | — | makes `target` public or private |
 | `publish` | `target` (a local folder) | — | puts a local Repo on the service, **private**, with its history; it cannot be taken back. A service address as `target` is refused `invalid_field`: there is nothing to push |
+
+#### `post` with `request: change_context`
+
+This request changes **one live Thread's Agreement**, locally or hosted. It is not a new entry
+kind, a patch to arbitrary post metadata, or a hosted filesystem write. `entry` still refuses an
+`agreement` field. Sibling documents, skills, Notes, moving/importing a Thread, and executable
+assets are not part of this request.
+
+```json
+{
+  "verb": "post",
+  "request": "change_context",
+  "target": "thread:x_example",
+  "expected_revision": 3,
+  "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35",
+  "text": "---\nname: Agreement\n---\n\nOffered terms.\n",
+  "body": "Why these terms changed.",
+  "reply_to": "msg_previous"
+}
+```
+
+| Field | Shape | Meaning |
+|---|---|---|
+| `target` | address | the live Thread; the host resolves its kind and refuses a target that is not a writable Thread, including a historical pin |
+| `text` | string | the complete new Agreement, frontmatter included; exact UTF-8 text, not a body/frontmatter patch. Empty text is representable, not a delete command |
+| `expected_revision` | non-empty string, positive safe integer, or `null` | the exact token last read; `null` means absence, never unconditional overwrite. Integers are at most 9007199254740991. Tokens are opaque: callers do not coerce, increment, trim, or substitute a digest; a host may itself issue a digest as its revision token |
+| `change_id` | `msg_` followed by an ASCII alphanumeric character, then ASCII alphanumerics, `_` or `-` | the caller's stable id for this change and its audit post; keep it when retrying the same request |
+| `body` | optional non-blank string | the audit post's plain Markdown reason, not the Agreement text. A value beginning with `---` after leading whitespace is refused; callers cannot smuggle frontmatter into the audit post |
+| `reply_to` | optional one `msg_…` id, same shape as `change_id` | the audit post's parent reply; the host checks it is a readable post in this same Thread |
+
+These are the only fields. In particular there is no `path`, `document`, `frontmatter`, `kind`,
+`author`, `written_by`, `confirmed`, `caller`, `parent`, `closed`, or `map` slot. No request field
+can confer authority, impersonate the person, or choose the audit metadata. Hosted targets still
+require the host's reach, including bare and `thread:`-prefixed opaque hosted ids; a listed
+address is not reach.
+
+`change_context` reaches the people who read these terms, locally as well as hosted. Its act
+(`context.person_asked: ["change_context"]`) and target (`context.person_named`) MUST come from
+the person's own words in this conversation, under guard 1 below. An absent act is refused
+`not_from_person` on `request`; an unnamed target is refused on `target`, before checking reach.
+The `text` is the agent's draft for the person to confirm, not evidence that the person asked.
+This guards this request, not every local file edit: local `write` to an Agreement remains an
+ordinary file edit under its existing rules, without this request's confirmation or audit promise.
+It is never an automatic fallback for a refused `change_context`.
+
+`validate_request` checks the grammar, these person-sourced inputs and reach. **Valid is not
+authorized, confirmed, sent, saved, or loaded into a frame.** It does not parse the Agreement or
+decide access. The host MUST apply the change only on the person's press confirming the draft,
+not on model output or a request field. It retains its authorization boundary; a draft is not a change.
+Selecting terms is not consent. The request creates no new permissions, does not make a listener
+or child the person, and never derives authority from the Agreement, skills, Maps or returned names.
+
+A host offering this act MUST preserve the text exactly, compare the expected revision, and record
+the Agreement change with exactly one audit post as one logical outcome. A stale revision changes
+neither. Within the target Thread, an exact retry with the same id and payload returns the previous
+outcome, never another post. Live authorization still applies; after that check, the host checks for
+an exact retry before comparing the current revision. Reusing the id for a different expected
+revision, text, reason or reply is a conflict, never a successful retry. The audit post's id is
+`change_id`; audit identity is the host's, never parsed from `text` or `body`.
+The host decides access, confirmation, limits, revision storage and transport; none of those are
+implemented by this pure request validator. Host refusals use these existing codes:
+
+| Condition | `reason_code` | `next` |
+|---|---|---|
+| Expected revision is stale, and this is not an exact retry | `changed_since_read` | `{ "verb": "look", "target": <target>, "agreement": "full" }` |
+| The id already names a different change or another post in this Thread | `invalid_field` (on `change_id`) | the same Agreement `look`; do not silently mint a new id and retry |
+| Application lacks the person's confirming press, including a decline or no response | `person_only` | `null`; preparing a draft is not successful application |
+| Target is not a live writable Thread, including a historical pin, or access is denied | `invalid_field` (on `target`) | `null`; missing and unreadable targets give the same answer |
+| `reply_to` is not a readable post in this Thread | `invalid_field` (on `reply_to`) | `{ "verb": "look", "target": <target> }`, only after the Thread's live read gate |
+| The host does not offer this act or cannot uphold its atomic change, audit and confirmation boundary | `unknown_request` | `null`; never fall back to `entry` or `write` |
+
+These refusals change neither Agreement nor audit history. They add no permission and expose no
+hidden target or reply. The common answer fields still apply: `post` names the audit post, and
+`change` remains a full Git commit id only where Git was used; a hosted revision MUST NOT be put
+in `change`. Request kinds are additive within `ideaspaces-verbs/v1`; a host that does not offer a
+kind refuses `unknown_request`, rather than treating it as `entry`.
+
+Host proofs (not pure-vector claims): stale and conflicting requests leave both records unchanged;
+exact retry creates no duplicate; an unconfirmed/unauthorized request changes nothing; the change is
+applied only on the person's press confirming the draft (preparing it never applies it); an unreadable
+or cross-Thread reply is refused; returned text is byte-exact. Request vectors cover field shapes,
+exact text and revision preservation, closed metadata, person-sourced act and target, and reach.
+Frame assembly retains the Agreement discovery and disclosure rules in [Thread context](threads.md#context-on-either-side).
 
 ### `write`
 
@@ -209,7 +293,7 @@ this page.
 | `history` | boolean | `write`, `post` | the change is in history |
 | `shared` | `true`, `false`, `not_checked` | any write | anyone else can read it now. `not_checked` when the host did not ask |
 | `change` | the full object id, 40 or more hex | `history: true` | the history entry; never shortened |
-| `post` | entry id | `post` with `entry`, `look` at an entry | the entry's own id, in full |
+| `post` | entry id | `post` with `entry` or `change_context`, `look` at an entry | the entry's own id, in full |
 | `item` | address | the service acts, a hosted `entry` | the item acted on or created |
 | `with`, `from` | handle | `share`, `start_thread`; `revoke` | who, as the service confirmed it, never as the model said it |
 | `level` | string | `share` | the grade the service granted |
@@ -238,15 +322,15 @@ act is the person's alone), `next` is `null` and `said` tells the agent to tell 
 |---|---|---|---|
 | `unknown_verb` | any | the name is no verb, alias or retired name the host knows | `null` |
 | `retired_name` | any | an old name that is no longer an alias | the verb call |
-| `missing_field`, `unexpected_field`, `invalid_field` | any | the request is not the verb's or kind's | the corrected call's verb |
-| `unknown_request` | `post`, `map` | a `request` this page does not name | `null` |
+| `missing_field`, `unexpected_field`, `invalid_field` | any | the request is not the verb's or kind's, or a host check rejects a field | the corrected call's verb; `change_context` host refusals use the table above |
+| `unknown_request` | `post`, `map` | a `request` this page does not name or the host does not offer | `null` |
 | `out_of_reach` | any remote | the address is not in the conversation's reach | `null` |
 | `local_only` | `write` | a service address | `post` |
 | `keeps_time` | `write` | the target is an entry | the correcting `post` |
-| `changed_since_read` | `write` | the file moved after the last look | `look` at the target |
+| `changed_since_read` | `write`, `post` (`change_context`) | the file or Agreement moved after the last look | `look` at the target; for `change_context`, with `agreement: full` |
 | `no_identity` | `write`, `post` | the Space has no name to save under | `null` |
-| `not_from_person` | `share`, `visibility`, `publish`, `start_thread` | the act (`field: "request"`), or who or what (`target`, `with`, `from`, `grade`), did not come from the person's own words | `null` |
-| `person_only` | `revoke` | only the person takes back | `null` |
+| `not_from_person` | `share`, `visibility`, `publish`, `start_thread`, `change_context` | the act (`field: "request"`), or who or what (`target`, `with`, `from`, `grade`), did not come from the person's own words | `null` |
+| `person_only` | `revoke`, application of `change_context` | only the person takes back or confirms an Agreement draft | `null` |
 | `limit_reached` | the acts that widen who can read | the day's count is used; `until` says when | `null` |
 | `redirected` | `publish` | the Space's own settings would send the push somewhere else (guard 2) | `null` |
 | `no_lists` | `map` from a list start | this conversation may not see lists: a listener or a launched child | `null` |
@@ -254,9 +338,10 @@ act is the person's alone), `next` is `null` and `said` tells the agent to tell 
 
 ## The acts that reach other people, and their three guards
 
-`share`, `revoke`, `visibility`, `publish` and `start_thread` with `with` reach beyond this machine
-under the person's own authority, with nothing asking first. Three guards are **requirements** on
-every host that offers them, each with a negative vector in the manifest. "These acts" means
+`share`, `revoke`, `visibility`, `publish`, `start_thread` with `with`, and `change_context` reach
+other people under the person's own authority. A context change reaches the readers of the terms,
+on either side, and additionally requires the person's press before application. Three guards are
+**requirements** on every host that offers them, each with a negative vector in the manifest. "These acts" means
 `start_thread` only when it carries `with`: a Thread opened with nobody in it, on this computer or
 on the service, reaches nobody, and guard 1 does not apply to it (reach still does to a service
 `target`, with the literal `ideaspaces` allowed).
@@ -270,7 +355,7 @@ on the service, reaches nobody, and guard 1 does not apply to it (reach still do
    **The act itself also comes from the person** (Security's proposal of 2026-11-17; Agreed by the
    human, 2026-11-17 18:20, msg_be285071: "Agreed on act rule"). `context.person_asked` lists what
    the person asked for in this conversation:
-   `start_thread`, `share`, `publish`, `public`, `private`. A reaching request whose act is not
+   `start_thread`, `share`, `publish`, `public`, `private`, `change_context`. A reaching request whose act is not
    listed is refused `not_from_person`, `field: "request"`, before who and what are looked at;
    `visibility` counts as `public` or `private` by its value. If nothing is known, the request is
    refused. Why it goes past the guard the human accepted ("who and what"): with the nouns alone, a
@@ -306,7 +391,8 @@ on the service, reaches nobody, and guard 1 does not apply to it (reach still do
    from an agent gets no help; a host MUST NOT make its take-back reachable from a tool or a listener
    under any name. The person's own take back (`caller: person`, which no request can set) is checked
    against nothing else, neither the person's words nor reach, because the click is the person's act
-   on their own item: it always works, and it is free of any count.
+   on their own item: it always works, and it is free of any count. This take-back guard does not
+   apply to `change_context`; that request has the separate application-confirmation rule above.
 
 Two further facts about these acts belong to the answer: `publish` creates the item **private**,
 and its `said` says it went with its history, because it cannot be taken back; `share` never hands

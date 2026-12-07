@@ -927,6 +927,96 @@
           "stopped": false
         }
       }
+    },
+    {
+      "id": "clear-survives-a-later-null-map",
+      "covers": [
+        "current_map_empty_map_replaces",
+        "current_map_without_map"
+      ],
+      "posts": [
+        {
+          "path": "_threads/t/2026-11-01T10-00-00-000Z-msg_open.md",
+          "content": "---\nid: msg_open\nmap:\n  roots:\n    - root_node_id: n_0123456789abcdef01234567\n      sha: \"1111111111111111111111111111111111111111\"\n  members:\n    - root: 0\n      position: notes/a.md\n      depth: summary\n---\nBody\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T12-00-00-000Z-msg_snap.md",
+          "content": "---\nid: msg_snap\nkind: snapshot\nin_reply_to: msg_open\nmap:\n  roots:\n    - root_node_id: n_0123456789abcdef01234567\n      sha: \"1111111111111111111111111111111111111111\"\n  members:\n    - root: 0\n      position: notes/b.md\n      depth: summary\n    - root: 0\n      position: notes/c.md\n      depth: summary\n---\nBody\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T16-00-00-000Z-msg_empty.md",
+          "content": "---\nid: msg_empty\nkind: snapshot\nin_reply_to: msg_open\nmap:\n  roots: []\n  members: []\n---\nBody\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T17-00-00-000Z-msg_null.md",
+          "content": "---\nid: msg_null\nmap: null\n---\nNo new Map.\n"
+        }
+      ],
+      "expected": {
+        "skipped": [],
+        "warnings": [],
+        "status": "post",
+        "post": {
+          "id": "msg_empty",
+          "path": "_threads/t/2026-11-01T16-00-00-000Z-msg_empty.md",
+          "kind": "snapshot"
+        },
+        "members": [],
+        "lookback": {
+          "examined": 2,
+          "stopped": false
+        }
+      }
+    },
+    {
+      "id": "clear-survives-a-later-malformed-map",
+      "covers": [
+        "current_map_empty_map_replaces",
+        "current_map_malformed_skipped"
+      ],
+      "posts": [
+        {
+          "path": "_threads/t/2026-11-01T10-00-00-000Z-msg_open.md",
+          "content": "---\nid: msg_open\nmap:\n  roots:\n    - root_node_id: n_0123456789abcdef01234567\n      sha: \"1111111111111111111111111111111111111111\"\n  members:\n    - root: 0\n      position: notes/a.md\n      depth: summary\n---\nBody\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T12-00-00-000Z-msg_snap.md",
+          "content": "---\nid: msg_snap\nkind: snapshot\nin_reply_to: msg_open\nmap:\n  roots:\n    - root_node_id: n_0123456789abcdef01234567\n      sha: \"1111111111111111111111111111111111111111\"\n  members:\n    - root: 0\n      position: notes/b.md\n      depth: summary\n    - root: 0\n      position: notes/c.md\n      depth: summary\n---\nBody\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T16-00-00-000Z-msg_empty.md",
+          "content": "---\nid: msg_empty\nkind: snapshot\nin_reply_to: msg_open\nmap:\n  roots: []\n  members: []\n---\nBody\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T17-00-00-000Z-msg_null.md",
+          "content": "---\nid: msg_null\nmap: null\n---\nNo new Map.\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T18-00-00-000Z-msg_bad.md",
+          "content": "---\nid: msg_bad\nmap:\n  roots: invalid\n  members: []\n---\nInvalid is not a replacement.\n"
+        }
+      ],
+      "expected": {
+        "skipped": [
+          {
+            "path": "_threads/t/2026-11-01T18-00-00-000Z-msg_bad.md",
+            "id": "msg_bad",
+            "reason": "invalid_map"
+          }
+        ],
+        "warnings": [],
+        "status": "post",
+        "post": {
+          "id": "msg_empty",
+          "path": "_threads/t/2026-11-01T16-00-00-000Z-msg_empty.md",
+          "kind": "snapshot"
+        },
+        "members": [],
+        "lookback": {
+          "examined": 3,
+          "stopped": false
+        }
+      }
     }
   ]
 }
