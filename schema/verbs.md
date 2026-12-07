@@ -173,9 +173,16 @@ can confer authority, impersonate the person, or choose the audit metadata. Host
 require the host's reach, including bare and `thread:`-prefixed opaque hosted ids; a listed
 address is not reach.
 
-`validate_request` checks this grammar and reach only. **Valid is not authorized, confirmed,
-sent, saved, or loaded into a frame.** It does not parse the Agreement or decide access. The host
-retains its existing authorization and person-confirmation boundary; a draft is not a change.
+`change_context` reaches the people who read these terms, locally as well as hosted. Its act
+(`context.person_asked: ["change_context"]`) and target (`context.person_named`) MUST come from
+the person's own words in this conversation, under guard 1 below. An absent act is refused
+`not_from_person` on `request`; an unnamed target is refused on `target`, before checking reach.
+The `text` is the agent's draft for the person to confirm, not evidence that the person asked.
+
+`validate_request` checks the grammar, these person-sourced inputs and reach. **Valid is not
+authorized, confirmed, sent, saved, or loaded into a frame.** It does not parse the Agreement or
+decide access. The host MUST apply the change only on the person's press confirming the draft,
+not on model output or a request field. It retains its authorization boundary; a draft is not a change.
 Selecting terms is not consent. The request creates no new permissions, does not make a listener
 or child the person, and never derives authority from the Agreement, skills, Maps or returned names.
 
@@ -191,10 +198,11 @@ boundary MUST refuse, not fall back to `entry` or `write`. The common answer fie
 a hosted revision MUST NOT be put in `change`.
 
 Host proofs (not pure-vector claims): stale and conflicting requests leave both records unchanged;
-exact retry creates no duplicate; an unconfirmed/unauthorized request changes nothing; an unreadable
+exact retry creates no duplicate; an unconfirmed/unauthorized request changes nothing; the change is
+applied only on the person's press confirming the draft (preparing it never applies it); an unreadable
 or cross-Thread reply is refused; returned text is byte-exact. Request vectors cover field shapes,
-exact text and revision preservation, closed metadata, and reach. Frame assembly retains the
-Agreement discovery and disclosure rules in [Thread context](threads.md#context-on-either-side).
+exact text and revision preservation, closed metadata, person-sourced act and target, and reach.
+Frame assembly retains the Agreement discovery and disclosure rules in [Thread context](threads.md#context-on-either-side).
 
 ### `write`
 
@@ -304,7 +312,7 @@ act is the person's alone), `next` is `null` and `said` tells the agent to tell 
 | `keeps_time` | `write` | the target is an entry | the correcting `post` |
 | `changed_since_read` | `write` | the file moved after the last look | `look` at the target |
 | `no_identity` | `write`, `post` | the Space has no name to save under | `null` |
-| `not_from_person` | `share`, `visibility`, `publish`, `start_thread` | the act (`field: "request"`), or who or what (`target`, `with`, `from`, `grade`), did not come from the person's own words | `null` |
+| `not_from_person` | `share`, `visibility`, `publish`, `start_thread`, `change_context` | the act (`field: "request"`), or who or what (`target`, `with`, `from`, `grade`), did not come from the person's own words | `null` |
 | `person_only` | `revoke` | only the person takes back | `null` |
 | `limit_reached` | the acts that widen who can read | the day's count is used; `until` says when | `null` |
 | `redirected` | `publish` | the Space's own settings would send the push somewhere else (guard 2) | `null` |
@@ -313,9 +321,10 @@ act is the person's alone), `next` is `null` and `said` tells the agent to tell 
 
 ## The acts that reach other people, and their three guards
 
-`share`, `revoke`, `visibility`, `publish` and `start_thread` with `with` reach beyond this machine
-under the person's own authority, with nothing asking first. Three guards are **requirements** on
-every host that offers them, each with a negative vector in the manifest. "These acts" means
+`share`, `revoke`, `visibility`, `publish`, `start_thread` with `with`, and `change_context` reach
+other people under the person's own authority. A context change reaches the readers of the terms,
+on either side, and additionally requires the person's press before application. Three guards are
+**requirements** on every host that offers them, each with a negative vector in the manifest. "These acts" means
 `start_thread` only when it carries `with`: a Thread opened with nobody in it, on this computer or
 on the service, reaches nobody, and guard 1 does not apply to it (reach still does to a service
 `target`, with the literal `ideaspaces` allowed).
@@ -329,7 +338,7 @@ on the service, reaches nobody, and guard 1 does not apply to it (reach still do
    **The act itself also comes from the person** (Security's proposal of 2026-11-17; Agreed by the
    human, 2026-11-17 18:20, msg_be285071: "Agreed on act rule"). `context.person_asked` lists what
    the person asked for in this conversation:
-   `start_thread`, `share`, `publish`, `public`, `private`. A reaching request whose act is not
+   `start_thread`, `share`, `publish`, `public`, `private`, `change_context`. A reaching request whose act is not
    listed is refused `not_from_person`, `field: "request"`, before who and what are looked at;
    `visibility` counts as `public` or `private` by its value. If nothing is known, the request is
    refused. Why it goes past the guard the human accepted ("who and what"): with the nouns alone, a

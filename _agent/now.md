@@ -10,12 +10,17 @@ summary: "v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark 
 change id and one audit post. Its pure grammar and fixtures are in
 [`schema/verbs.md`](../schema/verbs.md#post-with-request-change_context) and
 [`conformance/verbs/manifest.json`](../conformance/verbs/manifest.json). Ordinary entries still
-reject `agreement`; validation never confers authority or person-confirmation. The host retains
-those checks and must prove stale/conflict refusal and exact retry without duplicate audit posts.
+reject `agreement`. The act and target must come from the person's own words; validation never
+confers authority or person-confirmation. The host applies it only on the person's press and must
+prove stale/conflict refusal and exact retry without duplicate audit posts.
 
 [Thread context](../schema/threads.md#context-on-either-side) keeps existing Agreement, sibling and
-skill disclosure rules on both sides. A launch without a Map is valid and says `Map: none`, with
-reasons and incomplete-read diagnostics retained. The selector fixtures preserve explicit clears
+skill disclosure rules on both sides. Here must use the launching reader's live read access; hidden
+parents/subthreads are neither named nor counted, and lost Thread access yields no frame, as if
+missing. A launch without a Map is valid: `Map: none` stands outside a Map block with its reason;
+a clear names its post, and real Maps show source and quoted name. Required host proofs include
+access lost before assembly and a real Map named "none". Incomplete-read diagnostics stay visible.
+The selector fixtures preserve explicit clears
 through later null or malformed Maps. No hosted storage, reader/launch adapter, native Notes or
 executable skill assets are implemented here. Package version remains 0.36.0 on this backup-only
 review branch; this is not a release or a claim that consumers accept the new request yet.

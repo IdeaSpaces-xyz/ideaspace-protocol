@@ -39,7 +39,7 @@ export const MAP_REQUESTS = ["read", "create", "add", "remove"] as const;
 export type MapRequest = (typeof MAP_REQUESTS)[number];
 
 /** The acts that reach other people under the person's authority; the three guards apply to them. */
-export const REACHING_REQUESTS: readonly PostRequest[] = ["share", "revoke", "visibility", "publish", "start_thread"];
+export const REACHING_REQUESTS: readonly PostRequest[] = ["share", "revoke", "visibility", "publish", "start_thread", "change_context"];
 
 /** The closed set of fact fields, in render order. An answer carries no field outside it. */
 export const FACT_FIELDS = [
@@ -171,8 +171,8 @@ export interface VerbContext {
   person_named?: string[];
   /**
    * The acts the person asked for in this conversation: `start_thread`, `share`, `publish`,
-   * `public`, `private`. A reaching request whose act is not listed is refused before who and what
-   * are looked at (agreed 2026-11-17). Absent reads as none: fails closed.
+   * `public`, `private`, `change_context`. A reaching request whose act is not listed is refused
+   * before who and what are looked at (agreed 2026-11-17). Absent reads as none: fails closed.
    */
   person_asked?: string[];
   /** Service addresses this conversation may name. Absent reads as none: a missing reach never widens it. */
@@ -376,6 +376,10 @@ export function validateVerbRequest(input: unknown, context: VerbContext = {}): 
         if (rest.reply_to !== undefined && (typeof rest.reply_to !== "string" || !POST_ID.test(rest.reply_to))) {
           return refuse("invalid_field", next, "reply_to");
         }
+        // Guard 1 applies locally too: changing terms reaches their readers. Draft text is not
+        // evidence of the person's request; only the host's record of their own words counts.
+        if (!(context.person_asked ?? []).includes(kind)) return refuse("not_from_person", null, "request");
+        if (!fromPerson(rest.target as string, context)) return refuse("not_from_person", null, "target");
         const target = (rest.target as string).trim();
         // Hosted ids are opaque in length and may contain more than hex; use the Thread rule.
         const hostedId = target.startsWith("thread:") ? target.slice("thread:".length) : target;
