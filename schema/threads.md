@@ -291,18 +291,22 @@ The narrow [context-change request](verbs.md#post-with-request-change_context) c
 Agreement, not these discovery rules. A text-only host may refuse a declaration it cannot resolve;
 it does not get to reinterpret `context.full`. Notes remain under `notes/`, not `_agent/notes/`.
 No `_agent/maps/` catalog is required: the current Map is derived from posts. The host's current
-people, asks and subthreads (Here) are facts, not a second hand-kept context document.
+people, asks and subthreads are facts, not a second hand-kept context document.
 
-**Here MUST be filtered by the launching reader's own live read access at assembly.** A parent or
+A **Thread context frame** here means the Agreement, current Map and facts a host supplies about
+that Thread to a reader. It prescribes no screen layout, text delimiters or session mechanism.
+The reader is the person or agent on whose behalf those reads are authorized.
+
+**These facts MUST be filtered by that reader's own live read access at assembly.** A parent or
 subthread that reader cannot read MUST be neither named nor counted. Asks MUST appear only for a
 Thread that reader can read; people MUST appear only as that Thread shows them to that reader.
 If the reader cannot read the Thread itself, the host MUST return no frame at all: no Agreement,
-Here or Map, and the same answer as for a missing Thread. An earlier successful preparation is not
+facts or Map, and the same answer as for a missing Thread. An earlier successful preparation is not
 proof of current access. This applies to every source of the frame, including cached facts.
 
-Required host proof `reader_loses_access_before_assembly`: prepare a launch for a reader who can
-read the Thread, revoke that access before assembly, then assemble. The result MUST be identical
-to a missing Thread, with no Agreement, Here, Map, hidden names or hidden counts. Also exercise a
+Required host proof `reader_loses_access_before_assembly`: prepare a context read for a reader who
+can read the Thread, revoke that access before assembly, then assemble. The result MUST be identical
+to a missing Thread, with no Agreement, Map, hidden names or hidden counts. Also exercise a
 readable Thread with an unreadable parent/subthread: neither target contributes a name or count;
 asks from unreadable Threads and people not shown to this reader do not appear. These are host
 access proofs, not claims made by the filesystem adapter or pure selector tests.
@@ -317,31 +321,25 @@ falls back to the opening post's Map and reports `stopped`; no Map is a state wi
 Thread's frame and carries no access. The `README.md` view's own `map` is the curator's lens, not the
 current Thread Map.
 
-**A launch without a Map is valid, locally and hosted.** The literal line `Map: none` MUST stand
-alone outside any Map block, with its reason on a separate line beside it. A real Map MUST render
-with its source (root and position, or address) and a quoted name, never as that no-Map line. Names
-are quoted/escaped as data so a name containing line breaks cannot manufacture a status line.
-An explicit clear instead says `Map: none (cleared by msg_…)`, with the actual clearing post id;
-this line also stands outside any Map block with its reason. These lines report state, not a Map's
-name. An unreadable Thread gets neither line: it gets no frame, as above.
+**A Thread context frame without a Map is valid, locally and hosted.** The host MUST distinguish
+complete absence, an explicit clear with its clearing post id, an incomplete read with its reason,
+and a real Map with its source (root and position, or address). A Map's name is data, never a
+status: a real Map named `none`, or with line breaks in its name, MUST NOT be represented as absence
+or a clear. No particular text spelling, quote syntax or visual layout is prescribed here. An
+unreadable Thread gets no frame, as above.
 
 The host MUST NOT invent a Map, revive a cleared one, or fetch a root to fill the gap. A selected
 empty Map (no roots and no members) clears the prior one; later absent or null `map` fields do not
 undo that clear. Preserve the clearing post as provenance. A partial/stopped read, unavailable
-opening, or malformed Map is not proof of absence: keep the reason, diagnostics and stopped flag visible alongside any no-Map line,
-never relabel it as a complete scan. This rule changes neither reach nor the own-side Map filter.
+opening, or malformed Map is not proof of absence: keep the reason, diagnostics and stopped flag
+visible with the result, never relabel it as a complete scan. This rule changes neither reach nor
+the own-side Map filter.
 
 The selector vectors in `conformance/threads/current-map.json` distinguish complete absence, an
-explicit clear, null retention, malformed input and a stopped scan. A launch adapter additionally
-proves it accepts no Map on both sides and renders the literal line with those diagnostics; the
-pure selector does not launch a session.
-
-Required launch-renderer case `map_named_none_is_a_map`: supply a non-empty current Map named
-`none`, with source address `thread:x_example` and a member. Its Map block MUST show that source
-and the quoted name `"none"`, preserve the member, and MUST NOT emit the standalone `Map: none`
-line or a cleared-state line. Contrast complete absence (`Map: none` plus reason) and an explicit
-clear by `msg_clear` (`Map: none (cleared by msg_clear)` plus reason), each outside a Map block.
-These are adapter proofs to run against the actual launch renderer, not string checks of this page.
+explicit clear, null retention, malformed input and a stopped scan. A consuming host additionally
+proves it accepts a frame without a Map on both sides, preserves those distinctions and diagnostics,
+and never treats a real Map's name as a state. Those are host presentation proofs, not a claim that
+the pure selector assembles or presents a frame.
 
 ## Authored references and Map pointers
 

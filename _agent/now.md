@@ -4,7 +4,7 @@ summary: "v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark 
 ---
 # Now
 
-## Unreleased: Thread context request (review branch)
+## Unreleased: Thread context request
 
 `post request: change_context` is an Agreement-only replacement with an expected revision, stable
 change id and one audit post. Its pure grammar and fixtures are in
@@ -15,15 +15,16 @@ confers authority or person-confirmation. The host applies it only on the person
 prove stale/conflict refusal and exact retry without duplicate audit posts.
 
 [Thread context](../schema/threads.md#context-on-either-side) keeps existing Agreement, sibling and
-skill disclosure rules on both sides. Here must use the launching reader's live read access; hidden
+skill disclosure rules on both sides. Context facts use the reader's live access; hidden
 parents/subthreads are neither named nor counted, and lost Thread access yields no frame, as if
-missing. A launch without a Map is valid: `Map: none` stands outside a Map block with its reason;
-a clear names its post, and real Maps show source and quoted name. Required host proofs include
-access lost before assembly and a real Map named "none". Incomplete-read diagnostics stay visible.
+missing. A frame without a Map is valid. Absence, a clear with its post, incomplete reads with their
+reasons and real Maps with their source stay distinguishable; a Map's name is not its state.
+Hosts prove access lost before assembly and unambiguous Map states in their own presentation.
 The selector fixtures preserve explicit clears
 through later null or malformed Maps. No hosted storage, reader/launch adapter, native Notes or
-executable skill assets are implemented here. Package version remains 0.36.0 on this backup-only
-review branch; this is not a release or a claim that consumers accept the new request yet.
+executable skill assets are implemented here. Ordinary local Agreement edits keep the existing
+`write` rules; hosts never turn a refused context-change request into a file edit. Package version
+remains 0.36.0: landing is not a release or a claim that consumers accept the new request yet.
 
 ## v0.36.0 (released 2026-12-05)
 
