@@ -131,11 +131,70 @@ not the kind's is refused `unexpected_field`, a missing one `missing_field`, an 
 | `request` | Required | Optional | What it does |
 |---|---|---|---|
 | `entry` | `target`, `body` | `reply_to` (one id or a list), `kind` (`post`, `reframe`, `correction`, `mark`), `mark`, `supersedes`, `to` (who the entry asks: one name or a list), `name`, `summary`, `map`, `tags`, `parent`, `about`, `closed`, `author` | one immutable entry under [`time.md`](time.md). Local: written, then added to history on its own, that one file, never pushed. Hosted (`thread:x_…`): sent, not retried |
+| `change_context` | `target`, `text`, `expected_revision`, `change_id` | `body`, `reply_to` (one post id) | replaces the Thread's Agreement and records one audit post; the narrow request below, not entry metadata |
 | `start_thread` | `name` | `target` (a folder, or `ideaspaces`), `summary`, `body`, `with` (one person), `parent`, `about`, `map` | opens a Thread: locally its folder, Agreement, README and opening post; on a service, a hosted Thread |
 | `share` | `target`, `with` | `grade` | asks the service to let one person (`with`, a handle or email) read `target`. `grade` is a grantable level the service names ([`access.md`](access.md)); left out, the service grants its **lowest** level; given, it is a word the person said (guard 1). History is never shared by this call |
 | `revoke` | `target`, `from` | — | **take back**: ends what `from` was given on `target`. By the person only (guard 3); the person's own take back is checked against nothing else, so it always works |
 | `visibility` | `target`, `public` (boolean) | — | makes `target` public or private |
 | `publish` | `target` (a local folder) | — | puts a local Repo on the service, **private**, with its history; it cannot be taken back. A service address as `target` is refused `invalid_field`: there is nothing to push |
+
+#### `post` with `request: change_context`
+
+This request changes **one live Thread's Agreement**, locally or hosted. It is not a new entry
+kind, a patch to arbitrary post metadata, or a hosted filesystem write. `entry` still refuses an
+`agreement` field. Sibling documents, skills, Notes, moving/importing a Thread, and executable
+assets are not part of this request.
+
+```json
+{
+  "verb": "post",
+  "request": "change_context",
+  "target": "thread:x_example",
+  "expected_revision": 3,
+  "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35",
+  "text": "---\nname: Agreement\n---\n\nOffered terms.\n",
+  "body": "Why these terms changed.",
+  "reply_to": "msg_previous"
+}
+```
+
+| Field | Shape | Meaning |
+|---|---|---|
+| `target` | address | the live Thread; the host resolves its kind and refuses a target that is not a writable Thread, including a historical pin |
+| `text` | string | the complete new Agreement, frontmatter included; exact UTF-8 text, not a body/frontmatter patch. Empty text is representable, not a delete command |
+| `expected_revision` | non-empty string, positive safe integer, or `null` | the exact token last read; `null` means absence, never unconditional overwrite. Integers are at most 9007199254740991. Tokens are opaque: do not coerce, increment, trim, or substitute a content digest |
+| `change_id` | `msg_` followed by an ASCII alphanumeric character, then ASCII alphanumerics, `_` or `-` | the caller's stable id for this change and its audit post; keep it when retrying the same request |
+| `body` | optional non-blank string | the audit post's plain Markdown reason, not the Agreement text. A value beginning with `---` after leading whitespace is refused; callers cannot smuggle frontmatter into the audit post |
+| `reply_to` | optional one `msg_…` id, same shape as `change_id` | the audit post's parent reply; the host checks it is a readable post in this same Thread |
+
+These are the only fields. In particular there is no `path`, `document`, `frontmatter`, `kind`,
+`author`, `written_by`, `confirmed`, `caller`, `parent`, `closed`, or `map` slot. No request field
+can confer authority, impersonate the person, or choose the audit metadata. Hosted targets still
+require the host's reach, including bare and `thread:`-prefixed opaque hosted ids; a listed
+address is not reach.
+
+`validate_request` checks this grammar and reach only. **Valid is not authorized, confirmed,
+sent, saved, or loaded into a frame.** It does not parse the Agreement or decide access. The host
+retains its existing authorization and person-confirmation boundary; a draft is not a change.
+Selecting terms is not consent. The request creates no new permissions, does not make a listener
+or child the person, and never derives authority from the Agreement, skills, Maps or returned names.
+
+A host offering this act MUST preserve the text exactly, compare the expected revision, and record
+the Agreement change with exactly one audit post as one logical outcome. A stale revision changes
+neither and answers `changed_since_read`; an exact retry with the same id and payload returns the
+previous outcome, never another post. Reusing the id for different text, reason or reply is a
+conflict, never a successful retry. Audit identity is the host's, never parsed from `text` or `body`.
+The host decides access, confirmation, limits, revision storage, conflict details, and transport;
+none of those are implemented by this pure request validator. A host that cannot uphold this
+boundary MUST refuse, not fall back to `entry` or `write`. The common answer fields still apply:
+`post` names the audit post, and `change` remains a full Git commit id only where Git was used;
+a hosted revision MUST NOT be put in `change`.
+
+Host proofs (not pure-vector claims): stale and conflicting requests leave both records unchanged;
+exact retry creates no duplicate; an unconfirmed/unauthorized request changes nothing; an unreadable
+or cross-Thread reply is refused; returned text is byte-exact. Request vectors cover field shapes,
+exact text and revision preservation, closed metadata, and reach. Frame assembly retains the
+Agreement discovery and disclosure rules in [Thread context](threads.md#context-on-either-side).
 
 ### `write`
 

@@ -4,6 +4,22 @@ summary: "v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark 
 ---
 # Now
 
+## Unreleased: Thread context request (review branch)
+
+`post request: change_context` is an Agreement-only replacement with an expected revision, stable
+change id and one audit post. Its pure grammar and fixtures are in
+[`schema/verbs.md`](../schema/verbs.md#post-with-request-change_context) and
+[`conformance/verbs/manifest.json`](../conformance/verbs/manifest.json). Ordinary entries still
+reject `agreement`; validation never confers authority or person-confirmation. The host retains
+those checks and must prove stale/conflict refusal and exact retry without duplicate audit posts.
+
+[Thread context](../schema/threads.md#context-on-either-side) keeps existing Agreement, sibling and
+skill disclosure rules on both sides. A launch without a Map is valid and says `Map: none`, with
+reasons and incomplete-read diagnostics retained. The selector fixtures preserve explicit clears
+through later null or malformed Maps. No hosted storage, reader/launch adapter, native Notes or
+executable skill assets are implemented here. Package version remains 0.36.0 on this backup-only
+review branch; this is not a release or a claim that consumers accept the new request yet.
+
 ## v0.36.0 (released 2026-12-05)
 
 **An ask is answered by a reply to it.** An ask is open until the one asked answers it, the asker

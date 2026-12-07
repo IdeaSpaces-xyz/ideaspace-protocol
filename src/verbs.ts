@@ -9,6 +9,8 @@
 // the words they never contain are SAID_FORBIDDEN_WORDS.
 
 import type { PathRevision } from "./local-effects.js";
+import { POST_ID } from "./post-links.js";
+import { HOSTED_THREAD_ID } from "./threads.js";
 
 export const VERBS = ["map", "look", "post", "write"] as const;
 export type Verb = (typeof VERBS)[number];
@@ -30,7 +32,7 @@ export function spellVerb(route: VerbRoute, verb: Verb): string {
 
 export const DEPTHS = ["name", "summary", "surface", "children", "full"] as const;
 
-export const POST_REQUESTS = ["entry", "start_thread", "share", "revoke", "visibility", "publish"] as const;
+export const POST_REQUESTS = ["entry", "start_thread", "change_context", "share", "revoke", "visibility", "publish"] as const;
 export type PostRequest = (typeof POST_REQUESTS)[number];
 
 export const MAP_REQUESTS = ["read", "create", "add", "remove"] as const;
@@ -131,6 +133,10 @@ const POST_FIELDS: Record<PostRequest, { required: string[]; optional: string[] 
     optional: ["reply_to", "kind", "mark", "supersedes", "to", "name", "summary", "map", "tags", "parent", "about", "closed", "author"],
   },
   start_thread: { required: ["name"], optional: ["target", "summary", "body", "with", "parent", "about", "map"] },
+  change_context: {
+    required: ["target", "expected_revision", "change_id", "text"],
+    optional: ["body", "reply_to"],
+  },
   share: { required: ["target", "with"], optional: ["grade"] },
   revoke: { required: ["target", "from"], optional: [] },
   visibility: { required: ["target", "public"], optional: [] },
@@ -351,6 +357,31 @@ export function validateVerbRequest(input: unknown, context: VerbContext = {}): 
         if (rest.reply_to !== undefined && !isNonEmptyString(rest.reply_to) && !isStringList(rest.reply_to)) return refuse("invalid_field", { verb, request: "entry" }, "reply_to");
         if (rest.to !== undefined && !isNonEmptyString(rest.to) && !isStringList(rest.to)) return refuse("invalid_field", { verb, request: "entry" }, "to");
         if (isServiceAddress(rest.target) && !inReach(rest.target as string, context)) return refuse("out_of_reach", null, "target");
+        return { status: "valid", verb, request: { ...request, request: kind } };
+      }
+      if (kind === "change_context") {
+        const next: VerbCall = { verb, request: kind };
+        // Shape only: a valid request is not permission, confirmation, or a performed change.
+        // The host resolves a live Thread, checks authority and revision, and records the audit.
+        if (typeof rest.text !== "string") return refuse("invalid_field", next, "text");
+        const revision = rest.expected_revision;
+        if (revision !== null && !isNonEmptyString(revision)
+          && !(typeof revision === "number" && Number.isSafeInteger(revision) && revision > 0)) {
+          return refuse("invalid_field", next, "expected_revision");
+        }
+        if (typeof rest.change_id !== "string" || !POST_ID.test(rest.change_id)) return refuse("invalid_field", next, "change_id");
+        if (rest.body !== undefined && (!isNonEmptyString(rest.body) || rest.body.trimStart().startsWith("---"))) {
+          return refuse("invalid_field", next, "body");
+        }
+        if (rest.reply_to !== undefined && (typeof rest.reply_to !== "string" || !POST_ID.test(rest.reply_to))) {
+          return refuse("invalid_field", next, "reply_to");
+        }
+        const target = (rest.target as string).trim();
+        // Hosted ids are opaque in length and may contain more than hex; use the Thread rule.
+        const hostedId = target.startsWith("thread:") ? target.slice("thread:".length) : target;
+        if ((HOSTED_THREAD_ID.test(hostedId) || isServiceAddress(target)) && !inReach(target, context)) {
+          return refuse("out_of_reach", null, "target");
+        }
         return { status: "valid", verb, request: { ...request, request: kind } };
       }
       if (kind === "visibility" && typeof rest.public !== "boolean") return refuse("invalid_field", { verb, request: kind }, "public");

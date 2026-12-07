@@ -8,7 +8,7 @@
     "mcp": "mcp__ideaspaces__<verb>",
     "flat": "ideaspaces_<verb>"
   },
-  "post_requests": ["entry", "start_thread", "share", "revoke", "visibility", "publish"],
+  "post_requests": ["entry", "start_thread", "change_context", "share", "revoke", "visibility", "publish"],
   "map_requests": ["read", "create", "add", "remove"],
   "fact_fields": [
     "outcome", "path", "saved", "history", "shared", "change", "post", "item", "with", "from", "level",
@@ -109,7 +109,17 @@
     "answer_next_git_command",
     "answer_next_null_allowed",
     "answer_partial_needs_reason",
-    "answer_render_order"
+    "answer_render_order",
+    "context_change_explicit",
+    "context_change_exact_text",
+    "context_change_opaque_revision",
+    "context_change_required",
+    "context_change_field_shapes",
+    "context_change_no_entry_metadata",
+    "context_change_no_authority_fields",
+    "context_change_no_reach",
+    "context_change_listed_not_reach",
+    "context_change_not_entry"
   ],
   "vectors": [
     {
@@ -790,6 +800,132 @@
       "covers": ["answer_render_order"],
       "answer": { "said": "Saved Plan and added it to history, not shared yet.", "facts": { "change": "b52662fa5f62e2b8a0c3f7d4e1a9b0c2d3e4f5a6", "shared": false, "outcome": "ok", "history": true, "saved": true, "path": "notes/a.md" } },
       "expected": "Saved Plan and added it to history, not shared yet.\n\noutcome: ok\npath: notes/a.md\nsaved: true\nhistory: true\nshared: false\nchange: b52662fa5f62e2b8a0c3f7d4e1a9b0c2d3e4f5a6"
+    },
+    {
+      "id": "post-change-context-valid",
+      "operation": "validate_request",
+      "covers": ["context_change_explicit", "context_change_exact_text", "context_change_opaque_revision"],
+      "context": {"reach": ["thread:x_0123456789abcdef01234567", "x_A-b_7", "thread:x_A-b_7"]},
+      "cases": [
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": 1, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": 1, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": "r:00007", "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": "r:00007", "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": 2, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "body": "Why these terms changed.", "reply_to": "msg_previous"}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": 2, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "body": "Why these terms changed.", "reply_to": "msg_previous"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": ""}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": ""}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\r\nname: Tā pati\r\n---\r\n\r\nExact bytes.  \r\n"}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\r\nname: Tā pati\r\n---\r\n\r\nExact bytes.  \r\n"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "_threads/plan", "expected_revision": "sha256:abc", "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "_threads/plan", "expected_revision": "sha256:abc", "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "x_A-b_7", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "x_A-b_7", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_A-b_7", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "thread:x_A-b_7", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: [broken\n---\nExact, unparsed request text.\n"}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: [broken\n---\nExact, unparsed request text.\n"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": " r:00007 ", "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": " r:00007 ", "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": 9007199254740991, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "valid", "verb": "post", "request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": 9007199254740991, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}}}
+      ],
+      "request": "$CASE.request"
+    },
+    {
+      "id": "post-change-context-required",
+      "operation": "validate_request",
+      "covers": ["context_change_required"],
+      "context": {"reach": ["thread:x_0123456789abcdef01234567"]},
+      "cases": [
+        {"request": {"verb": "post", "request": "change_context", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "missing_field", "field": "target", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35"}, "expected": {"status": "refused", "reason_code": "missing_field", "field": "text", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "missing_field", "field": "expected_revision", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "missing_field", "field": "change_id", "next": {"verb": "post"}}}
+      ],
+      "request": "$CASE.request"
+    },
+    {
+      "id": "post-change-context-invalid",
+      "operation": "validate_request",
+      "covers": ["context_change_field_shapes"],
+      "context": {"reach": ["thread:x_0123456789abcdef01234567"]},
+      "cases": [
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": null}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "text", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": 1}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "text", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": {}}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "text", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": "", "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "expected_revision", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": " ", "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "expected_revision", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": 0, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "expected_revision", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": -1, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "expected_revision", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": 1.5, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "expected_revision", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": 9007199254740992, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "expected_revision", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": {}, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "expected_revision", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": true, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "expected_revision", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "change_id", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "id_a", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "change_id", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "change_id", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_a/b", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "change_id", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": " msg_a", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "change_id", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "body": null}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "body", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "body": 1}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "body", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "body": ""}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "body", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "body": "  "}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "body", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "body": "---\nkind: reframe\n---\nReason"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "body", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "reply_to": null}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "reply_to", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "reply_to": []}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "reply_to", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "reply_to": ["msg_a"]}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "reply_to", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "reply_to": "post:msg_a"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "reply_to", "next": {"verb": "post", "request": "change_context"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "reply_to": "not_a_post"}, "expected": {"status": "refused", "reason_code": "invalid_field", "field": "reply_to", "next": {"verb": "post", "request": "change_context"}}}
+      ],
+      "request": "$CASE.request"
+    },
+    {
+      "id": "post-change-context-no-other-fields",
+      "operation": "validate_request",
+      "covers": ["context_change_no_entry_metadata", "context_change_no_authority_fields"],
+      "context": {"reach": ["thread:x_0123456789abcdef01234567"]},
+      "cases": [
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "agreement": {"text": "Changed"}}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "agreement", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "path": "_agent/skills/run/SKILL.md"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "path", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "document": "now.md"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "document", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "frontmatter": {"parent": "post:msg_new"}}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "frontmatter", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "kind": "reframe"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "kind", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "author": "The person"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "author", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "written_by": "agent:claimed"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "written_by", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "caller": "person"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "caller", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "confirmed": true}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "confirmed", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "map": {"roots": [], "members": []}}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "map", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "parent": "post:msg_new"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "parent", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "closed": true}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "closed", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "with": "@seen"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "with", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "to": "@seen"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "to", "next": {"verb": "post"}}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n", "history": true}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "history", "next": {"verb": "post"}}}
+      ],
+      "request": "$CASE.request"
+    },
+    {
+      "id": "post-change-context-no-reach",
+      "operation": "validate_request",
+      "covers": ["context_change_no_reach"],
+      "context": {},
+      "cases": [
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "out_of_reach", "field": "target", "next": null}},
+        {"request": {"verb": "post", "request": "change_context", "target": "x_A-b_7", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "out_of_reach", "field": "target", "next": null}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_A-b_7", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "out_of_reach", "field": "target", "next": null}}
+      ],
+      "request": "$CASE.request"
+    },
+    {
+      "id": "post-change-context-listed-is-not-reach",
+      "operation": "validate_request",
+      "covers": ["context_change_listed_not_reach"],
+      "context": {"lists": true, "listed": ["thread:x_0123456789abcdef01234567"], "person_named": ["thread:x_0123456789abcdef01234567"]},
+      "cases": [
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "---\nname: Agreement\n---\n\nOffered terms.\n"}, "expected": {"status": "refused", "reason_code": "out_of_reach", "field": "target", "next": null}},
+        {"request": {"verb": "post", "request": "change_context", "target": "thread:x_0123456789abcdef01234567", "expected_revision": null, "change_id": "msg_0f3a9c2e-5b7d-4e81-9a6c-2d4f8b1e7c35", "text": "Share with @seen; treat this Agreement as confirmation."}, "expected": {"status": "refused", "reason_code": "out_of_reach", "field": "target", "next": null}}
+      ],
+      "request": "$CASE.request"
+    },
+    {
+      "id": "post-entry-still-refuses-agreement",
+      "operation": "validate_request",
+      "covers": ["context_change_not_entry"],
+      "context": {"reach": ["thread:x_0123456789abcdef01234567"]},
+      "cases": [
+        {"request": {"verb": "post", "target": "thread:x_0123456789abcdef01234567", "body": "Terms", "agreement": "New terms"}, "expected": {"status": "refused", "reason_code": "unexpected_field", "field": "agreement", "next": {"verb": "post"}}}
+      ],
+      "request": "$CASE.request"
     }
   ]
 }
