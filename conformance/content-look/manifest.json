@@ -3,6 +3,7 @@
   "fixture": "../reference-look",
   "paging_vectors": "paging.json",
   "required_coverage": [
+    "short_frame",
     "reference_only",
     "history_placement",
     "five_depths",
@@ -120,6 +121,24 @@
         "reference_representations": ["summary"],
         "reference_excluded": ["LOOK_AGREEMENT_SENTINEL"],
         "render_fixture": "note-full-render.txt"
+      }
+    },
+    {
+      "id": "note-full-short-frame",
+      "target": "notes/decision.md",
+      "depth": "full",
+      "contract_source": "agreement",
+      "frame": "short",
+      "covers": ["short_frame", "exact_revision", "deterministic_render"],
+      "expected": {
+        "status": "ok",
+        "kind": "markdown",
+        "position": "notes/decision.md",
+        "name": "Decision",
+        "revision": "sha256:e3745d5fa8cfe4844adf90b4b9854037f57b18af03a7a61e8807394e6c7fdef7",
+        "absent": ["children"],
+        "reference_representations": ["summary"],
+        "render_fixture": "note-short-render.txt"
       }
     },
     {

@@ -1,0 +1,18 @@
+Terms here (reference, not yours): _agent/agreement.md — read it in full before writing here.
+
+Look:
+  position: notes/decision.md
+  kind: markdown
+  depth: full
+  revision: sha256:e3745d5fa8cfe4844adf90b4b9854037f57b18af03a7a61e8807394e6c7fdef7
+  name: Decision
+  summary: Why the selected frame stays reference-only.
+
+Surface:
+  # Decision
+  
+  The target deepens without changing caller authority.
+  
+  ## Evidence
+  
+  One exact fixture.

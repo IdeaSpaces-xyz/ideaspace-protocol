@@ -52,6 +52,7 @@ export {
 export {
   assembleContentLook,
   renderContentLook,
+  shortContentLook,
 } from "./content-look.js";
 export {
   assembleContentState,
@@ -60,6 +61,9 @@ export {
 } from "./content-state.js";
 export type { ContentState, RenderContentTailOpts } from "./content-state.js";
 export type {
+  ContentLookFrame,
+  ContentLookOmitted,
+  RenderContentLookOpts,
   AssembleContentLookOpts,
   ContentLookDirectoryChild,
   ContentLookPostHandle,

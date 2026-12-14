@@ -174,7 +174,7 @@ last-shown filename disappears, a reader refuses the stale cursor and the caller
 page one. A pinned commit holds one stable page sequence. `full` includes just the selected surface and those
 direct handles, not descendant surfaces. This is a depth and handle bound, not a Markdown byte cap.
 Every target fact has `placement: history`; the applicable Agreement/Foundation frame remains
-`contractRole: reference` and contributes no ambient tree or caller authority.
+`contractRole: reference` and contributes no ambient tree or caller authority. The renderer's `frame: short | full` (default `full`) chooses only how much of that frame is printed: `short` prints the nearest terms and a count of the rest, and no `placement` line ([`schema/content-look.md`](schema/content-look.md#frame)).
 
 A Content-look result carries a rootless projected member with portable position, requested depth,
 and observed disclosure. A consumer adds a Map root ordinal only after independently establishing a

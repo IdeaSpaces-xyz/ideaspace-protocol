@@ -45,6 +45,7 @@ const expected = [
   "conformance/content-look/manifest.json",
   "conformance/content-look/paging.json",
   "conformance/content-look/note-full-render.txt",
+  "conformance/content-look/note-short-render.txt",
   "conformance/extensions/manifest.json",
   "conformance/local-effects/manifest.json",
   "conformance/map-projection/manifest.json",

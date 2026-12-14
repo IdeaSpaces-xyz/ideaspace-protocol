@@ -18,6 +18,8 @@ interface LookVector {
   target: string;
   depth: MapDepth;
   contract_source?: ContractSource;
+  /** How much of the reference frame the render fixture shows; default full. */
+  frame?: "short" | "full";
   /** Reference Agreement representation requested; default summary. */
   agreement?: ContentRepresentation;
   max_children?: number;
@@ -161,11 +163,15 @@ describe("Content look conformance vectors", () => {
           join(conformanceRoot, vector.expected.render_fixture),
           "utf-8",
         );
-        const rendered = renderContentLook(result);
+        const rendered = renderContentLook(result, vector.frame ? { frame: vector.frame } : {});
         expect(rendered).toBe(expected.trimEnd());
-        expect(renderContentLook(result)).toBe(rendered);
-        expect(rendered).toContain("Reference terms for the Content look fixture.");
+        expect(renderContentLook(result, vector.frame ? { frame: vector.frame } : {})).toBe(rendered);
+        // The short frame names the terms to read and leaves their summaries out.
+        expect(rendered).toContain(vector.frame === "short" ? "_agent/agreement.md" : "Reference terms for the Content look fixture.");
         expect(rendered).not.toContain("LOOK_FOUNDATION_SENTINEL");
+        // The target, and so its revision, is the same at either frame.
+        const other = renderContentLook(result, { frame: vector.frame === "short" ? "full" : "short" });
+        expect(other.slice(other.indexOf("Look:")).includes(`revision: ${result.target.revision}`)).toBe(true);
       }
     });
   }
