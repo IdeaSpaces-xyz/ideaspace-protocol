@@ -858,9 +858,13 @@ function renderTarget(target: ContentLookTarget, opts: { placement?: boolean } =
         lines.push(`  ${"#".repeat(child.level)} ${child.name} (line ${child.line}${duplicate})`);
       } else {
         const suffix = child.kind === "directory" ? "/" : "";
-        const summary = child.summary ? ` — ${child.summary}` : "";
         const post = child.post ? ` [${renderPostHandle(child.post)}]` : "";
-        lines.push(`  ${child.position}${suffix}${post}${summary}`);
+        // The name the author gave it, then its summary. A name that is only the file's or folder's own
+        // name, or a post's id, is the position again and is left out.
+        const own = basename(child.position);
+        const named = child.name !== own && child.name !== basename(own, ".md") && child.name !== child.post?.id ? child.name : undefined;
+        const label = [named, child.summary !== named ? child.summary : undefined].filter(Boolean).join(" — ");
+        lines.push(`  ${child.position}${suffix}${post}${label ? ` — ${label}` : ""}`);
       }
     }
     if (target.omittedChildren) lines.push(`  … and ${target.omittedChildren} more`);

@@ -25,7 +25,7 @@
       "expected": { "status": "ok", "page": { "total": 5, "shown": 5, "order": "older" }, "first": "2026-11-01-note-0.md", "last": "2026-11-12T10-00-00-000Z-msg_mem00000002.md",
         "post_handles": { "2026-11-01-note-0.md": null, "2026-11-10T10-00-00-000Z-msg_mem00000000.md": { "id": "msg_mem00000000", "kind": "post" }, "2026-11-11T10-00-00-000Z-msg_mem00000001.md": { "id": "msg_mem00000001", "kind": "correction", "author": "Integrator" } },
         "no_warnings": true,
-        "render_contains": ["  memory/2026-11-01-note-0.md — A lesson kept as a Note.", "  memory/2026-11-10T10-00-00-000Z-msg_mem00000000.md [msg_mem00000000 · post] — Lesson 0"] }
+        "render_contains": ["  memory/2026-11-01-note-0.md — Note 0 — A lesson kept as a Note.", "  memory/2026-11-10T10-00-00-000Z-msg_mem00000000.md [msg_mem00000000 · post] — Lesson 0"] }
     },
     {
       "id": "declared-folder-entry-by-id",
@@ -75,7 +75,7 @@
       "since": "49-post.md",
       "expected": { "status": "ok", "page": { "total": 58, "shown": 8, "order": "older" }, "first": "50-post.md", "last": "57-post.md", "contains": "55-post.md",
         "post_handles": { "50-post.md": { "id": "msg_00000050-fixture", "kind": "post" }, "55-post.md": { "id": "msg_75cc2f37-e925-48e0-a801-c0ac7920c8be", "kind": "correction", "author": "Integrator" } },
-        "render_contains": ["  _threads/engine/50-post.md [msg_00000050-fixture · post] — Post 50", "  _threads/engine/55-post.md [msg_75cc2f37-e925-48e0-a801-c0ac7920c8be · correction · Integrator] — Fixed dev run"] }
+        "render_contains": ["  _threads/engine/50-post.md [msg_00000050-fixture · post] — Post 50", "  _threads/engine/55-post.md [msg_75cc2f37-e925-48e0-a801-c0ac7920c8be · correction · Integrator] — Post 55 — Fixed dev run"] }
     },
     {
       "id": "thread-newer-page",
