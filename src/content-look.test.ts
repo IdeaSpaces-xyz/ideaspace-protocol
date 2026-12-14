@@ -182,6 +182,27 @@ describe("Content look", () => {
     const short = renderContentLook(ok(await assembleContentLook({ position: join(root, "n.md"), depth: "name", contractSource: "foundation" })), { frame: "short" });
     expect(short).toContain("Terms here (reference, not yours): _agent/foundation.md.");
     expect(short).toContain("Behind frame full: 1 more contract file, and the Focus lines.");
+  it("lists a Thread's posts by the name their author gave them, then their summary, and leaves out a name that is only an id", async () => {
+    const root = await agreementRoot();
+    const thread = join(root, "_threads", "t");
+    await write(join(thread, "README.md"), "---\nname: T\n---\n# T");
+    await write(join(thread, "2026-12-01T10-00-00-000Z-a.md"), "---\nid: msg_aaaaaaaa\ndate: 2026-12-01T10:00:00.000Z\nname: \"AX, to d-pm: stage 1 done\"\nsummary: 160 runs, Claude and Pi.\n---\nBody");
+    await write(join(thread, "2026-12-01T11-00-00-000Z-b.md"), "---\nid: msg_bbbbbbbb\ndate: 2026-12-01T11:00:00.000Z\nname: Same\nsummary: Same\n---\nBody");
+    await write(join(thread, "2026-12-01T12-00-00-000Z-c.md"), "---\nid: msg_cccccccc\ndate: 2026-12-01T12:00:00.000Z\nsummary: Only a summary.\n---\nBody");
+    const rendered = renderContentLook(ok(await assembleContentLook({ position: thread, depth: "children" })));
+    expect(rendered).toContain("\n  _threads/t/2026-12-01T10-00-00-000Z-a.md [msg_aaaaaaaa · post] — AX, to d-pm: stage 1 done — 160 runs, Claude and Pi.\n");
+    expect(rendered).toContain("\n  _threads/t/2026-12-01T11-00-00-000Z-b.md [msg_bbbbbbbb · post] — Same\n");
+    // No name given: the id the protocol falls back to is not a name.
+    expect(rendered).toContain("\n  _threads/t/2026-12-01T12-00-00-000Z-c.md [msg_cccccccc · post] — Only a summary.");
+  });
+
+  it("an ordinary folder's listing is unchanged: file names and summaries", async () => {
+    const root = await agreementRoot();
+    const docs = join(root, "docs");
+    await write(join(docs, "README.md"), "---\nname: Docs\n---\n# Docs");
+    await write(join(docs, "named.md"), "---\nname: A named Note\nsummary: What it says.\n---\n# Body");
+    const rendered = renderContentLook(ok(await assembleContentLook({ position: docs, depth: "children" })));
+    expect(rendered).toContain("\n  docs/named.md — What it says.");
   });
 
   it("reads directory surface and children without treating README as a child", async () => {
