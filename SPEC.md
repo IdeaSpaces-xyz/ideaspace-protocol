@@ -363,7 +363,7 @@ Plus a diff-as-Note: the interpretation of a change, captured as a searchable No
 
 The shape includes one language-neutral boundary for safely maintaining local Markdown and Git history. It defines two effects and one read-only concurrency fact:
 
-- `write_markdown` atomically creates or updates one UTF-8 `.md` file, preserves extensible frontmatter by default, and may stage exactly that path;
+- `write_markdown` atomically creates or updates one UTF-8 `.md` file, preserves extensible frontmatter by default (byte for byte when the patch names no key), and may stage exactly that path;
 - `commit_paths` revalidates and commits one caller-supplied exact path set without consuming or changing unrelated worktree/index state;
 - `path_revision` reports one path's opaque worktree/index/HEAD blob triple.
 

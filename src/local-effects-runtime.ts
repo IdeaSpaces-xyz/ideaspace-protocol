@@ -712,10 +712,39 @@ async function prepareMarkdown(
 function renderMarkdown(existing: string | null, request: WriteMarkdownRequest): string {
   const mode = request.frontmatter.mode ?? "preserve";
   const fields = mode === "preserve" ? parseExistingFrontmatter(existing) : {};
+  // A patch that names no key changes no field, so the block that is there stays as it is, byte
+  // for byte: its quotes, comments, key order and spacing. The block was parsed above, so a
+  // malformed one has already been refused.
+  if (mode === "preserve" && existing !== null && !Object.keys(request.frontmatter.set).length &&
+      !request.frontmatter.remove.length) {
+    const block = leadingFrontmatterBlock(existing);
+    if (block !== null) return `${block}${request.body}`;
+  }
   for (const key of request.frontmatter.remove) delete fields[key];
   Object.assign(fields, request.frontmatter.set);
   const yaml = stringify(fields, { lineWidth: 0 }).trimEnd();
   return `---\n${yaml}\n---\n${request.body}`;
+}
+
+/**
+ * The existing leading frontmatter block as written, from its opening `---` through the end of its
+ * closing `---` line, with that line's own ending (one is added, in the file's style, when the
+ * closing line is the last of the file). `null` when the file has no leading block.
+ */
+function leadingFrontmatterBlock(content: string): string | null {
+  if (!content.startsWith("---\n") && !content.startsWith("---\r\n")) return null;
+  let start = content.indexOf("\n") + 1;
+  while (start <= content.length) {
+    const newline = content.indexOf("\n", start);
+    const end = newline < 0 ? content.length : newline;
+    if (content.slice(start, end).replace(/\r$/, "").trimEnd() === "---") {
+      if (newline >= 0) return content.slice(0, newline + 1);
+      return `${content}${content.startsWith("---\r\n") ? "\r\n" : "\n"}`;
+    }
+    if (newline < 0) return null;
+    start = newline + 1;
+  }
+  return null;
 }
 
 function parseExistingFrontmatter(content: string | null): Record<string, unknown> {

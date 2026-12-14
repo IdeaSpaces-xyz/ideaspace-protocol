@@ -113,9 +113,9 @@ In `preserve` mode:
 3. retain every key not named by `set` or `remove`;
 4. remove named keys, then apply `set` values.
 
-Preservation is semantic. Unknown scalar, list, and map values survive; comments, quoting, key order, anchors, and scalar style need not. In `replace` mode existing frontmatter is not parsed and the result contains only `set`; this is the explicit repair path.
+Preservation is semantic. Unknown scalar, list, and map values survive; comments, quoting, key order, anchors, and scalar style need not. **One case is exact:** when `set` is empty and `remove` is empty, no field changes, so an existing leading block is kept byte for byte (its quotes, comments, key order, spacing and line endings) and only `body` is replaced. The block is still parsed first, so malformed, duplicate-key, and non-map frontmatter is refused as before. If the block's closing `---` is the last line of the file, the file's own line ending is added so `body` starts on a line of its own. In `replace` mode existing frontmatter is not parsed and the result contains only `set`; this is the explicit repair path.
 
-The implementation renders exactly one leading frontmatter block and appends `body` unchanged. It atomically replaces the final file in the destination directory. A failed replacement MUST NOT expose a torn document. If `stage` is true, it then stages exactly `path`.
+The implementation renders exactly one leading frontmatter block (or, for an empty patch over an existing block, keeps that block as it is) and appends `body` unchanged. It atomically replaces the final file in the destination directory. A failed replacement MUST NOT expose a torn document. If `stage` is true, it then stages exactly `path`.
 
 A completed atomic replacement followed by a staging failure is `partial`, not `error`. The implementation MUST NOT undo another writer's index state while attempting recovery.
 
