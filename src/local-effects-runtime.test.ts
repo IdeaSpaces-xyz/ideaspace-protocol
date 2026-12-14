@@ -143,6 +143,24 @@ describe("TypeScript local-effect reference", () => {
     expect(await readFile(join(fixture.root, "note.md"), "utf8")).toBe(manifest.contents.v2);
   });
 
+  it("writes no block for no fields, except in front of a body whose first line is ---", async () => {
+    const fixture = await materializeFixture({ head: {}, index: {}, worktree: {}, ignore: [] });
+    for (const [path, mode, body, expected] of [
+      ["plain.md", "preserve", "# A\n", "# A\n"],
+      ["replaced.md", "replace", "# B\n", "# B\n"],
+      ["rule.md", "preserve", "---\n\nthe rule above is not a block\n", "---\n{}\n---\n---\n\nthe rule above is not a block\n"],
+    ] as const) {
+      const revision = await requiredRevision(fixture, path);
+      const result = await writeMarkdown(
+        { operation: "write_markdown", root: fixture.root, path, expected_revision: revision,
+          frontmatter: { mode, set: {}, remove: [] }, body, stage: false },
+        { git: fixture.runner, filesystem: nodeLocalEffectFileSystem },
+      );
+      expect(result.status, path).toBe("ok");
+      expect(await readFile(join(fixture.root, path), "utf8"), path).toBe(expected);
+    }
+  });
+
   it("rechecks commit CAS immediately before exact-path staging", async () => {
     const fixture = await materializeFixture({
       head: { "note.md": { content: "v1" } },

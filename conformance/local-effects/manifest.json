@@ -11,7 +11,9 @@
     "frontmatter-malformed": "---\nname: [broken\n---\n# Old\n",
     "frontmatter-duplicate": "---\nname: One\nname: Two\n---\n# Old\n",
     "frontmatter-list": "---\n- not\n- a map\n---\n# Old\n",
-    "outside": "outside\n"
+    "outside": "outside\n",
+    "frontmatter-styled": "---\nname: \"Quoted Name\"\n# a comment the author kept\nsummary:   spaced   out\ntags: [b, a]\n---\n# Old body\n",
+    "frontmatter-styled-new-body": "---\nname: \"Quoted Name\"\n# a comment the author kept\nsummary:   spaced   out\ntags: [b, a]\n---\n# New body\n"
   },
   "required_coverage": [
     "unicode_create",
@@ -26,6 +28,8 @@
     "tracked_ignored_commit",
     "frontmatter_preserve_unknown",
     "frontmatter_remove",
+    "frontmatter_empty_patch_byte_exact",
+    "frontmatter_no_fields_no_block",
     "frontmatter_malformed_refusal",
     "frontmatter_duplicate_refusal",
     "frontmatter_non_map_refusal",
@@ -118,6 +122,122 @@
               "index": "frontmatter-rich",
               "head": "frontmatter-rich"
             }
+          },
+          "unchanged": []
+        }
+      }
+    },
+    {
+      "id": "write-empty-patch-keeps-frontmatter-bytes",
+      "covers": ["frontmatter_empty_patch_byte_exact"],
+      "initial": {
+        "head": { "notes/styled.md": { "content": "frontmatter-styled" } },
+        "index": { "notes/styled.md": { "content": "frontmatter-styled" } },
+        "worktree": { "notes/styled.md": { "content": "frontmatter-styled" } },
+        "ignore": []
+      },
+      "request": {
+        "operation": "write_markdown",
+        "root": "$ROOT",
+        "path": "notes/styled.md",
+        "expected_revision": { "$revision": "reviewed", "path": "notes/styled.md" },
+        "frontmatter": { "mode": "preserve", "set": {}, "remove": [] },
+        "body": "# New body\n",
+        "stage": false
+      },
+      "expected": {
+        "result": { "status": "ok", "affected_paths": ["notes/styled.md"] },
+        "facts": {
+          "paths": {
+            "notes/styled.md": {
+              "worktree": "frontmatter-styled-new-body",
+              "index": "frontmatter-styled",
+              "head": "frontmatter-styled"
+            }
+          },
+          "unchanged": []
+        }
+      }
+    },
+    {
+      "id": "write-new-note-with-no-fields-has-no-block",
+      "covers": ["frontmatter_no_fields_no_block"],
+      "initial": {
+        "head": {},
+        "index": {},
+        "worktree": {},
+        "ignore": []
+      },
+      "request": {
+        "operation": "write_markdown",
+        "root": "$ROOT",
+        "path": "notes/plain.md",
+        "expected_revision": { "$revision": "reviewed", "path": "notes/plain.md" },
+        "frontmatter": { "mode": "preserve", "set": {}, "remove": [] },
+        "body": "# New\n",
+        "stage": false
+      },
+      "expected": {
+        "result": { "status": "ok", "affected_paths": ["notes/plain.md"] },
+        "facts": {
+          "paths": {
+            "notes/plain.md": { "worktree": "new-note" }
+          },
+          "unchanged": []
+        }
+      }
+    },
+    {
+      "id": "write-removing-the-last-key-leaves-no-block",
+      "covers": ["frontmatter_no_fields_no_block"],
+      "initial": {
+        "head": { "notes/plain.md": { "content": "unicode-old" } },
+        "index": { "notes/plain.md": { "content": "unicode-old" } },
+        "worktree": { "notes/plain.md": { "content": "unicode-old" } },
+        "ignore": []
+      },
+      "request": {
+        "operation": "write_markdown",
+        "root": "$ROOT",
+        "path": "notes/plain.md",
+        "expected_revision": { "$revision": "reviewed", "path": "notes/plain.md" },
+        "frontmatter": { "mode": "preserve", "set": {}, "remove": ["name"] },
+        "body": "# New\n",
+        "stage": false
+      },
+      "expected": {
+        "result": { "status": "ok", "affected_paths": ["notes/plain.md"] },
+        "facts": {
+          "paths": {
+            "notes/plain.md": { "worktree": "new-note" }
+          },
+          "unchanged": []
+        }
+      }
+    },
+    {
+      "id": "write-empty-patch-over-a-note-with-no-block-adds-none",
+      "covers": ["frontmatter_no_fields_no_block"],
+      "initial": {
+        "head": { "notes/plain.md": { "content": "v1" } },
+        "index": { "notes/plain.md": { "content": "v1" } },
+        "worktree": { "notes/plain.md": { "content": "v1" } },
+        "ignore": []
+      },
+      "request": {
+        "operation": "write_markdown",
+        "root": "$ROOT",
+        "path": "notes/plain.md",
+        "expected_revision": { "$revision": "reviewed", "path": "notes/plain.md" },
+        "frontmatter": { "mode": "preserve", "set": {}, "remove": [] },
+        "body": "v2\n",
+        "stage": false
+      },
+      "expected": {
+        "result": { "status": "ok", "affected_paths": ["notes/plain.md"] },
+        "facts": {
+          "paths": {
+            "notes/plain.md": { "worktree": "v2" }
           },
           "unchanged": []
         }
