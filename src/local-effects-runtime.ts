@@ -722,6 +722,9 @@ function renderMarkdown(existing: string | null, request: WriteMarkdownRequest):
   }
   for (const key of request.frontmatter.remove) delete fields[key];
   Object.assign(fields, request.frontmatter.set);
+  // No fields, no block: an empty `{}` block is something every reader would have to skip. The one
+  // exception is a body whose first line is `---`, which a reader would take for the block's opening.
+  if (!Object.keys(fields).length && !/^---[ \t]*(\r?\n|$)/.test(request.body)) return request.body;
   const yaml = stringify(fields, { lineWidth: 0 }).trimEnd();
   return `---\n${yaml}\n---\n${request.body}`;
 }
