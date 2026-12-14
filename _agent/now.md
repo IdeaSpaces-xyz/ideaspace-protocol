@@ -1,10 +1,33 @@
 ---
 name: Now
-summary: "v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one. The CLI pins v0.34.0."
+summary: "v0.37.0, released 2026-12-14: a look's reference frame can be short (`frame: short | full`, default full); a write with no field to set keeps the frontmatter block byte for byte and writes no empty `{}` block; a Thread's listing shows each post's name before its summary; and the Thread context request (`post request: change_context`). v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one. The CLI pins v0.34.0."
 ---
 # Now
 
-## Unreleased: Thread context request
+## v0.37.0 (released 2026-12-14)
+
+**A look's frame can be short.** `renderContentLook(result, { frame: "short" | "full" })`, default `full`, so a host
+that does not pass it renders as it did. `short` prints the nearest terms to read before writing
+(`Terms here (reference, not yours): <path> — read it in full before writing here.`), one line counting
+what the full frame holds, and the target without its `placement` line (placement names where text sits
+in a prompt, not whether a file is in Git; the target still carries it). `shortContentLook(result)` gives a
+host that returns data the same cut. Contract: [`schema/content-look.md`](../schema/content-look.md#frame); vector
+`note-full-short-frame`. A host passes `short` and a name read in a Space with fifteen skills drops from
+4.9 KB to 0.8 KB.
+
+**A Thread's listing shows each post's name.** A child is listed as ` — <name> — <summary>`; a name that
+is only the file's own name or a post's id is left out, and a summary equal to the name is not repeated.
+**This changes the `full` rendering of a Thread listing too**, so a host that compares its output with
+another host's sees the difference until both take 0.37.0. An ordinary folder's listing is unchanged.
+
+**`write_markdown` keeps what it was not asked to change.** When `set` and `remove` are both empty the existing
+frontmatter block is kept byte for byte (quotes, comments, key order, line endings), and only `body` is
+replaced; a malformed block is still refused. When the resulting fields are empty no block is written, so a
+Note of no fields no longer gains an empty `{}` block (a `body` whose first line is `---` keeps one in front of it).
+**An implementation that re-rendered an empty patch, or wrote `{}`, was conformant before and is not now.**
+Four vectors, coverage `frontmatter_empty_patch_byte_exact` and `frontmatter_no_fields_no_block`.
+
+### Thread context request (landed in #124, released here)
 
 `post request: change_context` is an Agreement-only replacement with an expected revision, stable
 change id and one audit post. Its pure grammar and fixtures are in
@@ -23,8 +46,7 @@ Hosts prove access lost before assembly and unambiguous Map states in their own 
 The selector fixtures preserve explicit clears
 through later null or malformed Maps. No hosted storage, reader/launch adapter, native Notes or
 executable skill assets are implemented here. Ordinary local Agreement edits keep the existing
-`write` rules; hosts never turn a refused context-change request into a file edit. Package version
-remains 0.36.0: landing is not a release or a claim that consumers accept the new request yet.
+`write` rules; hosts never turn a refused context-change request into a file edit. Landing was not a release; 0.37.0 is the release that carries it, and hosts still prove the person's press themselves.
 
 ## v0.36.0 (released 2026-12-05)
 
