@@ -346,17 +346,85 @@ function pageNames(names: string[], limit: number, cursor: string | undefined, o
     ...(remaining && shown.length ? { nextCursor: shown.at(-1)! } : {}) } };
 }
 
-/** Render the canonical reference frame followed by exactly one target representation. */
-export function renderContentLook(result: ContentLookResult): string {
+/**
+ * How much of the reference frame a look carries. `full` is the whole frame: the Focus lines, every
+ * Agreement in scope and every skill. `short` keeps the nearest Agreement and counts the rest.
+ */
+export type ContentLookFrame = "short" | "full";
+
+export interface RenderContentLookOpts {
+  /** Defaults to `full`: the frame as the protocol has always rendered it. */
+  frame?: ContentLookFrame;
+}
+
+/** What a short frame left out, counted: contract entries beside the nearest, and skills. */
+export interface ContentLookOmitted {
+  contract: number;
+  skills: number;
+}
+
+/**
+ * The short reference frame of a look: the nearest Agreement kept (or, for a Foundation read, the
+ * Foundation), every other contract entry and every skill dropped from `reference` and counted.
+ * The target is untouched, so its revision is the same at either frame. Pure.
+ */
+export function shortContentLook(result: ContentLookManifest): { result: ContentLookManifest; omitted: ContentLookOmitted } {
+  const { contract, skills } = result.reference;
+  const nearest = nearestTerms(contract);
+  const kept = nearest ? [nearest] : [];
+  return {
+    result: { ...result, reference: { ...result.reference, contract: kept, skills: [] } },
+    omitted: { contract: contract.length - kept.length, skills: skills.length },
+  };
+}
+
+function nearestTerms<T extends { name: string }>(contract: T[]): T | undefined {
+  // The shallowest level is listed first, so the nearest Agreement is the last one named so.
+  for (const name of ["agreement", "foundation"]) {
+    for (let index = contract.length - 1; index >= 0; index--) if (contract[index]!.name === name) return contract[index];
+  }
+  return undefined;
+}
+
+/**
+ * Render the reference frame followed by exactly one target representation. With `frame: "short"`
+ * the frame is the nearest terms to read before writing and a line counting what the full frame
+ * holds; the target block stays as it is, without its `placement` line, which names where the text
+ * sits in a prompt and says nothing about Git.
+ */
+export function renderContentLook(result: ContentLookResult, opts: RenderContentLookOpts = {}): string {
   if ("postId" in result) {
     return `Look: ${result.position}\n  post: ${result.postId}\n  status: ${result.status} — ${result.reason}`;
   }
   if (result.status !== "ok") {
     return renderContentFocus({ ...result, kind: "content-focus" });
   }
+  if (opts.frame === "short") {
+    const { result: short, omitted } = shortContentLook(result);
+    const frame = renderShortFrame(short.reference, omitted);
+    const target = renderTarget(short.target, { placement: false });
+    return frame ? `${frame}\n\n${target}` : target;
+  }
   const reference = renderContentFocus(result.reference);
   const target = renderTarget(result.target);
   return reference ? `${reference}\n\n${target}` : target;
+}
+
+function renderShortFrame(reference: ContentFocusManifest, omitted: ContentLookOmitted): string {
+  const lines: string[] = [];
+  const nearest = reference.contract[0];
+  const agreement = nearest?.name === "agreement";
+  if (nearest) {
+    const where = relative(reference.spaceRoot, nearest.path).split(sep).join("/");
+    lines.push(`Terms here (reference, not yours): ${where}${agreement ? " — read it in full before writing here." : "."}`);
+  }
+  const kind = agreement ? "Agreement" : "contract file";
+  const behind = [
+    omitted.contract > 0 ? `${omitted.contract} more ${kind}${omitted.contract === 1 ? "" : "s"}` : "",
+    omitted.skills > 0 ? `${omitted.skills} skill${omitted.skills === 1 ? "" : "s"}` : "",
+  ].filter(Boolean);
+  if (behind.length) lines.push(`Behind frame full: ${behind.join(", ")}, and the Focus lines.`);
+  return lines.join("\n");
 }
 
 async function readMarkdownTarget(
@@ -752,14 +820,14 @@ function renderPostHandle(post: ContentLookPostHandle): string {
   return [post.id, post.kind, ...(post.author ? [post.author] : [])].join(" · ");
 }
 
-function renderTarget(target: ContentLookTarget): string {
+function renderTarget(target: ContentLookTarget, opts: { placement?: boolean } = {}): string {
   const lines = [
     "Look:",
     `  position: ${target.position}`,
     `  kind: ${target.kind}`,
     `  depth: ${target.depth}`,
     `  revision: ${target.revision}`,
-    "  placement: history",
+    ...(opts.placement === false ? [] : ["  placement: history"]),
     `  name: ${target.name}`,
   ];
   if (target.post) lines.push(`  post: ${renderPostHandle(target.post)}`);

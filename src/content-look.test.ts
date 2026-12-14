@@ -7,6 +7,7 @@ import { join } from "node:path";
 import {
   assembleContentLook,
   renderContentLook,
+  shortContentLook,
   type ContentLookManifest,
 } from "./content-look.js";
 
@@ -120,6 +121,67 @@ describe("Content look", () => {
     expect(withTerms.reference.contract[0]).toMatchObject({ name: "agreement", representation: "full" });
     expect(renderContentLook(withTerms)).toContain("REFERENCE TERMS");
     expect(withTerms.target.revision).toBe(full.target.revision);
+  });
+
+  it("renders a short frame: the nearest terms, a count of the rest, no prompt placement", async () => {
+    const root = await agreementRoot();
+    await write(join(root, "_agent", "skills", "alpha.md"), "---\nname: alpha\ndescription: Use when alpha.\n---\n# alpha");
+    await write(join(root, "_agent", "skills", "beta.md"), "---\nname: beta\ndescription: Use when beta.\n---\n# beta");
+    await write(join(root, "inner", "_agent", "agreement.md"), "---\nsummary: INNER SUMMARY.\n---\n# Inner");
+    const note = join(root, "inner", "page.md");
+    await write(note, "---\nname: Page\nsummary: A page.\n---\n# Page");
+    const full = ok(await assembleContentLook({ position: note, depth: "name" }));
+
+    const short = renderContentLook(full, { frame: "short" });
+    expect(short).toBe([
+      "Terms here (reference, not yours): inner/_agent/agreement.md — read it in full before writing here.",
+      "Behind frame full: 1 more Agreement, 2 skills, and the Focus lines.",
+      "",
+      "Look:",
+      "  position: inner/page.md",
+      "  kind: markdown",
+      "  depth: name",
+      `  revision: ${full.target.revision}`,
+      "  name: Page",
+    ].join("\n"));
+    for (const left of ["Focus:", "Operating skills:", "INNER SUMMARY", "contract role", "placement"]) expect(short).not.toContain(left);
+
+    // The default, and `full`, are the frame the protocol has always rendered.
+    expect(renderContentLook(full)).toBe(renderContentLook(full, { frame: "full" }));
+    expect(renderContentLook(full)).toContain("Operating skills:");
+    expect(renderContentLook(full)).toContain("  placement: history");
+
+    // The result for a JSON caller: the same target and revision, a reference with the nearest terms only.
+    const trimmed = shortContentLook(full);
+    expect(trimmed.omitted).toEqual({ contract: 1, skills: 2 });
+    expect(trimmed.result.reference.contract.map((entry) => entry.path.endsWith("inner/_agent/agreement.md"))).toEqual([true]);
+    expect(trimmed.result.reference.skills).toEqual([]);
+    expect(trimmed.result.target).toBe(full.target);
+    expect(full.reference.skills).toHaveLength(2);
+  });
+
+  it("a short frame with nothing behind it has no count line, and one with no terms has no frame", async () => {
+    const root = await agreementRoot();
+    const note = join(root, "notes", "a.md");
+    await write(note, "---\nname: A\n---\n# A");
+    const one = renderContentLook(ok(await assembleContentLook({ position: note, depth: "name" })), { frame: "short" });
+    expect(one.split("\n")[0]).toBe("Terms here (reference, not yours): _agent/agreement.md — read it in full before writing here.");
+    expect(one).not.toContain("Behind frame full");
+
+    const bare = join(tmp, "bare");
+    await write(join(bare, "b.md"), "---\nname: B\n---\n# B");
+    const none = renderContentLook(ok(await assembleContentLook({ position: join(bare, "b.md"), depth: "name" })), { frame: "short" });
+    expect(none.startsWith("Look:\n  position: b.md")).toBe(true);
+  });
+
+  it("a short frame names a Foundation as the terms when only a Foundation is read", async () => {
+    const root = join(tmp, "old");
+    await write(join(root, "_agent", "foundation.md"), "---\nsummary: Old terms.\n---\n# Foundation");
+    await write(join(root, "_agent", "guide.md"), "---\nsummary: Guide.\n---\n# Guide");
+    await write(join(root, "n.md"), "---\nname: N\n---\n# N");
+    const short = renderContentLook(ok(await assembleContentLook({ position: join(root, "n.md"), depth: "name", contractSource: "foundation" })), { frame: "short" });
+    expect(short).toContain("Terms here (reference, not yours): _agent/foundation.md.");
+    expect(short).toContain("Behind frame full: 1 more contract file, and the Focus lines.");
   });
 
   it("reads directory surface and children without treating README as a child", async () => {
