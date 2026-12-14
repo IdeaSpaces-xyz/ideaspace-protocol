@@ -379,7 +379,9 @@ export function shortContentLook(result: ContentLookManifest): { result: Content
 }
 
 function nearestTerms<T extends { name: string }>(contract: T[]): T | undefined {
-  // The shallowest level is listed first, so the nearest Agreement is the last one named so.
+  // The shallowest level is listed first, so the nearest Agreement is the last one named so. That order is
+  // the Content frame's own (`assembleContentFocus` walks from the space root down to the target), and the
+  // unit test "renders a short frame" fails if it ever changes.
   for (const name of ["agreement", "foundation"]) {
     for (let index = contract.length - 1; index >= 0; index--) if (contract[index]!.name === name) return contract[index];
   }
@@ -410,6 +412,7 @@ export function renderContentLook(result: ContentLookResult, opts: RenderContent
   return reference ? `${reference}\n\n${target}` : target;
 }
 
+/** `reference` is the result of `shortContentLook`: its contract holds at most the one nearest entry. */
 function renderShortFrame(reference: ContentFocusManifest, omitted: ContentLookOmitted): string {
   const lines: string[] = [];
   const nearest = reference.contract[0];
