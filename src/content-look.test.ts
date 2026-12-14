@@ -182,6 +182,8 @@ describe("Content look", () => {
     const short = renderContentLook(ok(await assembleContentLook({ position: join(root, "n.md"), depth: "name", contractSource: "foundation" })), { frame: "short" });
     expect(short).toContain("Terms here (reference, not yours): _agent/foundation.md.");
     expect(short).toContain("Behind frame full: 1 more contract file, and the Focus lines.");
+  });
+
   it("lists a Thread's posts by the name their author gave them, then their summary, and leaves out a name that is only an id", async () => {
     const root = await agreementRoot();
     const thread = join(root, "_threads", "t");
