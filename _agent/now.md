@@ -11,7 +11,9 @@ summary: "v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian'
 - **Local effects: `ideaspaces-local-effects/v2`.** The manifest's `format` is now `v2`. In 0.37.0 the meaning of
   `write_markdown` changed under `v1`: an empty patch keeps the frontmatter block byte for byte, and a Note of
   no fields gets no `{}` block. An implementation that passed `v1` by re-rendering an empty patch, or by writing
-  `{}`, was conformant and is not under `v2`; four vectors fail it. (0.36.0 renamed the ask cases to `v3` for the
+  `{}`, was conformant and is not under `v2`; four vectors fail it (`write-empty-patch-keeps-frontmatter-bytes`,
+  `write-new-note-with-no-fields-has-no-block`, `write-removing-the-last-key-leaves-no-block`,
+  `write-empty-patch-over-a-note-with-no-block-adds-none`). (0.36.0 renamed the ask cases to `v3` for the
   same kind of change.) The vectors are the 0.37.0 ones; only the name moved.
 - **One implementation here is not yet shown to pass them: the desktop app's Rust runtime of local effects.** It
   keeps its own copy of the vectors from before 0.37.0 (25 vectors, `v1`), so it was not run against the four

@@ -200,6 +200,18 @@ describe("Content look", () => {
     expect(short).toContain("Behind frame full: 1 more contract file, and the Focus lines.");
   });
 
+  it("a short frame keeps a Foundation's line when agreement: full is asked, since a Foundation is not loaded in full by it", async () => {
+    const root = join(tmp, "old-full");
+    await write(join(root, "_agent", "foundation.md"), "---\nsummary: Old terms.\n---\n# Foundation");
+    await write(join(root, "_agent", "guide.md"), "---\nsummary: Guide.\n---\n# Guide");
+    await write(join(root, "n.md"), "---\nname: N\n---\n# N");
+    const loaded = ok(await assembleContentLook({ position: join(root, "n.md"), depth: "name", contractSource: "foundation", agreement: "full" }));
+    expect(loaded.reference.contract[0]?.representation).not.toBe("full");
+    const short = renderContentLook(loaded, { frame: "short" });
+    expect(short.split("\n")[0]).toBe("Terms here (reference, not yours): _agent/foundation.md.");
+    expect(short).not.toContain("Loaded in full");
+  });
+
   it("lists a Thread's posts by the name their author gave them, then their summary, and leaves out a name that is only an id", async () => {
     const root = await agreementRoot();
     const thread = join(root, "_threads", "t");

@@ -259,7 +259,7 @@ A manifest has:
 - `required_coverage`, the behavior tags every runner must execute;
 - `vectors`, each with a unique `id`, `covers`, `initial`, `request`, and `expected`.
 
-**Version history.** `v2` replaces `v1` (0.37.0 and before). The meaning changed in 0.37.0, so the cases have a new name: under `v1` a `write_markdown` with an empty patch could re-render the frontmatter block and a Note of no fields could gain an empty `{}` block; under `v2` the block is kept byte for byte and no empty block is written. An implementation that passed `v1` by re-rendering an empty patch, or by writing `{}`, fails four `v2` vectors (`frontmatter_empty_patch_byte_exact`, `frontmatter_no_fields_no_block`).
+**Version history.** `v2` replaces `v1` (0.37.0 and before). The meaning changed in 0.37.0, so the cases have a new name: under `v1` a `write_markdown` with an empty patch could re-render the frontmatter block and a Note of no fields could gain an empty `{}` block; under `v2` the block is kept byte for byte and no empty block is written. An implementation that passed `v1` by re-rendering an empty patch, or by writing `{}`, fails four `v2` vectors: `write-empty-patch-keeps-frontmatter-bytes`, `write-new-note-with-no-fields-has-no-block`, `write-removing-the-last-key-leaves-no-block` and `write-empty-patch-over-a-note-with-no-block-adds-none` (coverage `frontmatter_empty_patch_byte_exact` and `frontmatter_no_fields_no_block`).
 
 A vector may carry a non-empty `cases` array for a strict input matrix. Each case is materialized independently; a string value of the form `$CASE.<field>` in `initial`, `request`, or `expected` is replaced by that case's field. There is no inheritance between cases or vectors.
 
