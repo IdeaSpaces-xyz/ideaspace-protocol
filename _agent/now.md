@@ -1,8 +1,48 @@
 ---
 name: Now
-summary: "v0.37.0, released 2026-12-14: a look's reference frame can be short (`frame: short | full`, default full); a write with no field to set keeps the frontmatter block byte for byte and writes no empty `{}` block; a Thread's listing shows each post's name before its summary; and the Thread context request (`post request: change_context`). v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one."
+summary: "v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian's read of 0.37.0): local-effects cases are now ideaspaces-local-effects/v2; a short look frame says when an Agreement was loaded in full and not printed; the writing skill says a summary is only as good as it is current. v0.37.0, released 2026-12-14: a look's reference frame can be short (`frame: short | full`, default full); a write with no field to set keeps the frontmatter block byte for byte and writes no empty `{}` block; a Thread's listing shows each post's name before its summary; and the Thread context request (`post request: change_context`). v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one."
 ---
 # Now
+
+## v0.37.1 (2026-12-15)
+
+**What a host that passed before now fails.** Read these first.
+
+- **Local effects: `ideaspaces-local-effects/v2`.** The manifest's `format` is now `v2`. In 0.37.0 the meaning of
+  `write_markdown` changed under `v1`: an empty patch keeps the frontmatter block byte for byte, and a Note of
+  no fields gets no `{}` block. An implementation that passed `v1` by re-rendering an empty patch, or by writing
+  `{}`, was conformant and is not under `v2`; four vectors fail it (`write-empty-patch-keeps-frontmatter-bytes`,
+  `write-new-note-with-no-fields-has-no-block`, `write-removing-the-last-key-leaves-no-block`,
+  `write-empty-patch-over-a-note-with-no-block-adds-none`). (0.36.0 renamed the ask cases to `v3` for the
+  same kind of change.) The vectors are the 0.37.0 ones; only the name moved.
+- **One implementation here is not yet shown to pass them: the desktop app's Rust runtime of local effects.** It
+  keeps its own copy of the vectors from before 0.37.0 (25 vectors, `v1`), so it was not run against the four
+  frontmatter vectors, and a Note written through it may still have its header keys reordered or gain an empty
+  `{}` block. It moves to `v2` in its own change, which the protocol's guardian reads first; the tag does not break it.
+- **Verbs: the 0.37.0 vectors fail a validator that passed 0.36.0.** The Thread context request (#124) added
+  vectors to `ideaspaces-verbs/v1` without a new name. A validator that passed `ideaspaces-verbs/v1` at 0.36.0
+  and does not know `post request: change_context` fails them; it fails closed. The format name is not
+  changed here: no host outside this Space has pinned it.
+- **Content look: a Thread's listing shows names under `full` too (0.37.0).** A host that compares its
+  rendering with another host's sees the difference until both take it. The `render_contains` vectors changed
+  under an unchanged `ideaspaces-content-look-paging/v1`.
+
+**Four wording fixes.**
+- `SPEC.md` no longer names the renderer's `frame` option; it stays in [`schema/content-look.md`](../schema/content-look.md#frame).
+- A short frame no longer says nothing when the Agreement was loaded in full (`agreement: full`): its first line
+  is `Loaded in full, not printed at this frame: <path>. Look at it to read it.`, and the data keeps the
+  text. A test holds the pair. (Before, the frame told the reader to read what it believed it had.)
+- The listing sentence says a Thread, or any folder that keeps time, shows names; an ordinary folder lists file names.
+- These notes lead with what changes for a host that passed before.
+
+**The writing skill** (`skills/writing.md`, embedded in the package) has one new paragraph under "Summary Is Everything":
+state a fact once and point to it; when you change something a summary or an Agreement states, check the ones
+that state it in the same change, and until one is updated put an `Open: …` line at the front of its summary.
+Guidance, not shape: no spec text, no vector.
+
+**Not in this release.** The Protocol guardian's other open items from #124 (the caller mints `change_id`; a
+refusal is not replayed; the reach check's case; `agent-contract.md`'s second copy of rules) and the `awareness`
+skill's trigger line AX suggested. Nothing here changes the CLI or any host; the CLI pins this version in its own PR.
 
 ## v0.37.0 (released 2026-12-14)
 

@@ -89,3 +89,5 @@ reader; an identity implementation executes the root-identity vectors; an awaren
 executes both selectable-frame and reference-focus vectors; a provisional Map reader executes the Map vectors without
 adding a repository-validation gate; a local Map projector additionally executes every map-projection
 coverage tag; and an effect implementation executes every local-effect manifest coverage tag.
+
+A format keeps its name when a case or a required coverage tag is added, and gets a new name when an existing case's expected answer changes (0.36.0 renamed the ask cases to `v3`; 0.37.1 renamed local effects to `v2`). Two formats changed answers in 0.37.0 without a new name, `ideaspaces-verbs/v1` and `ideaspaces-content-look-paging/v1`; `_agent/now.md` says what each now fails, and they are the exception, not the rule.

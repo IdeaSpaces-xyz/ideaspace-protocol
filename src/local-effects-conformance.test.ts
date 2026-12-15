@@ -26,7 +26,7 @@ const allowedActions = new Set([
 
 describe("language-neutral local-effect manifest", () => {
   it("has one supported format and unique vector ids", () => {
-    expect(manifest.format).toBe("ideaspaces-local-effects/v1");
+    expect(manifest.format).toBe("ideaspaces-local-effects/v2");
     const ids = manifest.vectors.map((vector) => vector.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.every((id) => typeof id === "string" && /^[a-z0-9-]+$/.test(id))).toBe(true);

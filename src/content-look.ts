@@ -419,7 +419,9 @@ function renderShortFrame(reference: ContentFocusManifest, omitted: ContentLookO
   const agreement = nearest?.name === "agreement";
   if (nearest) {
     const where = relative(reference.spaceRoot, nearest.path).split(sep).join("/");
-    lines.push(`Terms here (reference, not yours): ${where}${agreement ? " — read it in full before writing here." : "."}`);
+    // Asked for in full and not printed here: say so, or the reader is told to read what it believes it already has.
+    if (nearest.representation === "full") lines.push(`Loaded in full, not printed at this frame: ${where}. Look at it to read it.`);
+    else lines.push(`Terms here (reference, not yours): ${where}${agreement ? " — read it in full before writing here." : "."}`);
   }
   const kind = agreement ? "Agreement" : "contract file";
   const behind = [
