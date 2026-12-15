@@ -13,6 +13,10 @@ summary: "v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian'
   no fields gets no `{}` block. An implementation that passed `v1` by re-rendering an empty patch, or by writing
   `{}`, was conformant and is not under `v2`; four vectors fail it. (0.36.0 renamed the ask cases to `v3` for the
   same kind of change.) The vectors are the 0.37.0 ones; only the name moved.
+- **One implementation here is not yet shown to pass them: the desktop app's Rust runtime of local effects.** It
+  keeps its own copy of the vectors from before 0.37.0 (25 vectors, `v1`), so it was not run against the four
+  frontmatter vectors, and a Note written through it may still have its header keys reordered or gain an empty
+  `{}` block. It moves to `v2` in its own change, which the protocol's guardian reads first; the tag does not break it.
 - **Verbs: the 0.37.0 vectors fail a validator that passed 0.36.0.** The Thread context request (#124) added
   vectors to `ideaspaces-verbs/v1` without a new name. A validator that passed `ideaspaces-verbs/v1` at 0.36.0
   and does not know `post request: change_context` fails them; it fails closed. The format name is not
