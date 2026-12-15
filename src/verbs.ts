@@ -105,7 +105,7 @@ export const SAID_FORBIDDEN_WORDS = [
   "merge", "merged", "merging", "rebase", "rebased",
   "branch", "branches", "checkout", "clone", "cloned", "stash", "diff",
   "staged", "staging", "unstaged", "untracked", "worktree", "HEAD",
-  "repository", "repositories", "repo", "repos", "remote", "remotes", "upstream",
+  "repository", "repositories", "remote", "remotes", "upstream",
   "sha", "hash",
   "Vault", "Vaults",
 ] as const;
