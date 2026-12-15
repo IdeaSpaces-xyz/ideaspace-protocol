@@ -473,7 +473,7 @@ try {
     if (threads?.format !== "ideaspaces-threads/v1" || !threads.required_coverage?.length) {
       throw new Error("Threads conformance manifest did not load");
     }
-    if (effects?.format !== "ideaspaces-local-effects/v1" || !effects.required_coverage?.length) {
+    if (effects?.format !== "ideaspaces-local-effects/v2" || !effects.required_coverage?.length) {
       throw new Error("Local-effect conformance manifest did not load");
     }
     if (rootIdentity?.format !== "ideaspaces-root-identity/v1" || !rootIdentity.required_coverage?.length) {

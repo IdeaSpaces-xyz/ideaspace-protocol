@@ -160,6 +160,22 @@ describe("Content look", () => {
     expect(full.reference.skills).toHaveLength(2);
   });
 
+  it("a short frame says so when the Agreement was loaded in full and is not printed", async () => {
+    const root = await agreementRoot();
+    const note = join(root, "page.md");
+    await write(note, "---\nname: Page\nsummary: A page.\n---\n# Page");
+    const loaded = ok(await assembleContentLook({ position: note, depth: "name", agreement: "full" }));
+    const short = renderContentLook(loaded, { frame: "short" });
+    expect(short.split("\n")[0]).toBe("Loaded in full, not printed at this frame: _agent/agreement.md. Ask for frame: full to read it.");
+    expect(short).not.toContain("REFERENCE TERMS");
+    expect(short).not.toContain("read it in full before writing here");
+    // The text is not lost to a host that returns data: the nearest entry keeps its representation and text.
+    expect(shortContentLook(loaded).result.reference.contract[0]).toMatchObject({ name: "agreement", representation: "full" });
+    // Not asked for in full: the line it had.
+    const plain = renderContentLook(ok(await assembleContentLook({ position: note, depth: "name" })), { frame: "short" });
+    expect(plain).toContain("Terms here (reference, not yours): _agent/agreement.md — read it in full before writing here.");
+  });
+
   it("a short frame with nothing behind it has no count line, and one with no terms has no frame", async () => {
     const root = await agreementRoot();
     const note = join(root, "notes", "a.md");

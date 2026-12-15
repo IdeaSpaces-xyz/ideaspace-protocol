@@ -19,6 +19,8 @@ The `summary` field is the most important thing you write. It's what search resu
 
 Two sentences max. Dense. Immediate orientation. "What is this and why does it matter." Early words carry disproportionate weight — they anchor how the Note reads and how it is found.
 
+**A summary is only as good as it is current.** State a fact once and point to it: a second copy is a second place to go stale. A reader who stops at a summary or an Agreement acts on it. When you change something one of them states (you write a Note, correct a fact, record a decision), check the ones that state it, in the same change: the Note's own summary, the summary of the folder or branch it sits in, and the Agreement that governs it. Search for the old words to find them. If you can't update one now (it isn't yours, or the change must wait), put a line at the front of its summary: "Open: <what> is now <new>; see <where>. Remove when this text is updated." Never leave a summary that is wrong and reads as sure.
+
 ## Conciseness (Strunk & White)
 
 "Omit needless words." Every word in a Note earns its place.
