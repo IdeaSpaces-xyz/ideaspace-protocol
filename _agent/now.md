@@ -24,7 +24,7 @@ summary: "v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian'
 **Four wording fixes.**
 - `SPEC.md` no longer names the renderer's `frame` option; it stays in [`schema/content-look.md`](../schema/content-look.md#frame).
 - A short frame no longer says nothing when the Agreement was loaded in full (`agreement: full`): its first line
-  is `Loaded in full, not printed at this frame: <path>. Ask for frame: full to read it.`, and the data keeps the
+  is `Loaded in full, not printed at this frame: <path>. Look at it to read it.`, and the data keeps the
   text. A test holds the pair. (Before, the frame told the reader to read what it believed it had.)
 - The listing sentence says a Thread, or any folder that keeps time, shows names; an ordinary folder lists file names.
 - These notes lead with what changes for a host that passed before.

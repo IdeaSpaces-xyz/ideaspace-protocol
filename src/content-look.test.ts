@@ -166,7 +166,7 @@ describe("Content look", () => {
     await write(note, "---\nname: Page\nsummary: A page.\n---\n# Page");
     const loaded = ok(await assembleContentLook({ position: note, depth: "name", agreement: "full" }));
     const short = renderContentLook(loaded, { frame: "short" });
-    expect(short.split("\n")[0]).toBe("Loaded in full, not printed at this frame: _agent/agreement.md. Ask for frame: full to read it.");
+    expect(short.split("\n")[0]).toBe("Loaded in full, not printed at this frame: _agent/agreement.md. Look at it to read it.");
     expect(short).not.toContain("REFERENCE TERMS");
     expect(short).not.toContain("read it in full before writing here");
     // The text is not lost to a host that returns data: the nearest entry keeps its representation and text.
