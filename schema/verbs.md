@@ -315,7 +315,7 @@ A refusal is an answer with `outcome: refused`, a `reason_code`, and `next`: the
 `verb` and the fields the agent need not choose, that would work. `next.verb` is one of the four.
 **`next` never contains a Git command**, and a `said` that tells the model to run `git` fails the
 check; today's `invalid_identity: … git config user.name …` is the case this rule retires. When no
-call of the agent's would work (the person has not signed in, a Space has no name to save under, an
+call of the agent's would work (the person has not signed in, a repo has no name to save under, an
 act is the person's alone), `next` is `null` and `said` tells the agent to tell the person.
 
 | `reason_code` | Verb | Meaning | `next` |
@@ -328,11 +328,11 @@ act is the person's alone), `next` is `null` and `said` tells the agent to tell 
 | `local_only` | `write` | a service address | `post` |
 | `keeps_time` | `write` | the target is an entry | the correcting `post` |
 | `changed_since_read` | `write`, `post` (`change_context`) | the file or Agreement moved after the last look | `look` at the target; for `change_context`, with `agreement: full` |
-| `no_identity` | `write`, `post` | the Space has no name to save under | `null` |
+| `no_identity` | `write`, `post` | the repo has no name to save under | `null` |
 | `not_from_person` | `share`, `visibility`, `publish`, `start_thread`, `change_context` | the act (`field: "request"`), or who or what (`target`, `with`, `from`, `grade`), did not come from the person's own words | `null` |
 | `person_only` | `revoke`, application of `change_context` | only the person takes back or confirms an Agreement draft | `null` |
 | `limit_reached` | the acts that widen who can read | the day's count is used; `until` says when | `null` |
-| `redirected` | `publish` | the Space's own settings would send the push somewhere else (guard 2) | `null` |
+| `redirected` | `publish` | the repo's own settings would send the push somewhere else (guard 2) | `null` |
 | `no_lists` | `map` from a list start | this conversation may not see lists: a listener or a launched child | `null` |
 | any code of [`local-effects.md`](local-effects.md) | `write`, `post` | the effect's own refusal | as above |
 
@@ -377,7 +377,7 @@ on the service, reaches nobody, and guard 1 does not apply to it (reach still do
    of history to the exact `https://` address the service returned when it created the item. The
    credential is passed in the child's environment as a header scoped to that address
    (`http.<address>.extraHeader` via `GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n`), never in argv, a file
-   or the Space's config. Before the child starts, the host refuses a Space whose own config rewrites
+   or the repo's config. Before the child starts, the host refuses a repo whose own config rewrites
    or redirects addresses (`url.*.insteadOf`, `url.*.pushInsteadOf`, `remote.*.pushurl`):
    `reason_code: redirected`, `next: null`. The child runs with hooks off (`core.hooksPath` pointing
    at an empty folder), `core.fsmonitor=false`, an empty `credential.helper`,
@@ -465,7 +465,7 @@ Where `post` and `write` add to history they follow [`../SPEC.md#identity`](../S
   the sign-in it holds.
 
 `facts.change` is that commit's full id. A host that cannot author as the person (no identity in the
-Space yet) refuses `no_identity` with `next: null`; it does not guess a name, and it never tells the
+repo yet) refuses `no_identity` with `next: null`; it does not guess a name, and it never tells the
 model to configure one.
 
 ## Conformance
@@ -503,7 +503,7 @@ operation or required coverage tag rather than skip it. The reference implementa
 > **AX's, 2026-11-17.** The `said` sentence for each result and refusal, the first sentence of each
 > verb's tool description, and the words `said` never contains. A person and an agent read the same
 > sentence and understand each other, while Git stays inside the tools (the human, 2026-11-17, 4.2);
-> the person's word for where things live is **Space** (4.7). These are versioned strings an agent
+> the person's word for where things live is **Space** (4.7), and its folders of Markdown are **repos**. These are versioned strings an agent
 > copies into what it tells the person: changing one changes behaviour, so a change here is a
 > change to this page.
 
@@ -536,21 +536,21 @@ operation or required coverage tag rather than skip it. The reference implementa
 |---|---|---|---|---|
 | `write` | saved, not in history | `ok` | — | Saved {name} on this computer, not in history yet. |
 | `write` | saved and in history | `ok` | — | Saved {name} and added it to history, not shared yet. *With `history` only:* Added {n} files to history, not shared yet. |
-| `write` | in history, pushed or shared | `ok` | — | Saved {name} and added it to history, and everyone who can read this Space has it now. |
+| `write` | in history, pushed or shared | `ok` | — | Saved {name} and added it to history, and everyone who can read this repo has it now. |
 | `write` | partial: written, not staged or not committed | `partial` | a local-effects code | Saved {name}, but adding it to history failed; the file is safe as written, so add it to history again. |
 | `write` | the target is an entry | `refused` | `keeps_time` | Not saved: {name} is a post, and posts aren't changed, so post a correction to it instead. |
 | `write` | changed since read | `refused` | `changed_since_read` | Not saved: {name} changed after you last read it, so look at it again, then write. |
-| `write` | no identity | `refused` | `no_identity` | Not added to history: this Space doesn't have the person's name to save it under yet, so tell the person. |
+| `write` | no identity | `refused` | `no_identity` | Not added to history: this repo doesn't have the person's name to save it under yet, so tell the person. |
 | `write` | a service address | `refused` | `local_only` | Not saved: write changes only this computer, and {name} is on IdeaSpaces, so post to it instead. |
 | `post` | local entry, in history | `ok` | — | Posted to {thread} and added to history, not shared yet. |
-| `post` | local entry, not in history | `ok` | `no_identity` as a warning | Posted to {thread} on this computer, not in history yet: this Space doesn't have the person's name to save it under, so tell the person. |
+| `post` | local entry, not in history | `ok` | `no_identity` as a warning | Posted to {thread} on this computer, not in history yet: this repo doesn't have the person's name to save it under, so tell the person. |
 | `post` | hosted entry | `ok` | — | Posted to {thread} on IdeaSpaces, and everyone in the Thread can read it now. |
 | `post` | Thread opened | `ok` | — | Opened the Thread {thread} on this computer, not shared yet. *On IdeaSpaces:* Opened the Thread {thread} on IdeaSpaces with {who}. |
 | `post` | shared | `ok` | — | Shared {name} with {who} as {level}, and only the person can take it back. |
 | `post` | taken back | `ok` | — | Took back {name} from {who}, who can't read it any more. |
 | `post` | visibility changed | `ok` | — | {name} is public now, and anyone can read it. *Private:* {name} is private now, and only the people it's shared with can read it. |
 | `post` | published (private, with its history) | `ok` | — | Published {name} to IdeaSpaces, private and with its history, which can't be taken back. |
-| `post` | not published: the Space's own settings redirect the push | `refused` | `redirected` | Not published: this Space is set to send its history somewhere other than IdeaSpaces, so tell the person. |
+| `post` | not published: the repo's own settings redirect the push | `refused` | `redirected` | Not published: this repo is set to send its history somewhere other than IdeaSpaces, so tell the person. |
 | `post` | who or what not from the person | `refused` | `not_from_person` | Not done: the person hasn't named {value} in this conversation, and only the person says who and what, so ask them. |
 | `post` | an agent asked to take back | `refused` | `person_only` | Not taken back: only the person can take back {name}, so tell them. |
 | `post` | the day's count is used | `refused` | `limit_reached` | Not shared: today's limit is reached until {until}, and taking back still works. |
@@ -578,7 +578,7 @@ agent reads, so they have no sentence.
 
 The `unknown_verb` row was added to Integrator's 24: it is a refusal with `next: null`, so its
 sentence is the only guide the agent gets. The `redirected` row came with Security's review (round
-2); AX's sentence says what would leave (the Space's history, which `publish` sends) and that it
+2); AX's sentence says what would leave (the repo's history, which `publish` sends) and that it
 would go somewhere other than IdeaSpaces.
 
 ### The four descriptions' first sentences
@@ -605,11 +605,12 @@ case-insensitively, so each form a sentence could use is listed. The list is
   pushed, pushing, unpushed, pull, pulls, pulled, pulling, fetch, fetched, merge, merged, merging,
   rebase, rebased, branch, branches, checkout, clone, cloned, stash, diff.
 - **Its places:** staged, staging, unstaged, untracked, worktree, HEAD, repository, repositories,
-  repo, repos, remote, remotes, upstream.
+  remote, remotes, upstream.
 - **Its ids:** sha, hash. A run of seven or more hex characters with both a digit and a letter is
   refused by the check on its own.
-- **Not the person's word for where things live:** Vault, Vaults. The word is Space (4.7).
+- **Not the person's word for where things live:** Vault, Vaults. The word for the shared place is Space (4.7).
 
 "HEAD" matched case-insensitively also keeps out the plain word "head"; no sentence here needs it.
-"Repo" is in the list because the person's word is Space: a published Space is still a Space in
-what the person reads, whatever the service calls it.
+**Repo** is the person's word for a folder of Markdown under history; a Space holds Repos (SPEC).
+The list keeps Git's words, not that one. A host whose check still refuses `repo` or `repos` fails
+closed against a sentence that says repo; the list only got looser, by those two words.
