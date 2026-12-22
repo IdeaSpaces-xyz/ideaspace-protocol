@@ -96,6 +96,14 @@ pointers never grant access ([access vocabulary](#access-vocabulary)). A reader 
 the path form reads a hosted address as invalid optional metadata and ignores it (below); the Note
 and its Map stay readable.
 
+**A hosted address is one end of the designation, and the Thread must point back.** A `core_thread`
+value is written by whoever can edit the Map. A host or client takes a hosted Thread as the Space's
+main Thread only when that Thread also names this Space as its home; otherwise the value is a claim,
+and nothing is shown, read or shared on it as the Space's main Thread. How a hosted Thread names its
+home is the host's record: no field in this protocol carries it, and a Thread's `about` is not it,
+since anyone who may post in the Thread sets `about`. A path needs no back-pointer: it names a
+Thread in the same repository as the Map, under the same edit rights.
+
 **A path** is a nonempty, portable relative **directory** path
 using `/` separators, ending in exactly `_threads/<thread-name>` (the final name does not start with
 `.`). It follows the existing canonical repository-path grammar: no leading `/`, `//`, trailing `/`,
@@ -423,7 +431,8 @@ round-trip, and resolution against a Map. The `core_thread_reference` cases chec
 shape, and the `core_thread_hosted` cases its hosted form: a format keeps its name when a case or a
 required coverage tag is added ([`../conformance/README.md`](../conformance/README.md)), and no
 earlier case changes its answer. An implementation that passed the earlier cases fails the new
-hosted ones until it accepts the address. They validate representation, not live availability or
+hosted ones until it accepts the address. The cases check the value's shape only; whether a hosted
+Thread points back is the host's record, read where the Thread lives, and has no vector here. They validate representation, not live availability or
 permission.
 
 Breaking changes remain allowed before 1.0. This page graduates toward normative only after two

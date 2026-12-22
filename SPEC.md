@@ -235,7 +235,10 @@ block adds a navigation layer without changing the repository model. A reader th
 understand Maps ignores the block and reads the Note; an invalid block is projection drift, not a
 base repository-conformance failure. A curated Space Map MAY designate its Core Thread by the
 optional `core_thread` frontmatter field (and **not** a `coreThread` alias), the Space's main
-Thread. Its value is a hosted Thread's address, `thread:x_<id>`, or a path. A path is relative
+Thread. Its value is a hosted Thread's address, `thread:x_<id>`, or a path. A hosted address is
+one end only: a host or client takes that Thread as the Space's main Thread only when the Thread
+also names this Space as its home, as its host records it; otherwise the address in the Map is a
+claim, and nothing is shown, read or shared on it as the main Thread. A path is relative
 only: to the checkout root for a Map inside Git, or to the Map note's folder outside Git, and
 names an ordinary `_threads/<thread>` folder inside that base. Portable syntax and resolution
 rules are in [`schema/maps.md`](schema/maps.md); actual realpath containment and Thread existence
