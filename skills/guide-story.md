@@ -36,8 +36,9 @@ what they can do there, such as add items to its Map or add people. Each owner g
 their own content separately. Seeing a pointer is not permission to open it; asking for access is
 a knock.
 
-Local and remote Spaces are separate and can change independently. Import and export make
-copies, not a sync connection.
+A Space is the same folder on your computer and online, moved when you push and pull. Syncing
+it moves the Space itself: its purpose, its Map and its own notes. What the Map points to opens
+separately, with each owner's access.
 
 ## Why it matters
 

@@ -62,7 +62,8 @@
     "resolve_self",
     "resolve_absent_root",
     "resolve_ambiguous",
-    "core_thread_reference"
+    "core_thread_reference",
+    "core_thread_hosted"
   ],
   "vectors": [
     {
@@ -1640,6 +1641,137 @@
     "expected": {
       "status": "invalid",
       "code": "invalid_core_thread"
+    }
+  }
+,
+{
+    "id": "core-thread-hosted-thread",
+    "operation": "core_thread_reference",
+    "covers": [
+      "core_thread_reference",
+      "core_thread_hosted"
+    ],
+    "input": {"core_thread": "thread:x_0123456789abcdef01234567"},
+    "expected": {
+      "status": "valid",
+      "address": "thread:x_0123456789abcdef01234567"
+    }
+  },
+{
+    "id": "core-thread-hosted-id-is-opaque-in-length",
+    "operation": "core_thread_reference",
+    "covers": [
+      "core_thread_reference",
+      "core_thread_hosted"
+    ],
+    "input": {"core_thread": "thread:x_Ab-9_z"},
+    "expected": {
+      "status": "valid",
+      "address": "thread:x_Ab-9_z"
+    }
+  },
+{
+    "id": "core-thread-hosted-empty-id",
+    "operation": "core_thread_reference",
+    "covers": [
+      "core_thread_reference",
+      "core_thread_hosted"
+    ],
+    "input": {"core_thread": "thread:x_"},
+    "expected": {
+      "status": "invalid",
+      "code": "invalid_core_thread"
+    }
+  },
+{
+    "id": "core-thread-hosted-bare-id",
+    "operation": "core_thread_reference",
+    "covers": [
+      "core_thread_reference",
+      "core_thread_hosted"
+    ],
+    "input": {"core_thread": "x_0123456789abcdef01234567"},
+    "expected": {
+      "status": "invalid",
+      "code": "invalid_core_thread"
+    }
+  },
+{
+    "id": "core-thread-hosted-not-a-thread-id",
+    "operation": "core_thread_reference",
+    "covers": [
+      "core_thread_reference",
+      "core_thread_hosted"
+    ],
+    "input": {"core_thread": "thread:n_0123456789abcdef01234567"},
+    "expected": {
+      "status": "invalid",
+      "code": "invalid_core_thread"
+    }
+  },
+{
+    "id": "core-thread-hosted-type-is-case-sensitive",
+    "operation": "core_thread_reference",
+    "covers": [
+      "core_thread_reference",
+      "core_thread_hosted"
+    ],
+    "input": {"core_thread": "Thread:x_0123456789abcdef01234567"},
+    "expected": {
+      "status": "invalid",
+      "code": "invalid_core_thread"
+    }
+  },
+{
+    "id": "core-thread-hosted-no-path-after-id",
+    "operation": "core_thread_reference",
+    "covers": [
+      "core_thread_reference",
+      "core_thread_hosted"
+    ],
+    "input": {"core_thread": "thread:x_abc/README.md"},
+    "expected": {
+      "status": "invalid",
+      "code": "invalid_core_thread"
+    }
+  },
+{
+    "id": "core-thread-hosted-no-whitespace",
+    "operation": "core_thread_reference",
+    "covers": [
+      "core_thread_reference",
+      "core_thread_hosted"
+    ],
+    "input": {"core_thread": "thread:x_abc "},
+    "expected": {
+      "status": "invalid",
+      "code": "invalid_core_thread"
+    }
+  },
+{
+    "id": "core-thread-hosted-other-address-type",
+    "operation": "core_thread_reference",
+    "covers": [
+      "core_thread_reference",
+      "core_thread_hosted"
+    ],
+    "input": {"core_thread": "repo:n_0123456789abcdef01234567"},
+    "expected": {
+      "status": "invalid",
+      "code": "invalid_core_thread"
+    }
+  },
+{
+    "id": "core-thread-path-that-starts-like-an-address-stays-a-path",
+    "operation": "core_thread_reference",
+    "covers": [
+      "core_thread_reference",
+      "core_thread_hosted"
+    ],
+    "input": {"core_thread": "thread:x_abc/_threads/core"},
+    "expected": {
+      "status": "valid",
+      "path": "thread:x_abc/_threads/core"
     }
   },
     {

@@ -44,8 +44,8 @@ Space govern adding items or people. Each owner grants access to their own conte
 can ask through a knock. With access, they can ask what they need, take home what helps, and
 leave what they learned if you're working together.
 
-Local and remote Spaces are separate and update independently. Import and export make copies;
-they do not keep two Spaces in sync.
+A Space is a thin layer on top of the work: the same folder locally and online, moved by push
+and pull. Syncing a Space moves its Map and its own notes, not the content the Map points to.
 
 That's the destination: not better note-taking, but understanding that compounds — across
 sessions, across tools, across the people and agents who share it. The re-explaining that eats

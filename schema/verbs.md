@@ -611,6 +611,6 @@ case-insensitively, so each form a sentence could use is listed. The list is
 - **Not the person's word for where things live:** Vault, Vaults. The word for the shared place is Space (4.7).
 
 "HEAD" matched case-insensitively also keeps out the plain word "head"; no sentence here needs it.
-**Repo** is the person's word for a folder of Markdown under history; a Space holds Repos (SPEC).
+**Repo** is the person's word for a folder of Markdown under history; a Space points to Repos (SPEC).
 The list keeps Git's words, not that one. A host whose check still refuses `repo` or `repos` fails
 closed against a sentence that says repo; the list only got looser, by those two words.

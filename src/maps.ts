@@ -22,17 +22,30 @@ export {
 } from "./access.js";
 export type { SubjectKind, Capability, CapabilityOption } from "./access.js";
 
-/** Optional Space Core metadata, independent of a Map's roots and members. */
+/**
+ * Optional Space Core metadata, independent of a Map's roots and members. A valid value is either a
+ * relative `_threads/<thread>` folder (`path`) or a hosted Thread's address, `thread:x_<id>` (`address`).
+ */
 export type CoreThreadReference =
   | { status: "absent" }
   | { status: "valid"; path: string }
+  | { status: "valid"; address: string }
   | { status: "invalid"; code: "invalid_core_thread" };
+
+/**
+ * A hosted Thread's address as `core_thread` takes it: `thread:` and a hosted Thread id. The id
+ * pattern is `HOSTED_THREAD_ID` in threads.ts, repeated here (as map-about.ts does) because
+ * threads.ts imports this module through time.ts. Not exported: the vectors carry it.
+ */
+const CORE_THREAD_HOSTED_ADDRESS = /^thread:x_[A-Za-z0-9_-]+$/;
 
 /** Pure portable shape check; actual root resolution, symlink containment and Thread reads belong to the consumer. */
 export function parseCoreThreadReference(frontmatter: unknown): CoreThreadReference {
   if (!frontmatter || typeof frontmatter !== "object" || Array.isArray(frontmatter) || !("core_thread" in frontmatter))
     return { status: "absent" }; // `coreThread` is not a frontmatter alias.
   const value = (frontmatter as Record<string, unknown>).core_thread;
+  // A hosted address has no `/`, and a valid path has at least two segments, so the forms never overlap.
+  if (typeof value === "string" && CORE_THREAD_HOSTED_ADDRESS.test(value)) return { status: "valid", address: value };
   if (typeof value !== "string" || /^[A-Za-z]:/.test(value)) return { status: "invalid", code: "invalid_core_thread" };
   const classified = classifyRepositoryPath(value, "directory");
   if (classified.status !== "ok" || value.split("/").some((part) => part.toLowerCase() === ".git"))
