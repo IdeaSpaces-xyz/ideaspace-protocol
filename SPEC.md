@@ -94,8 +94,17 @@ The reference is a declaration of what convention or kind of place it is, not co
 authority, or a network fetch. Readers surface the reference on the awareness manifest, and
 listeners choose which conventions they recognize and how to project them. Standard public reference
 examples include the Agreement convention itself (`convention:repo:n_3226f849f85239cb3b996ae0`,
-self-referencing), the Agent kind (`agent:repo:n_0935a5df1f883eeb60bcdfbb`), and the Knowledge kind
-(`knowledge:repo:n_f1511280efecd7fcff155152`).
+self-referencing), the Agent kind (`agent:repo:n_0935a5df1f883eeb60bcdfbb`), the Knowledge kind
+(`knowledge:repo:n_f1511280efecd7fcff155152`), and the Connector kind
+(`connector:repo:n_0f751b3a0d17b9028f87f8f3`, Proposed).
+
+A **connector** is a repository whose root Agreement declares the Connector kind. It describes one
+outside service a person's agents reach and the sign-in that service needs. Its fields, check and
+vectors live in the kind's own repository. Wherever a connector is read, two promises hold. **A
+connector never holds a credential:** it declares the sign-in it needs, and nothing in the
+repository is the secret. **Its custom fields hold questions, never answers:** one person's values
+stay with that person's connection and never travel with the repository. A connector is pinned by
+its `root_node_id` and a commit, and a different `root_node_id` is a different connector.
 
 **4. Fractal.** `_agent/` may appear at any position. In Agreement mode, every Agreement within the
 selected ceiling refines the active frame and loads in full. The nearest Agreement carrying
@@ -491,7 +500,7 @@ A tool that claims **root-identity conformance** additionally MUST pass every re
 
 A tool that claims **time conformance** (a Thread reader or writer, or a reader of any folder that keeps time) additionally MUST pass every required coverage vector in [`conformance/time/manifest.json`](conformance/time/manifest.json), including the state rule and the `closed` exception, the legacy `snapshot` and `closure` kinds, the `reframe` name rule, `as_of`, `since` and `newest`, the `keeps_time` declaration with Notes outside the timeline, and every Thread vector run through the time operations on `_threads/` and on a declared folder alike.
 
-A tool that claims provisional **Map parsing compatibility** additionally MUST pass every required coverage vector in [`conformance/maps/manifest.json`](conformance/maps/manifest.json), including optional absence, canonical HTTPS and loopback-development repo URLs, matching root identities, unpinned and mixed Space Maps, pinned moment validation (including rootless address-only moments), optional exact pins, ordered members, optional depths from the five-rung vocabulary, open external addresses, thread addresses with optional opaque revisions, observed disclosure versus annotations, root names and position addresses, root-index safety, retired `space`-field refusal, and graceful invalid-block handling. Parse-only readers parse the input of build vectors; construction implementations also build them and parse successful output back equal. This adds no base repository-conformance requirement.
+A tool that claims provisional **Map parsing compatibility** additionally MUST pass every required coverage vector in [`conformance/maps/manifest.json`](conformance/maps/manifest.json), including optional absence, canonical HTTPS and loopback-development repo URLs, matching root identities, unpinned and mixed Space Maps, pinned moment validation (including rootless address-only moments), optional exact pins, ordered members, optional depths from the five-rung vocabulary, open external addresses, thread addresses with optional opaque revisions, a member `cursor` kept as written, observed disclosure versus annotations, root names and position addresses, root-index safety, retired `space`-field refusal, and graceful invalid-block handling. Parse-only readers parse the input of build vectors; construction implementations also build them and parse successful output back equal. This adds no base repository-conformance requirement.
 
 A tool that claims **assets conformance** additionally MUST pass every required coverage vector in [`conformance/assets/manifest.json`](conformance/assets/manifest.json), including exact recognition, relative resolution from the containing Markdown file, explicit authored selection when root and nested folders coexist, root escape, and repository-validator skipping. The pure language-neutral operation and its boundary are normative in [`schema/assets.md`](schema/assets.md). A tool that reads identity images also passes [`conformance/assets/repository-image.json`](conformance/assets/repository-image.json).
 

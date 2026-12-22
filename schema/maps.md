@@ -16,8 +16,10 @@ do in manifests and lockfiles. Pins are data, never a workflow that operates ano
 The same member language serves a curated map-note, a projected view, and a preserved selection.
 A query operation acts against a Map and may return another Map; search terms, filters, requested
 detail, and target resolution remain outside the block. A question may accompany a preserved Map,
-but Grants, hosted versions, cursors, deltas, ingestion, persistence, and transport remain outside
-this contract. A projected view need not be stored to be useful.
+but Grants, hosted versions, deltas, ingestion, persistence, and transport remain outside this
+contract. A member may say how far its author read a folder that keeps time
+([`cursor`](#how-far-a-member-was-read)); the selection it makes is [`time.md`](time.md)'s. A
+projected view need not be stored to be useful.
 
 ## Frontmatter shape
 
@@ -258,6 +260,34 @@ Consumers navigate address members across four progressive rungs without requiri
 2. **Summary:** Read curator `name` / `summary` or observed `disclosure` at the summary ceiling.
 3. **Open:** Retrieve full transcript, posts, or external state out-of-band using separate, independent authorization.
 4. **Expand a member:** Follow nested Map coordinates or member references when supplied.
+
+### How far a member was read
+
+Either form of member MAY carry `cursor`: the full `id` of the newest entry its author had read in
+the folder the member names, when that folder keeps time ([`time.md`](time.md)). A Thread is such a
+folder: a position member naming `_threads/<thread>` or its `README.md`, or an address `thread:x_…`.
+
+A reader reads it as the cursor `{ "id": <cursor> }` over that folder's entries, with time.md's
+selections: `since` for what came after, `as_of` for what the author saw. Nothing else is read from it.
+
+- A cursor that is not a nonempty string reads `invalid`. One that names no supplied entry reads
+  `unresolved`, and one that two entries carry reads `ambiguous`, as in time.md. The id is matched
+  whole: an eight-hex shorthand is not a cursor. A member that names nothing which keeps time (one
+  entry, a Note, a URL) supplies no entries, so its cursor reads `unresolved`. In every case the
+  member and the Map stay valid and the field is kept: Map parsing does not check it.
+- Entries are never edited, so the entry a cursor names is the same at the root's pin and after it.
+  `as_of` may read at the pin. `since` reads past it, as `git diff <sha>..HEAD -- <position>` does.
+- A cursor is not a `revision`. Both may be on one address member: `revision` answers *has it
+  changed*, the cursor *what came after*. Neither orders the other.
+- An entry that carries a Map can't have read itself, so its cursor names an earlier entry, and
+  `since` starts with that carrier.
+- A cursor grants no access and watches nothing. It is read when the Map is read.
+
+`readMemberCursor` (reference library) gives a member's cursor as `{ "id": … }`, `absent`, or
+`invalid`; the caller passes it to `selectEntries` with the folder's entries. Vectors are in
+[`../conformance/maps/cursor.json`](../conformance/maps/cursor.json) (`ideaspaces-map-cursor/v1`),
+pointed at from the Maps manifest as `cursor_vectors`. A Map read from others keeps a cursor only in
+one shape ([`map-about.md`](map-about.md)).
 
 The portable round trip is exact over repository positions. External addresses are preserved in a
 map-note, but a hosted store that cannot ingest them MUST either preserve them as address-only or

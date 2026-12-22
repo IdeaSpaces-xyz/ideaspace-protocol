@@ -85,6 +85,8 @@ export interface MapPositionMember extends Record<string, unknown> {
   depth?: MapDepth;
   /** Observed name/summary; top-level name/summary remain curator-authored annotations. */
   disclosure?: MapDisclosure;
+  /** How far the author read the folder this member names; see {@link readMemberCursor}. Not checked by parsing. */
+  cursor?: unknown;
 }
 
 export interface MapAddressMember extends Record<string, unknown> {
@@ -100,9 +102,32 @@ export interface MapAddressMember extends Record<string, unknown> {
    */
   revision?: string;
   disclosure?: MapDisclosure;
+  /** How far the author read the folder this member names; see {@link readMemberCursor}. Not checked by parsing. */
+  cursor?: unknown;
 }
 
 export type MapMember = MapPositionMember | MapAddressMember;
+
+/** A member's `cursor`, read as time.md's `{ id }` cursor (`maps.md`, How far a member was read). */
+export type MemberCursorReading =
+  | { status: "absent" }
+  | { status: "ok"; cursor: { id: string } }
+  | { status: "invalid"; reason: string };
+
+/**
+ * Read how far a member's author read the folder it names: the full id of the newest entry read,
+ * as the cursor `{ id }` to pass to `selectEntries` with that folder's entries. A value that is not
+ * a nonempty string is `invalid`; the member and its Map stay valid either way. Pure: resolves,
+ * fetches and grants nothing.
+ */
+export function readMemberCursor(member: Record<string, unknown>): MemberCursorReading {
+  if (!("cursor" in member) || member.cursor === undefined) return { status: "absent" };
+  const value = member.cursor;
+  if (typeof value !== "string" || value.trim() === "") {
+    return { status: "invalid", reason: `cursor must be a nonempty entry id, got ${JSON.stringify(value)}` };
+  }
+  return { status: "ok", cursor: { id: value } };
+}
 
 export interface MapBlock extends Record<string, unknown> {
   roots: MapRoot[];

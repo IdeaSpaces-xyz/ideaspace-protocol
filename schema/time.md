@@ -458,7 +458,9 @@ placed and is listed as `undated`, excluded from the selection, never guessed in
 A cursor that names an entry not among the supplied entries is `unresolved`; a cursor naming an id that
 two entries carry is `ambiguous`; neither selects anything. A malformed `at` is `invalid`. Selections
 never read the filesystem: the caller supplies the folder's entries, as it does for every operation
-here.
+here. On a host that keeps a folder's entries without file names, the host supplies the entries, and
+its order stands where filename order stands; an `{ "id" }` cursor resolves among them the same way.
+A Map member may carry such a cursor ([`maps.md`](maps.md#how-far-a-member-was-read)).
 
 ## Entry look and paging
 

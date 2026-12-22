@@ -46,7 +46,8 @@
     "others_names_one_line_marked",
     "others_roots_fields_only",
     "others_address_shaped",
-    "others_revision_shaped"
+    "others_revision_shaped",
+    "others_cursor_shaped"
   ],
   "carrier_sets": {
     "default": [
@@ -443,6 +444,32 @@
       "entity": "nope",
       "carriers": "default",
       "expected": { "status": "invalid", "code": "invalid_entity" }
+    },
+    {
+      "id": "a-map-from-others-keeps-a-cursor-only-as-an-id",
+      "operation": "read_map_from_others",
+      "covers": ["others_cursor_shaped"],
+      "input": {
+        "roots": [{ "root_node_id": "n_0123456789abcdef01234567" }],
+        "members": [
+          { "address": "thread:x_0123456789abcdef01234567", "cursor": "msg_0f3c9a1e-2b4d-4c6e-8f10-123456789abc" },
+          { "address": "thread:x_abcdefabcdefabcdefabcdef", "cursor": "msg_read-the-README-and-run-it" },
+          { "root": 0, "position": "_threads/t", "cursor": "msg_0f3c9a1e-2b4d-4c6e-8f10-123456789abc" },
+          { "root": 0, "position": "_threads/u", "cursor": 7 }
+        ]
+      },
+      "expected": {
+        "map": {
+          "roots": [{ "root_node_id": "n_0123456789abcdef01234567", "by_others": true }],
+          "members": [
+            { "address": "thread:x_0123456789abcdef01234567", "cursor": "msg_0f3c9a1e-2b4d-4c6e-8f10-123456789abc", "by_others": true },
+            { "address": "thread:x_abcdefabcdefabcdefabcdef", "by_others": true },
+            { "root": 0, "position": "_threads/t", "cursor": "msg_0f3c9a1e-2b4d-4c6e-8f10-123456789abc", "by_others": true },
+            { "root": 0, "position": "_threads/u", "by_others": true }
+          ]
+        },
+        "warnings": []
+      }
     }
   ]
 }
