@@ -94,8 +94,17 @@ The reference is a declaration of what convention or kind of place it is, not co
 authority, or a network fetch. Readers surface the reference on the awareness manifest, and
 listeners choose which conventions they recognize and how to project them. Standard public reference
 examples include the Agreement convention itself (`convention:repo:n_3226f849f85239cb3b996ae0`,
-self-referencing), the Agent kind (`agent:repo:n_0935a5df1f883eeb60bcdfbb`), and the Knowledge kind
-(`knowledge:repo:n_f1511280efecd7fcff155152`).
+self-referencing), the Agent kind (`agent:repo:n_0935a5df1f883eeb60bcdfbb`), the Knowledge kind
+(`knowledge:repo:n_f1511280efecd7fcff155152`), and the Connector kind
+(`connector:repo:n_0f751b3a0d17b9028f87f8f3`, Proposed).
+
+A **connector** is a repository whose root Agreement declares the Connector kind. It describes one
+outside service a person's agents reach and the sign-in that service needs. Its fields, check and
+vectors live in the kind's own repository. Wherever a connector is read, two promises hold. **A
+connector never holds a credential:** it declares the sign-in it needs, and nothing in the
+repository is the secret. **Its custom fields hold questions, never answers:** one person's values
+stay with that person's connection and never travel with the repository. A connector is pinned by
+its `root_node_id` and a commit, and a different `root_node_id` is a different connector.
 
 **4. Fractal.** `_agent/` may appear at any position. In Agreement mode, every Agreement within the
 selected ceiling refines the active frame and loads in full. The nearest Agreement carrying
