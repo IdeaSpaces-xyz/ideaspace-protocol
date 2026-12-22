@@ -62,8 +62,8 @@ The block is additive. A Map-unaware reader ignores it and reads the legend. A m
 the Map projection unavailable and SHOULD be surfaced as drift; it does not make the Note invalid or
 unreadable. Unknown fields are preserved and ignored by readers that do not understand them.
 
-A curated Map that establishes a Space MAY designate a default Core Thread via optional frontmatter
-attribute `core_thread`:
+A curated Map that establishes a Space MAY designate a default Core Thread, the Space's main Thread,
+via optional frontmatter attribute `core_thread`:
 
 ```yaml
 ---
@@ -76,15 +76,34 @@ map:
 ---
 ```
 
+A remote Space is a hosted repository whose Map names its main Thread, and that Thread may be hosted
+too. Then the value is the hosted Thread's address:
+
+```yaml
+core_thread: thread:x_0123456789abcdef01234567
+```
+
 `core_thread` is the **only** frontmatter spelling for this optional designation; a field named
-`coreThread` does not designate a Core. The value is a nonempty, portable relative **directory** path
+`coreThread` does not designate a Core. The value takes one of two forms.
+
+**A hosted Thread's address** is exactly `thread:` followed by a [hosted Thread
+id](threads.md#hosted-thread-ids): `x_`, then one or more of `A-Z a-z 0-9 _ -`, opaque in length.
+Nothing may follow the id, and the type is lowercase. Other address types (`repo:`, `https:` and
+the rest) don't designate a Core. The address contains no `/`, and a path has at least two
+segments, so the two forms never overlap. Finding, reading and admitting a reader to the hosted Thread
+are the host's. The address grants nothing: sharing a Space shares awareness, not access, and
+pointers never grant access ([access vocabulary](#access-vocabulary)). A reader that accepts only
+the path form reads a hosted address as invalid optional metadata and ignores it (below); the Note
+and its Map stay readable.
+
+**A path** is a nonempty, portable relative **directory** path
 using `/` separators, ending in exactly `_threads/<thread-name>` (the final name does not start with
 `.`). It follows the existing canonical repository-path grammar: no leading `/`, `//`, trailing `/`,
 backslash, NUL, `.` or `..` segments, or `.git` segment; drive-prefixed paths such as `C:/...` and
 absolute file/UNC paths are not relative. No parent traversal or cross-root addressing is implied.
 
-For a Map **inside Git**, the base is its own checkout root, even when the Map is nested under a
-folder such as `maps/` or the checkout is a worktree. For a Map **outside Git**, the base is the Map
+A path resolves against a base. For a Map **inside Git**, the base is its own checkout root, even
+when the Map is nested under a folder such as `maps/` or the checkout is a worktree. For a Map **outside Git**, the base is the Map
 note's containing folder; e.g. `project.space/_threads/2026-10-28-project-core` for a standalone
 `project.map.md`. A root-level `home.map.md` may use `_threads/2026-09-30-spine` unchanged. A
 Space-aware consumer resolves against that base, requires the resolved real path to remain *inside*
@@ -400,7 +419,11 @@ absence, canonical HTTPS and loopback-development repo URLs, matching root ident
 ordered positions and external addresses, the five ceilings, observed disclosure versus annotations,
 unknown types/fields, retired `space`-field refusal, and graceful invalid-block handling. Since
 `ideaspaces-maps/v3` they also cover root names and position addresses: parsing, the parse/format
-round-trip, and resolution against a Map. They validate representation, not live availability or
+round-trip, and resolution against a Map. The `core_thread_reference` cases check the designation's
+shape, and the `core_thread_hosted` cases its hosted form: a format keeps its name when a case or a
+required coverage tag is added ([`../conformance/README.md`](../conformance/README.md)), and no
+earlier case changes its answer. An implementation that passed the earlier cases fails the new
+hosted ones until it accepts the address. They validate representation, not live availability or
 permission.
 
 Breaking changes remain allowed before 1.0. This page graduates toward normative only after two

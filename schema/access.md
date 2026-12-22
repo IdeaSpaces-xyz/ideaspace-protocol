@@ -39,6 +39,10 @@ revoked. This replaces #92's edit → pull edge; it does not change the person/a
 
 ## Objects and profiles
 
+A remote Space is a hosted repository whose Map names its main Thread. Sharing a Space shares
+awareness, not access: pointers never grant access. The Space rows below keep their API kinds
+(`vault`, `space`), relations and profiles; this paragraph changes none of them.
+
 | Object | Applicable relations and profiles |
 |---|---|
 | Space, as owned (API kind `vault`, its name until 2026-11-14) | Its owner. Being in the Space is access to its Map, not to its items. No grants on this kind; membership grants are on its Map. |

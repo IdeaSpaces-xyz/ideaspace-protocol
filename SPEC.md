@@ -14,9 +14,9 @@ summary: >
 
 A Repo is a folder of Markdown under git. Knowledge accumulates as `.md` files; how-to-work lives in `_agent/`; optional payload lives in opaque extension containers; git makes it shareable and carries who-did-what. The shape is fixed so it is *predictable*: drop a conformant agent into a conformant Repo and it already knows where to look. This document names no platform — a Claude Code agent, a Pi agent, or a third-party tool all read the same shape.
 
-A **Space** is the shared place a person or a company works in: their own Space, or a Company Space. It was called a Vault until 2026-11-14. A Space holds Repos, Threads, and the people and agents who work there; membership comes from grants on the Space, and being in a Space never grants its content. A **Map** is a view: pointers into Repos, Notes, Threads and agents, each with a depth and, for a moment, a pin. It holds no content and grants no access to what it points at; each content owner grants access separately, and a reader without access can ask for it through a knock. A Map is not a Space, and a Space is no longer a lens. Local and remote Spaces are separate and update independently. Import and export make copies; they do not sync Spaces.
+A **Space** is the shared place a person or a company works in: their own Space, or a Company Space. It was called a Vault until 2026-11-14. A remote Space is a hosted repository whose Map names its main Thread. A Space holds Repos, Threads, and the people and agents who work there; membership comes from grants on the Space. Sharing a Space shares awareness, not access: being in a Space never grants its content, and pointers never grant access. A **Map** is a view: pointers into Repos, Notes, Threads and agents, each with a depth and, for a moment, a pin. It holds no content and grants no access to what it points at; each content owner grants access separately, and a reader without access can ask for it through a knock. A Map is not a Space, and a Space is no longer a lens. Local and remote Spaces are separate and update independently. Import and export make copies; they do not sync Spaces.
 
-The repository shape below is distinct from a Space. Existing API names that use `Space` for repository context, `vault` for a Space's ownership, or `space` for the grants on its Map remain compatibility names; this clarification changes no format or loading rule.
+A remote Space takes the repository shape below; being a Space adds no loading rule to it. Existing API names that use `Space` for repository context, `vault` for a Space's ownership, or `space` for the grants on its Map remain compatibility names; this clarification changes no format or loading rule.
 
 Three properties, three pillars:
 
@@ -234,12 +234,14 @@ Git pins and representation ceilings, with its Markdown body serving as the huma
 block adds a navigation layer without changing the repository model. A reader that does not
 understand Maps ignores the block and reads the Note; an invalid block is projection drift, not a
 base repository-conformance failure. A curated Space Map MAY designate its Core Thread by the
-optional `core_thread` frontmatter field (and **not** a `coreThread` alias). Its path is relative
+optional `core_thread` frontmatter field (and **not** a `coreThread` alias), the Space's main
+Thread. Its value is a hosted Thread's address, `thread:x_<id>`, or a path. A path is relative
 only: to the checkout root for a Map inside Git, or to the Map note's folder outside Git, and
 names an ordinary `_threads/<thread>` folder inside that base. Portable syntax and resolution
 rules are in [`schema/maps.md`](schema/maps.md); actual realpath containment and Thread existence
-are the reader's responsibility. An invalid optional reference does not invalidate the Note or
-its generic Map projection, and a Map never grants access to an unrelated root.
+are the reader's responsibility, and finding and admitting to a hosted Thread are the host's. An
+invalid optional reference does not invalidate the Note or its generic Map projection, so a reader
+that knows only the path form ignores an address, and a Map never grants access to an unrelated root.
 
 Repository-position members use a root index and canonical repository-relative position, including exact `_agent/` context at the root or beneath a branch and the standard `_threads/` extension. `_agent` members use the same five depth ceilings and pinned-root semantics as Notes; membership selects a view, never grants read authority. `_assets/`, unknown underscore extensions, `.git`, absolute and escaping paths remain invalid as position members. An optional depth
 name is `name`, `summary`, `surface`, `children`, or `full`. Roots MAY carry a full commit pin and are addressed by an absolute canonical `/repos/{root_node_id}` web URL, portable
