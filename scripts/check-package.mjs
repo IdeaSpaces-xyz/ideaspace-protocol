@@ -57,6 +57,7 @@ const expected = [
   "schema/verbs.md",
   "conformance/maps/manifest.json",
   "conformance/maps/about.json",
+  "conformance/maps/cursor.json",
   "conformance/content-look/map-note-full-render.txt",
   "schema/map-about.md",
   "dist/map-about.d.ts",

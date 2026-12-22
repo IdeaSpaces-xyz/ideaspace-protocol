@@ -7,6 +7,7 @@
   "capability_option_implied_at": { "history": "pull", "fork": "edit" },
   "map_disclosure_capability": "view",
   "about_vectors": "about.json",
+  "cursor_vectors": "cursor.json",
   "required_coverage": [
     "missing_allowed",
     "space_unpinned",
@@ -35,6 +36,7 @@
     "invalid_position",
     "retired_space_field",
     "graceful_invalid_block",
+    "cursor_preserved",
     "emit",
     "observed_disclosure",
     "curator_separation",
@@ -1639,6 +1641,28 @@
       "status": "invalid",
       "code": "invalid_core_thread"
     }
-  }
+  },
+    {
+      "id": "build-keeps-a-cursor-on-either-member",
+      "operation": "build",
+      "covers": ["emit", "cursor_preserved"],
+      "input": {
+        "roots": [{ "root_node_id": "n_0123456789abcdef01234567", "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }],
+        "members": [
+          { "root": 0, "position": "_threads/t", "depth": "summary", "cursor": "msg_b" },
+          { "address": "thread:x_0123456789abcdef01234567", "depth": "summary", "revision": "n_0123456789abcdef01234567", "cursor": "msg_b" }
+        ]
+      },
+      "expected": {
+        "status": "valid",
+        "map": {
+          "roots": [{ "root_node_id": "n_0123456789abcdef01234567", "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }],
+          "members": [
+            { "root": 0, "position": "_threads/t", "depth": "summary", "cursor": "msg_b" },
+            { "address": "thread:x_0123456789abcdef01234567", "depth": "summary", "revision": "n_0123456789abcdef01234567", "cursor": "msg_b" }
+          ]
+        }
+      }
+    }
   ]
 }

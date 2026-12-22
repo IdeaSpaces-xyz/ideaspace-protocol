@@ -1,8 +1,35 @@
 ---
 name: Now
-summary: "v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian's read of 0.37.0): local-effects cases are now ideaspaces-local-effects/v2; a short look frame says when an Agreement was loaded in full and not printed; the writing skill says a summary is only as good as it is current. v0.37.0, released 2026-12-14: a look's reference frame can be short (`frame: short | full`, default full); a write with no field to set keeps the frontmatter block byte for byte and writes no empty `{}` block; a Thread's listing shows each post's name before its summary; and the Thread context request (`post request: change_context`). v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one."
+summary: "v0.38.0 (2026-12-22, a cursor on a Map member): any member may carry `cursor`, the full id of the newest entry its author read in the folder it names, read as time.md's `{ id }` cursor with `since` and `as_of`; Map parsing does not check it; a Map from others keeps it only as `msg_` and hex; new vectors `ideaspaces-map-cursor/v1`. v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian's read of 0.37.0): local-effects cases are now ideaspaces-local-effects/v2; a short look frame says when an Agreement was loaded in full and not printed; the writing skill says a summary is only as good as it is current. v0.37.0, released 2026-12-14: a look's reference frame can be short (`frame: short | full`, default full); a write with no field to set keeps the frontmatter block byte for byte and writes no empty `{}` block; a Thread's listing shows each post's name before its summary; and the Thread context request (`post request: change_context`). v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one."
 ---
 # Now
+
+## v0.38.0 (2026-12-22)
+
+**What a host that passed before now fails.** Read these first.
+
+- **A Map from others: one added case under `ideaspaces-map-about/v1`.** `readMapFromOthers` now keeps a
+  member's `cursor` when it is `msg_` followed by 8 to 64 lowercase hex digits and `-`. An implementation that
+  passed v1 drops every field it doesn't know, so it fails `a-map-from-others-keeps-a-cursor-only-as-an-id`. It
+  fails toward showing less: the cursor is gone, and `since` has nothing to start from for a teammate's Map. No
+  existing case changed its answer, so the name stays, by the rule in `conformance/README.md`.
+- **Nothing else that passed before fails.** Map parsing is unchanged: a `cursor` was an unknown field, kept and
+  ignored, and it still is to the parser. The one case added to `ideaspaces-maps/v3`
+  (`build-keeps-a-cursor-on-either-member`) passes for every implementation that keeps unknown fields.
+
+**A cursor on a Map member** ([`schema/maps.md`](../schema/maps.md#how-far-a-member-was-read)). Either form of
+member MAY carry `cursor`: the full id of the newest entry its author had read in the folder the member names,
+when that folder keeps time. A reader reads it as `{ "id": <cursor> }` with time.md's `since` and `as_of`:
+what came after, and what the author saw. Not a nonempty string: `invalid`. Not among the entries, or a member
+that names nothing which keeps time: `unresolved`. The Map stays valid in every case. It is not a `revision`
+and grants nothing. `readMemberCursor` reads it; the vectors are `conformance/maps/cursor.json`
+(`ideaspaces-map-cursor/v1`, optional), pointed at as `cursor_vectors`. `maps.md` no longer lists cursors as
+outside its contract.
+
+**Waits on Backend: a hosted folder's order** ([`schema/time.md`](../schema/time.md#selecting-entries-in-time)).
+One sentence: on a host that keeps entries without file names, the host supplies them and its order stands
+where filename order stands. It is the hosted service's promise, and Backend is asked to confirm it (Awareness
+assembly, msg_a5398cf4) before this is merged.
 
 ## v0.37.1 (2026-12-15)
 
