@@ -1,8 +1,48 @@
 ---
 name: Now
-summary: "v0.38.0 (2026-12-22, a cursor on a Map member): any member may carry `cursor`, the full id of the newest entry its author read in the folder it names, read as time.md's `{ id }` cursor with `since` and `as_of`; Map parsing does not check it; a Map from others keeps it only as `msg_` and hex; new vectors `ideaspaces-map-cursor/v1`. v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian's read of 0.37.0): local-effects cases are now ideaspaces-local-effects/v2; a short look frame says when an Agreement was loaded in full and not printed; the writing skill says a summary is only as good as it is current. v0.37.0, released 2026-12-14: a look's reference frame can be short (`frame: short | full`, default full); a write with no field to set keeps the frontmatter block byte for byte and writes no empty `{}` block; a Thread's listing shows each post's name before its summary; and the Thread context request (`post request: change_context`). v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one."
+summary: "v0.39.0 (2026-12-22, a hosted main Thread and the connector kind): a Space Map's `core_thread` also takes a hosted Thread's address, `thread:x_<id>`, which counts only when that Thread names the Space as its home; a remote Space is a hosted repository whose Map names its main Thread, a thin layer of its why, Map and Notes; SPEC names the connector kind (Proposed). v0.38.0 (2026-12-22, a cursor on a Map member): any member may carry `cursor`, the full id of the newest entry its author read in the folder it names, read as time.md's `{ id }` cursor with `since` and `as_of`; Map parsing does not check it; a Map from others keeps it only as `msg_` and hex; new vectors `ideaspaces-map-cursor/v1`. v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian's read of 0.37.0): local-effects cases are now ideaspaces-local-effects/v2; a short look frame says when an Agreement was loaded in full and not printed; the writing skill says a summary is only as good as it is current. v0.37.0, released 2026-12-14: a look's reference frame can be short (`frame: short | full`, default full); a write with no field to set keeps the frontmatter block byte for byte and writes no empty `{}` block; a Thread's listing shows each post's name before its summary; and the Thread context request (`post request: change_context`). v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one."
 ---
 # Now
+
+## v0.39.0 (2026-12-22)
+
+Two changes merged after the `v0.38.0` tag (`d1803b1`): #131, the connector kind, and #133, a hosted
+main Thread. 0.38.0's notes below describe only what that tag holds.
+
+**What a host that passed before now fails.** Read these first.
+
+- **Maps: ten added cases under `ideaspaces-maps/v3`** (coverage tag `core_thread_hosted`). A Space
+  Map's `core_thread` may now be a hosted Thread's address, `thread:x_<id>`, beside the relative
+  `_threads/<thread>` path. An implementation that passed v3 and reads only the path fails the two valid
+  cases until it accepts the address. No earlier case changed its answer, so the name stays, by the rule
+  in `conformance/README.md`. A reader that knows only the path still reads the Note and its Map: the
+  address is invalid optional metadata to it, as before.
+- **TypeScript: `parseCoreThreadReference` has a second valid shape.** It returns
+  `{ status: "valid", address }` for the hosted form, beside `{ status: "valid", path }`. A caller that
+  reads `.path` after `valid` must check which it got.
+- **Nothing else.** The connector kind is spec text only.
+
+**A hosted main Thread** ([`schema/maps.md`](../schema/maps.md), SPEC's Maps section, #133). The address is
+one end only: a host or client takes that Thread as the Space's main Thread only when the Thread also
+names this Space as its home, as its host records it. Otherwise the address is a claim, and nothing is
+shown, read or shared on it as the main Thread. Finding and admitting to the hosted Thread are the
+host's; the vectors check the value's shape only. A path needs no back-pointer.
+
+**What a Space is, in SPEC's words** (#133). A remote Space is a hosted repository whose Map names its
+main Thread. A Space holds its why, its Map and its own Notes, and points to Repos, Threads and Notes. It
+is a thin layer on top of repositories, the same folder locally and on a host, moved by push and pull;
+what its Map points to is read or fetched separately, under each thing's own access. Sharing a Space
+shares awareness, not access. Being a Space adds no loading rule to the repository shape. The same
+sentence changed in `access.md`, `verbs.md`, `README.md` and the `guide-story` and
+`guide-bigger-picture` skills (embedded in the package). No relation, profile, check or API kind
+(`vault`, `space`) changed.
+
+**The connector kind** (SPEC §3 and `schema/root-identity.md`, #131, Proposed). A connector is a
+repository whose root Agreement declares `agreement: connector:repo:n_0f751b3a0d17b9028f87f8f3`. It
+describes one outside service a person's agents reach and the sign-in that service needs. Two promises
+hold wherever it is read: it never holds a credential, and its custom fields hold questions, never
+answers. A connector is pinned by its `root_node_id` and a commit. Its fields, check and vectors live in
+the kind's own repository.
 
 ## v0.38.0 (2026-12-22)
 
