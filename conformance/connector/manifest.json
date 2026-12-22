@@ -10,6 +10,16 @@
     "held",
     "narrower"
   ],
+  "held_via": [
+    "app",
+    "own"
+  ],
+  "held_places": [
+    "keychain",
+    "file",
+    "encrypted_file",
+    "environment"
+  ],
   "levels": [
     "none",
     "read_only",
@@ -95,6 +105,7 @@
     "check_credential",
     "check_custom_fields",
     "check_files_scanned",
+    "check_held_via",
     "check_host_keys_kept",
     "check_identity",
     "check_lengths",
@@ -762,6 +773,236 @@
             "code": "held_outside_the_app"
           }
         ]
+      }
+    },
+    {
+      "id": "check-held-via-own",
+      "operation": "check_connector",
+      "covers": [
+        "check_held_via",
+        "check_warnings"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    find:\n      plain: The host looks for wrangler's sign-in file and its date, and never opens it.\n    valid:\n      plain: Only wrangler whoami can say; it runs when the person presses.\n    sign_in:\n      plain: Connect runs wrangler login --device; the person approves once in the browser.\n    held:\n      plain: gh keeps it, not the host, in the Keychain or in a file of its own.\n      only_the_app_reads: false\n      via: own\n      program: gh\n      places:\n        - keychain\n        - file\n        - environment\n      told_by:\n        plain: gh auth status says where gh keeps it; only that kind of place is kept from its answer\n        run:\n          - gh\n          - auth\n          - status\n          - --hostname\n          - github.com\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the broker refuses every write\n          read_and_change:\n            held: full\n            by: Cloudflare, by the sign-in's scopes\n  profile:\n    maker: Cloudflare, Inc.\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.only_the_app_reads",
+            "code": "held_outside_the_app"
+          }
+        ]
+      }
+    },
+    {
+      "id": "check-held-via-app",
+      "operation": "check_connector",
+      "covers": [
+        "check_held_via"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    find:\n      plain: The host looks for wrangler's sign-in file and its date, and never opens it.\n    valid:\n      plain: Only wrangler whoami can say; it runs when the person presses.\n    sign_in:\n      plain: Connect runs wrangler login --device; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      only_the_app_reads: true\n      via: app\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the broker refuses every write\n          read_and_change:\n            held: full\n            by: Cloudflare, by the sign-in's scopes\n  profile:\n    maker: Cloudflare, Inc.\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-held-via-own-missing",
+      "operation": "check_connector",
+      "covers": [
+        "check_held_via",
+        "check_missing"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    find:\n      plain: The host looks for wrangler's sign-in file and its date, and never opens it.\n    valid:\n      plain: Only wrangler whoami can say; it runs when the person presses.\n    sign_in:\n      plain: Connect runs wrangler login --device; the person approves once in the browser.\n    held:\n      plain: gh keeps it, not the host, in the Keychain or in a file of its own.\n      only_the_app_reads: false\n      via: own\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the broker refuses every write\n          read_and_change:\n            held: full\n            by: Cloudflare, by the sign-in's scopes\n  profile:\n    maker: Cloudflare, Inc.\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential.held.program",
+          "connector.credential.held.places",
+          "connector.credential.held.told_by"
+        ],
+        "problems": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.only_the_app_reads",
+            "code": "held_outside_the_app"
+          }
+        ]
+      }
+    },
+    {
+      "id": "check-held-told-by-without-plain",
+      "operation": "check_connector",
+      "covers": [
+        "check_held_via",
+        "check_missing"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    find:\n      plain: The host looks for wrangler's sign-in file and its date, and never opens it.\n    valid:\n      plain: Only wrangler whoami can say; it runs when the person presses.\n    sign_in:\n      plain: Connect runs wrangler login --device; the person approves once in the browser.\n    held:\n      plain: gh keeps it, not the host, in the Keychain or in a file of its own.\n      only_the_app_reads: false\n      via: own\n      program: gh\n      places:\n        - keychain\n        - file\n        - environment\n      told_by:\n        run:\n          - gh\n          - auth\n          - status\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the broker refuses every write\n          read_and_change:\n            held: full\n            by: Cloudflare, by the sign-in's scopes\n  profile:\n    maker: Cloudflare, Inc.\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential.held.told_by.plain"
+        ],
+        "problems": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.only_the_app_reads",
+            "code": "held_outside_the_app"
+          }
+        ]
+      }
+    },
+    {
+      "id": "check-held-via-invalid",
+      "operation": "check_connector",
+      "covers": [
+        "check_held_via"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    find:\n      plain: The host looks for wrangler's sign-in file and its date, and never opens it.\n    valid:\n      plain: Only wrangler whoami can say; it runs when the person presses.\n    sign_in:\n      plain: Connect runs wrangler login --device; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      only_the_app_reads: true\n      via: program\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the broker refuses every write\n          read_and_change:\n            held: full\n            by: Cloudflare, by the sign-in's scopes\n  profile:\n    maker: Cloudflare, Inc.\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.held.via",
+            "code": "invalid_held_via"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-held-place-is-a-kind-not-a-path",
+      "operation": "check_connector",
+      "covers": [
+        "check_held_via"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    find:\n      plain: The host looks for wrangler's sign-in file and its date, and never opens it.\n    valid:\n      plain: Only wrangler whoami can say; it runs when the person presses.\n    sign_in:\n      plain: Connect runs wrangler login --device; the person approves once in the browser.\n    held:\n      plain: gh keeps it, not the host, in the Keychain or in a file of its own.\n      only_the_app_reads: false\n      via: own\n      program: gh\n      places:\n        - keychain\n        - ~/.config/gh/hosts.yml\n      told_by:\n        plain: gh auth status says where gh keeps it; only that kind of place is kept from its answer\n        run:\n          - gh\n          - auth\n          - status\n          - --hostname\n          - github.com\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the broker refuses every write\n          read_and_change:\n            held: full\n            by: Cloudflare, by the sign-in's scopes\n  profile:\n    maker: Cloudflare, Inc.\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.held.places",
+            "code": "invalid_held_place"
+          }
+        ],
+        "warnings": [
+          {
+            "field": "connector.credential.held.only_the_app_reads",
+            "code": "held_outside_the_app"
+          }
+        ]
+      }
+    },
+    {
+      "id": "check-held-places-empty",
+      "operation": "check_connector",
+      "covers": [
+        "check_held_via"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    find:\n      plain: The host looks for wrangler's sign-in file and its date, and never opens it.\n    valid:\n      plain: Only wrangler whoami can say; it runs when the person presses.\n    sign_in:\n      plain: Connect runs wrangler login --device; the person approves once in the browser.\n    held:\n      plain: gh keeps it, not the host, in the Keychain or in a file of its own.\n      only_the_app_reads: false\n      via: own\n      program: gh\n      places: []\n      told_by:\n        plain: gh auth status says where gh keeps it; only that kind of place is kept from its answer\n        run:\n          - gh\n          - auth\n          - status\n          - --hostname\n          - github.com\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the broker refuses every write\n          read_and_change:\n            held: full\n            by: Cloudflare, by the sign-in's scopes\n  profile:\n    maker: Cloudflare, Inc.\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.held.places",
+            "code": "invalid_held_place"
+          }
+        ],
+        "warnings": [
+          {
+            "field": "connector.credential.held.only_the_app_reads",
+            "code": "held_outside_the_app"
+          }
+        ]
+      }
+    },
+    {
+      "id": "check-held-conflict",
+      "operation": "check_connector",
+      "covers": [
+        "check_held_via"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    find:\n      plain: The host looks for wrangler's sign-in file and its date, and never opens it.\n    valid:\n      plain: Only wrangler whoami can say; it runs when the person presses.\n    sign_in:\n      plain: Connect runs wrangler login --device; the person approves once in the browser.\n    held:\n      plain: gh keeps it, not the host, in the Keychain or in a file of its own.\n      only_the_app_reads: true\n      via: own\n      program: gh\n      places:\n        - keychain\n        - file\n        - environment\n      told_by:\n        plain: gh auth status says where gh keeps it; only that kind of place is kept from its answer\n        run:\n          - gh\n          - auth\n          - status\n          - --hostname\n          - github.com\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the broker refuses every write\n          read_and_change:\n            held: full\n            by: Cloudflare, by the sign-in's scopes\n  profile:\n    maker: Cloudflare, Inc.\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.held.via",
+            "code": "held_conflict"
+          }
+        ],
+        "warnings": []
       }
     },
     {

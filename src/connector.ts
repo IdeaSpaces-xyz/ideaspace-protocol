@@ -35,6 +35,10 @@ export const CONNECTOR_LEVEL_WORDS: Record<ConnectorLevel, string> = {
   read_and_change: "Read and change",
 };
 export const CONNECTOR_LEVEL_HOLDS = ["full", "partly", "nothing"] as const;
+/** Who keeps the token (Proposed): the host, or the connector's own program. */
+export const CONNECTOR_HELD_VIA = ["app", "own"] as const;
+/** Kinds of place a program may keep a token in. Never a path or a value. */
+export const CONNECTOR_HELD_PLACES = ["keychain", "file", "encrypted_file", "environment"] as const;
 export const CONNECTOR_LOGO_PERMISSIONS = ["granted", "not needed", "not asked", "refused"] as const;
 export const CONNECTOR_CUSTOM_FIELD_ID_PATTERN = /^[a-z0-9]+(?:[_-][a-z0-9]+)*$/;
 export const CONNECTOR_CUSTOM_FIELD_KINDS = ["text", "choice", "yes_no", "number"] as const;
@@ -91,6 +95,9 @@ export type ConnectorProblemCode =
   | "summary_too_long"
   | "invalid_root_node_id"
   | "reference_mismatch"
+  | "invalid_held_via"
+  | "invalid_held_place"
+  | "held_conflict"
   | "invalid_level"
   | "invalid_default_level"
   | "invalid_permission"
@@ -287,6 +294,7 @@ export function checkConnector(input: ConnectorFilesInput): ConnectorCheck {
           else if (typeof s.only_the_app_reads !== "boolean") wrongType(`${field}.only_the_app_reads`);
           else if (s.only_the_app_reads === false)
             warnings.push({ field: `${field}.only_the_app_reads`, code: "held_outside_the_app" });
+          checkHeldVia(s, field, missing, problems);
         }
         if (step === "narrower") {
           const levels = needObject(s.levels, `${field}.levels`);
@@ -331,6 +339,29 @@ export function checkConnector(input: ConnectorFilesInput): ConnectorCheck {
   for (const file of input.files ?? []) problems.push(...scanFile(file.path, file.text));
 
   return { connector: true, ready: missing.length === 0 && problems.length === 0, missing, problems, warnings };
+}
+
+function checkHeldVia(held: Obj, field: string, missing: string[], problems: ConnectorFinding[]): void {
+  if (absent(held.via)) return;
+  if (!oneOf(CONNECTOR_HELD_VIA, held.via)) {
+    problems.push({ field: `${field}.via`, code: "invalid_held_via" });
+    return;
+  }
+  if (held.via !== "own") return;
+  if (held.only_the_app_reads === true) problems.push({ field: `${field}.via`, code: "held_conflict" });
+  if (absent(held.program)) missing.push(`${field}.program`);
+  else if (!isText(held.program)) problems.push({ field: `${field}.program`, code: "invalid_type" });
+  if (absent(held.places)) missing.push(`${field}.places`);
+  else if (
+    !Array.isArray(held.places) ||
+    held.places.length === 0 ||
+    !held.places.every((p) => oneOf(CONNECTOR_HELD_PLACES, p))
+  )
+    problems.push({ field: `${field}.places`, code: "invalid_held_place" });
+  if (absent(held.told_by)) missing.push(`${field}.told_by`);
+  else if (!isObj(held.told_by)) problems.push({ field: `${field}.told_by`, code: "invalid_type" });
+  else if (absent(held.told_by.plain)) missing.push(`${field}.told_by.plain`);
+  else if (!isText(held.told_by.plain)) problems.push({ field: `${field}.told_by.plain`, code: "invalid_type" });
 }
 
 function checkLevels(

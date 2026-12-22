@@ -75,12 +75,45 @@ which the protocol keeps and does not read.
 | 1. Find the sign-in | `find` | Where the sign-in is looked for, and what looking does and never does. | none |
 | 2. Know whether it still works | `valid` | Who checks it, and when. | none |
 | 3. Ask the person to sign in again | `sign_in` | The service's own sign-in flow, run when the person presses. | none |
-| 4. Keep the token where only the host reads it | `held` | Where the token is kept. | `only_the_app_reads`, required: `true` or `false` |
+| 4. Keep the token where only the host reads it | `held` | Where the token is kept. | `only_the_app_reads`, required: `true` or `false`; `via`, and with `via: own` its `program`, `places` and `told_by` (below) |
 | 5. Give an agent a narrower credential | `narrower` | What narrower credential agents get today, "none" included. | `levels`, required (below) |
 
 `only_the_app_reads` is `false` when a program the person installed keeps its own sign-in somewhere any
 of the person's shells can read, such as wrangler's file or gh's store. The check **warns** on
 `false`: the person should see it.
+
+### A credential the connector's own program keeps (Proposed)
+
+Sometimes the host does not hold the token. The person's own program keeps it: `gh` keeps GitHub's
+and `wrangler` keeps Cloudflare's. The host then finds the program and tells agents about it, and it
+never takes the token. `held.via` says which case applies:
+
+| `via` | Who keeps the token |
+|---|---|
+| `app` | The host, where only it reads it. |
+| `own` | The connector's own program, in a place the program chooses. |
+
+`via` is optional, and when it is absent nothing is said either way. With `via: own`, three more
+fields are required:
+
+| Key | What it is |
+|---|---|
+| `program` | The program that keeps the token, by the name the person runs it by: `gh`, `wrangler`. |
+| `places` | Where that program may keep the token, as **kinds of place**, a non-empty list taken from: `keychain` (the system's keychain or keyring), `file` (a file of the program's own, in plain text), `encrypted_file` (a file of its own whose key is in the keychain), and `environment` (a variable in the person's shell). |
+| `told_by` | How the host learns which of those places is in use without reading the token. It is a step: a `plain` sentence, plus the program's own status command (`gh auth status`) or a check that a file is there, never an open of it. |
+
+With `via: own`, `only_the_app_reads` is `false`: any program the person runs can use the token. A
+`true` value is the problem `held_conflict`.
+
+**What a screen may truthfully say** is the program's name and one kind of place: for example,
+that gh keeps the sign-in in the Keychain, or that wrangler keeps it in a file of its own. It says
+that kind of place only when `told_by` returned it and it is one of the declared `places`. In every
+other case the screen says it can't tell, and it never guesses. It never shows the token, any part
+of it, a path, or the account the token belongs to, because a status command's output can carry
+all of them. The host reads the kind of place from that output, and keeps nothing else from it.
+
+`via: own` changes nothing about the levels. A level that only the program could enforce still
+says `partly` or `nothing`.
 
 `limit`, `expires`, `cut` and `scope` may sit beside the steps, in words. Running any step, and
 deciding when a step may run (for example, only when the person presses a button), belongs to the host.
@@ -274,6 +307,9 @@ program, and changes nothing.
 | problem | `image_problem` | The identity image failed a check. `detail` carries its code. |
 | problem | `secret_value` | A line matched a secret pattern. `detail` carries the pattern's id, never the value. |
 | problem | `secret_field` | A frontmatter key named like a secret holds a token-shaped string. |
+| problem | `invalid_held_via` | `held.via` is not `app` or `own`. |
+| problem | `invalid_held_place` | `held.places` is empty, or holds something other than the four kinds of place. |
+| problem | `held_conflict` | `held.via` is `own` while `only_the_app_reads` is `true`. |
 | warning | `held_outside_the_app` | `held.only_the_app_reads` is `false`. |
 | warning | `level_held_partly`, `level_held_by_nothing` | As in [The levels](#the-levels). |
 
@@ -327,6 +363,12 @@ connector:
     held:
       plain: wrangler keeps it, not the host, in a file any of the person's shells can read.
       only_the_app_reads: false
+      via: own
+      program: wrangler
+      places: [file, encrypted_file, environment]
+      told_by:
+        plain: whether wrangler's sign-in file or its encrypted file is there; neither is opened
+        path: ~/Library/Preferences/.wrangler/config/
     narrower:
       plain: None today. Cloudflare has no read-only scope for Workers; Read-only is words.
       levels:

@@ -8,6 +8,8 @@ import {
   CONNECTOR_CUSTOM_FIELD_KINDS,
   CONNECTOR_CUSTOM_FIELD_SECRET_PATTERN,
   CONNECTOR_CUSTOM_FIELDS_MAX,
+  CONNECTOR_HELD_PLACES,
+  CONNECTOR_HELD_VIA,
   CONNECTOR_LEVELS,
   CONNECTOR_LEVEL_WORDS,
   CONNECTOR_NAME_MAX,
@@ -43,6 +45,8 @@ const manifest = JSON.parse(
 ) as {
   format: string;
   credential_steps: string[];
+  held_via: string[];
+  held_places: string[];
   levels: string[];
   level_words: Record<string, string>;
   name_max: number;
@@ -67,6 +71,8 @@ describe("connector kind: the manifest", () => {
     expect(manifest.format).toBe("ideaspaces-connector/v1");
     expect(manifest.credential_steps).toEqual([...CONNECTOR_CREDENTIAL_STEPS]);
     expect(manifest.levels).toEqual([...CONNECTOR_LEVELS]);
+    expect(manifest.held_via).toEqual([...CONNECTOR_HELD_VIA]);
+    expect(manifest.held_places).toEqual([...CONNECTOR_HELD_PLACES]);
     expect(manifest.offer_max).toBe(CONNECTOR_OFFER_MAX);
     expect(manifest.custom_fields_max).toBe(CONNECTOR_CUSTOM_FIELDS_MAX);
     expect(manifest.custom_field_kinds).toEqual([...CONNECTOR_CUSTOM_FIELD_KINDS]);

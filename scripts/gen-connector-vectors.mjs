@@ -7,6 +7,8 @@ import {
   CONNECTOR_CUSTOM_FIELD_KINDS,
   CONNECTOR_CUSTOM_FIELD_SECRET_PATTERN,
   CONNECTOR_CUSTOM_FIELDS_MAX,
+  CONNECTOR_HELD_PLACES,
+  CONNECTOR_HELD_VIA,
   CONNECTOR_LEVEL_WORDS,
   CONNECTOR_LEVELS,
   CONNECTOR_NAME_MAX,
@@ -62,6 +64,14 @@ const problems = (...p) => ({ connector: true, ready: false, missing: [], proble
 const edit = (fn) => { const fm = clone(base); fn(fm); return fm; };
 const cred = (fm) => fm.connector.credential;
 const levels = (fm) => fm.connector.credential.narrower.levels;
+const OWN = {
+  plain: "gh keeps it, not the host, in the Keychain or in a file of its own.",
+  only_the_app_reads: false,
+  via: "own",
+  program: "gh",
+  places: ["keychain", "file", "environment"],
+  told_by: { plain: "gh auth status says where gh keeps it; only that kind of place is kept from its answer", run: ["gh", "auth", "status", "--hostname", "github.com"] },
+};
 const files = (fm, extra = {}) => ({
   agreement_text: typeof fm === "string" || fm === null ? fm : md(fm),
   readme_text: README,
@@ -110,6 +120,18 @@ const checks = [
   ["check-held-missing-answer", ["check_missing", "check_credential"], files(edit((fm) => { delete cred(fm).held.only_the_app_reads; })), missing("connector.credential.held.only_the_app_reads")],
   ["check-held-answer-not-boolean", ["check_credential", "check_types"], files(edit((fm) => { cred(fm).held.only_the_app_reads = "no"; })), problems({ field: "connector.credential.held.only_the_app_reads", code: "invalid_type" })],
   ["check-held-outside-the-app", ["check_credential", "check_warnings"], files(edit((fm) => { cred(fm).held = { plain: "wrangler keeps it in a file any shell can read.", only_the_app_reads: false }; })), { ...valid, warnings: [{ field: "connector.credential.held.only_the_app_reads", code: "held_outside_the_app" }] }],
+  ["check-held-via-own", ["check_held_via", "check_warnings"], files(edit((fm) => { cred(fm).held = OWN; })), { ...valid, warnings: [{ field: "connector.credential.held.only_the_app_reads", code: "held_outside_the_app" }] }],
+  ["check-held-via-app", ["check_held_via"], files(edit((fm) => { cred(fm).held.via = "app"; })), valid],
+  ["check-held-via-own-missing", ["check_held_via", "check_missing"], files(edit((fm) => { cred(fm).held = { plain: OWN.plain, only_the_app_reads: false, via: "own" }; })),
+    { ...missing("connector.credential.held.program", "connector.credential.held.places", "connector.credential.held.told_by"), warnings: [{ field: "connector.credential.held.only_the_app_reads", code: "held_outside_the_app" }] }],
+  ["check-held-told-by-without-plain", ["check_held_via", "check_missing"], files(edit((fm) => { cred(fm).held = { ...OWN, told_by: { run: ["gh", "auth", "status"] } }; })),
+    { ...missing("connector.credential.held.told_by.plain"), warnings: [{ field: "connector.credential.held.only_the_app_reads", code: "held_outside_the_app" }] }],
+  ["check-held-via-invalid", ["check_held_via"], files(edit((fm) => { cred(fm).held.via = "program"; })), problems({ field: "connector.credential.held.via", code: "invalid_held_via" })],
+  ["check-held-place-is-a-kind-not-a-path", ["check_held_via"], files(edit((fm) => { cred(fm).held = { ...OWN, places: ["keychain", "~/.config/gh/hosts.yml"] }; })),
+    { ...problems({ field: "connector.credential.held.places", code: "invalid_held_place" }), warnings: [{ field: "connector.credential.held.only_the_app_reads", code: "held_outside_the_app" }] }],
+  ["check-held-places-empty", ["check_held_via"], files(edit((fm) => { cred(fm).held = { ...OWN, places: [] }; })),
+    { ...problems({ field: "connector.credential.held.places", code: "invalid_held_place" }), warnings: [{ field: "connector.credential.held.only_the_app_reads", code: "held_outside_the_app" }] }],
+  ["check-held-conflict", ["check_held_via"], files(edit((fm) => { cred(fm).held = { ...OWN, only_the_app_reads: true }; })), problems({ field: "connector.credential.held.via", code: "held_conflict" })],
   ["check-missing-levels", ["check_missing", "check_levels"], files(edit((fm) => { delete cred(fm).narrower.levels; })), missing("connector.credential.narrower.levels")],
   ["check-level-missing-key", ["check_levels"], files(edit((fm) => { delete levels(fm).enforced_by.read_only; })), problems({ field: "connector.credential.narrower.levels.enforced_by.read_only", code: "invalid_level" })],
   ["check-level-words-are-not-keys", ["check_levels"], files(edit((fm) => { levels(fm).enforced_by = { None: "the wrapper", "Read-only": "nothing", "Read and change": "Cloudflare" }; })),
@@ -198,6 +220,8 @@ const manifest = {
   contract: "schema/connector.md",
   notes: "check_connector: `missing`, `problems` and `warnings` are compared as sets; a finding's keys are exactly those given. compare_connector_pins: `changed` is compared in order (code-unit order of `field`). `files` lists every file other than the root Agreement and README, outside .git/. No vector runs a program, opens a sign-in, or touches a network. The secret values in these vectors are fake (zeros, and AWS's documentation example key).",
   credential_steps: [...CONNECTOR_CREDENTIAL_STEPS],
+  held_via: [...CONNECTOR_HELD_VIA],
+  held_places: [...CONNECTOR_HELD_PLACES],
   levels: [...CONNECTOR_LEVELS],
   level_words: CONNECTOR_LEVEL_WORDS,
   name_max: CONNECTOR_NAME_MAX,
