@@ -97,6 +97,22 @@ examples include the Agreement convention itself (`convention:repo:n_3226f849f85
 self-referencing), the Agent kind (`agent:repo:n_0935a5df1f883eeb60bcdfbb`), and the Knowledge kind
 (`knowledge:repo:n_f1511280efecd7fcff155152`).
 
+**The connector kind (Proposed, provisional).** A repository whose root Agreement declares
+`agreement: connector:repo:<root_node_id>` is a connector. It describes one outside service a
+person's agents reach, such as GitHub or Cloudflare. Its name and one line are the Agreement's `name` and
+`summary`. Its logo is the repository's identity image. A `connector` block in the same frontmatter
+declares who makes the service, the sign-in it needs (what kind, whether the program or the host
+holds it, how to find it and how to check it), what holds each of the levels None · Read-only ·
+Read and change, and two places for custom fields: `profile`, for facts that travel, and
+`settings`, which defines the values a person supplies and never carries them. Its skills sit in
+`_agent/skills/`. **A connector never holds a credential.** A pure check reports which required
+field is missing and names any value shaped like a secret without repeating it. An install is pinned
+to a commit, and a pin that moves for anything but presentation waits for the person's yes. A
+connector is its own profile, and it is not an Actor. The contract and vectors are
+[`schema/connector.md`](schema/connector.md) and
+[`conformance/connector/manifest.json`](conformance/connector/manifest.json). Running a sign-in,
+holding a token and enforcing a level belong to the host, not to this spec.
+
 **4. Fractal.** `_agent/` may appear at any position. In Agreement mode, every Agreement within the
 selected ceiling refines the active frame and loads in full. The nearest Agreement carrying
 `root_node_id` starts another Repo; without identity it refines the current one. Without an identity

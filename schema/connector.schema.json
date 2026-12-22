@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ideaspaces.xyz/schema/connector.schema.json",
+  "title": "Ideaspace connector Agreement frontmatter",
+  "description": "The root _agent/agreement.md frontmatter of a repository of the connector kind (agreement: connector:repo:<root_node_id>). `required` here is what the connector check reports as missing; a connector that lacks a field is still a valid ideaspace, and no other reader rejects it. The logo is the repository's identity image (README.md `image`, assets.md), so it is not in this schema. A connector never holds a credential: see connector.md, No secret, anywhere. PROPOSED, provisional, not yet released.",
+  "type": "object",
+  "required": ["name", "summary", "root_node_id", "agreement", "connector"],
+  "properties": {
+    "name": {
+      "description": "The service's name, as the person knows it (Cloudflare, not wrangler).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24
+    },
+    "summary": {
+      "description": "One line saying what the connector is for, to the person.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 140
+    },
+    "root_node_id": {
+      "description": "The connector's identity; an install pins it with a commit. Current or legacy form (root-identity.md).",
+      "type": "string",
+      "pattern": "^n_(?:[0-9a-f]{12}|[0-9a-f]{24})$"
+    },
+    "agreement": {
+      "description": "The kind reference. The kind is the word before the first colon.",
+      "type": "string",
+      "pattern": "^connector:repo:n_(?:[0-9a-f]{12}|[0-9a-f]{24})$"
+    },
+    "connector": {
+      "type": "object",
+      "required": ["maker", "credential", "levels"],
+      "properties": {
+        "maker": { "type": "string", "minLength": 1, "description": "Who makes the service." },
+        "program": { "type": "string", "minLength": 1, "description": "The program the person may know it by." },
+        "line": { "type": "string", "minLength": 1, "description": "The one line an agent is given, with {slots} the host fills." },
+        "logo": {
+          "type": "object",
+          "description": "The rights to the identity image: facts a host reads.",
+          "properties": {
+            "source": { "type": "string" },
+            "licence": { "type": "string" },
+            "permission": { "enum": ["granted", "not needed", "not asked", "refused"] },
+            "attribution": { "type": "string" }
+          }
+        },
+        "credential": {
+          "type": "object",
+          "description": "The sign-in the service needs; never the secret.",
+          "required": ["kind", "held", "find", "check"],
+          "properties": {
+            "kind": { "type": "string", "minLength": 1 },
+            "held": {
+              "type": "object",
+              "required": ["by"],
+              "properties": {
+                "by": { "enum": ["program", "app"] },
+                "where": { "type": "string" }
+              }
+            },
+            "find": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+            "check": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+            "connect": { "$ref": "#/$defs/step" },
+            "cut": { "$ref": "#/$defs/step" },
+            "limit": { "type": "string" },
+            "expires": { "type": "string" },
+            "states": { "type": "object", "additionalProperties": { "type": "string" } }
+          }
+        },
+        "levels": {
+          "type": "object",
+          "required": ["default", "enforced_by"],
+          "properties": {
+            "default": { "enum": ["none", "read_only", "read_and_change"] },
+            "enforced_by": {
+              "type": "object",
+              "required": ["none", "read_only", "read_and_change"],
+              "properties": {
+                "none": { "$ref": "#/$defs/hold" },
+                "read_only": { "$ref": "#/$defs/hold" },
+                "read_and_change": { "$ref": "#/$defs/hold" }
+              }
+            }
+          }
+        },
+        "detect": {
+          "type": "object",
+          "properties": {
+            "places": { "type": "array", "items": { "$ref": "#/$defs/step" } },
+            "never": { "type": "array", "items": { "type": "string" } },
+            "offer": { "type": "string" }
+          }
+        },
+        "settings": {
+          "type": "array",
+          "description": "Definitions of what a person supplies when connecting. Never the values.",
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9]+(?:[_-][a-z0-9]+)*$" },
+              "label": { "type": "string", "minLength": 1 },
+              "required": { "type": "boolean" },
+              "example": { "type": "string" },
+              "help": { "type": "string" }
+            }
+          }
+        },
+        "profile": {
+          "type": "object",
+          "description": "Open: what this connector needs and another doesn't. The protocol gives its keys no meaning."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "description": "What the host does, in words, with at most one of run or path. The protocol never runs it; looking at a path is a stat, never an open.",
+      "required": ["how"],
+      "properties": {
+        "how": { "type": "string", "minLength": 1 },
+        "run": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "path": { "type": "string", "minLength": 1 }
+      },
+      "not": { "required": ["run", "path"] }
+    },
+    "hold": {
+      "type": "object",
+      "required": ["held", "by"],
+      "properties": {
+        "held": { "enum": ["full", "partly", "nothing"] },
+        "by": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

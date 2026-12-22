@@ -299,6 +299,46 @@ export type {
 export { readRepositoryImage } from "./repository-image.js";
 export type { RepositoryImage, RepositoryImageRead } from "./repository-image.js";
 
+// The connector kind (PROPOSED, provisional): a repository whose root Agreement
+// declares `agreement: connector:repo:<id>`. Pure check and pin comparison;
+// nothing here runs a program, opens a sign-in, or fetches.
+export {
+  CONNECTOR_KIND,
+  CONNECTOR_REFERENCE_PATTERN,
+  CONNECTOR_NAME_MAX,
+  CONNECTOR_SUMMARY_MAX,
+  CONNECTOR_LEVELS,
+  CONNECTOR_LEVEL_WORDS,
+  CONNECTOR_LEVEL_HOLDS,
+  CONNECTOR_HELD_BY,
+  CONNECTOR_LOGO_PERMISSIONS,
+  CONNECTOR_SETTING_ID_PATTERN,
+  CONNECTOR_SECRET_PATTERNS,
+  CONNECTOR_SECRET_KEYS,
+  CONNECTOR_SECRET_VALUE_MIN,
+  isConnectorReference,
+  isPresentationField,
+  findSecretValues,
+  findSecretFields,
+  checkConnector,
+  readConnectorFiles,
+  readConnector,
+  compareConnectorPins,
+} from "./connector.js";
+export type {
+  ConnectorLevel,
+  ConnectorProblemCode,
+  ConnectorWarningCode,
+  ConnectorFinding,
+  ConnectorImageInput,
+  ConnectorFilesInput,
+  ConnectorCheck,
+  ConnectorPin,
+  ConnectorSnapshot,
+  ConnectorChange,
+  ConnectorPinComparison,
+} from "./connector.js";
+
 // Portable collaboration threads — standard named extension `_threads/`:
 // immutable dated posts, DAG timeline reconstruction, curated README lens,
 // and worktree path resolution.

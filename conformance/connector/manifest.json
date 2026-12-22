@@ -1,0 +1,1598 @@
+{
+  "format": "ideaspaces-connector/v1",
+  "status": "Proposed: provisional, not yet released",
+  "contract": "schema/connector.md",
+  "notes": "check_connector: `missing`, `problems` and `warnings` are compared as sets; a finding's keys are exactly those given. compare_connector_pins: `changed` is compared in order (code-unit order of `field`). No vector runs a program, opens a sign-in, or touches a network. The secret values in these vectors are fake (zeros, and AWS's documentation example key).",
+  "levels": [
+    "none",
+    "read_only",
+    "read_and_change"
+  ],
+  "level_words": {
+    "none": "None",
+    "read_only": "Read-only",
+    "read_and_change": "Read and change"
+  },
+  "name_max": 24,
+  "summary_max": 140,
+  "secret_value_min": 8,
+  "secret_keys": [
+    "token",
+    "secret",
+    "password",
+    "api_key",
+    "apikey",
+    "access_token",
+    "refresh_token",
+    "client_secret",
+    "private_key"
+  ],
+  "secret_patterns": [
+    {
+      "id": "github_token",
+      "pattern": "\\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})"
+    },
+    {
+      "id": "slack_token",
+      "pattern": "\\bxox[abposr]-[A-Za-z0-9-]{10,}"
+    },
+    {
+      "id": "aws_access_key",
+      "pattern": "\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b"
+    },
+    {
+      "id": "google_api_key",
+      "pattern": "\\bAIza[0-9A-Za-z_-]{35}"
+    },
+    {
+      "id": "model_api_key",
+      "pattern": "\\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}"
+    },
+    {
+      "id": "jwt",
+      "pattern": "\\beyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"
+    },
+    {
+      "id": "private_key",
+      "pattern": "-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----"
+    },
+    {
+      "id": "bearer",
+      "pattern": "\\b[Bb]earer\\s+[A-Za-z0-9._~+/-]{20,}"
+    },
+    {
+      "id": "authorization",
+      "pattern": "\\bAuthorization:\\s*(?:token|Basic)\\s+[A-Za-z0-9._~+/-]{16,}"
+    }
+  ],
+  "presentation_fields": [
+    "name",
+    "summary",
+    "connector.maker",
+    "connector.program",
+    "connector.logo",
+    "connector.logo.*",
+    "README.md#*"
+  ],
+  "required_coverage": [
+    "check_credential",
+    "check_identity",
+    "check_lengths",
+    "check_levels",
+    "check_logo",
+    "check_missing",
+    "check_not_connector",
+    "check_optional_fields",
+    "check_reference",
+    "check_secret_field",
+    "check_secret_value",
+    "check_secrets",
+    "check_settings",
+    "check_skills_scanned",
+    "check_steps",
+    "check_unreadable",
+    "check_valid",
+    "check_warnings",
+    "compare_different",
+    "compare_fail_closed",
+    "compare_presentation",
+    "compare_same",
+    "compare_skills",
+    "compare_widens"
+  ],
+  "vectors": [
+    {
+      "id": "check-valid",
+      "operation": "check_connector",
+      "covers": [
+        "check_valid"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-valid-with-skill",
+      "operation": "check_connector",
+      "covers": [
+        "check_valid",
+        "check_skills_scanned"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": [
+          {
+            "path": "_agent/skills/deploy-a-site.md",
+            "text": "---\nname: deploy-a-site\ndescription: Use when a site is ready to go live.\n---\n\nRun `wrangler deploy` from the project's folder.\n"
+          }
+        ]
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-full-example",
+      "operation": "check_connector",
+      "covers": [
+        "check_valid",
+        "check_optional_fields"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n      where: wrangler's own file; never the app\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n    connect:\n      how: wrangler's own device sign-in\n      run:\n        - wrangler\n        - login\n        - --device\n    cut:\n      how: ends the sign-in, in Terminal too\n      run:\n        - wrangler\n        - logout\n    states:\n      expired: Cloudflare's sign-in has ended. Sign in again?\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n  logo:\n    source: https://www.cloudflare.com/trademark/\n    permission: not asked\n    attribution: Cloudflare and the Cloudflare logo are trademarks of Cloudflare, Inc.\n  line: \"Cloudflare: wrangler is signed in as {as}. {mode}\"\n  detect:\n    places:\n      - how: the project's own wrangler\n        path: node_modules/.bin/wrangler\n    never:\n      - npx wrangler\n    offer: wrangler is in this project. Let your agents use Cloudflare as you?\n  settings:\n    - id: account\n      label: Cloudflare account\n      required: false\n      help: Which account a deploy goes to.\n  profile:\n    docs: https://developers.cloudflare.com/workers/wrangler/\n    hosts:\n      - api.cloudflare.com\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-not-a-connector",
+      "operation": "check_connector",
+      "covers": [
+        "check_not_connector"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: agent:repo:n_0935a5df1f883eeb60bcdfbb\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": false,
+        "ready": false,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-no-reference",
+      "operation": "check_connector",
+      "covers": [
+        "check_not_connector"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": false,
+        "ready": false,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-no-agreement",
+      "operation": "check_connector",
+      "covers": [
+        "check_not_connector"
+      ],
+      "input": {
+        "agreement_text": null,
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": false,
+        "ready": false,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-unreadable-agreement",
+      "operation": "check_connector",
+      "covers": [
+        "check_not_connector",
+        "check_unreadable"
+      ],
+      "input": {
+        "agreement_text": "---\nname: [unclosed\n---\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": false,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "_agent/agreement.md",
+            "code": "agreement_unreadable"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-reference-mismatch",
+      "operation": "check_connector",
+      "covers": [
+        "check_reference"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:not-an-id\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "agreement",
+            "code": "reference_mismatch"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-missing-name-summary",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing"
+      ],
+      "input": {
+        "agreement_text": "---\nsummary: \"  \"\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "name",
+          "summary"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-missing-identity",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "root_node_id"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-invalid-identity",
+      "operation": "check_connector",
+      "covers": [
+        "check_identity"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_XYZ\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "root_node_id",
+            "code": "invalid_root_node_id"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-missing-logo",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing",
+        "check_logo"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "none"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "image"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-logo-problem",
+      "operation": "check_connector",
+      "covers": [
+        "check_logo"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "problem",
+          "code": "too_large"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "README.md",
+            "field": "image",
+            "code": "image_problem",
+            "detail": "too_large"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-name-too-long",
+      "operation": "check_connector",
+      "covers": [
+        "check_lengths"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare Workers and Pages\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "name",
+            "code": "name_too_long"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-summary-too-long",
+      "operation": "check_connector",
+      "covers": [
+        "check_lengths"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "summary",
+            "code": "summary_too_long"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-missing-connector-block",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-missing-maker",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.maker"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-missing-credential",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing",
+        "check_credential"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-credential-without-find-and-check",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing",
+        "check_credential"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    check: []\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential.find",
+          "connector.credential.check"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-credential-missing-kind-held",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing",
+        "check_credential"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    held: {}\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential.kind",
+          "connector.credential.held.by"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-held-by-invalid",
+      "operation": "check_connector",
+      "covers": [
+        "check_credential"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: agent\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.held.by",
+            "code": "invalid_held_by"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-step-run-and-path",
+      "operation": "check_connector",
+      "covers": [
+        "check_steps"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n        run:\n          - stat\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.find[0]",
+            "code": "invalid_step"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-step-run-not-a-list",
+      "operation": "check_connector",
+      "covers": [
+        "check_steps"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run: wrangler whoami\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.check[0]",
+            "code": "invalid_step"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-step-without-how",
+      "operation": "check_connector",
+      "covers": [
+        "check_steps"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.check[0]",
+            "code": "invalid_type"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-find-not-a-list",
+      "operation": "check_connector",
+      "covers": [
+        "check_steps"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find: look for the file\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.find",
+            "code": "invalid_type"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-missing-levels",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing",
+        "check_levels"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.levels"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-level-missing-key",
+      "operation": "check_connector",
+      "covers": [
+        "check_levels"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.levels.enforced_by.read_only",
+            "code": "invalid_level"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-level-invalid-hold",
+      "operation": "check_connector",
+      "covers": [
+        "check_levels"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: mostly\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.levels.enforced_by.none",
+            "code": "invalid_level"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-default-level-invalid",
+      "operation": "check_connector",
+      "covers": [
+        "check_levels"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: Read-only\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.levels.default",
+            "code": "invalid_default_level"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-levels-warn",
+      "operation": "check_connector",
+      "covers": [
+        "check_levels",
+        "check_warnings"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: partly\n        by: the app's wrapper; an agent can still run the program by its path\n      read_only:\n        held: nothing\n        by: \"nothing today: words to the agent only\"\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [
+          {
+            "field": "connector.levels.enforced_by.none",
+            "code": "level_held_partly"
+          },
+          {
+            "field": "connector.levels.enforced_by.read_only",
+            "code": "level_held_by_nothing"
+          }
+        ]
+      }
+    },
+    {
+      "id": "check-logo-permission-invalid",
+      "operation": "check_connector",
+      "covers": [
+        "check_optional_fields"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n  logo:\n    permission: yes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.logo.permission",
+            "code": "invalid_permission"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-settings-invalid",
+      "operation": "check_connector",
+      "covers": [
+        "check_settings"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n  settings:\n    - id: account\n      label: Account\n    - id: account\n      label: Again\n    - id: Org Name\n      label: Organization\n    - id: org\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.settings[1]",
+            "code": "invalid_setting"
+          },
+          {
+            "field": "connector.settings[2]",
+            "code": "invalid_setting"
+          },
+          {
+            "field": "connector.settings[3]",
+            "code": "invalid_setting"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-profile-not-a-map",
+      "operation": "check_connector",
+      "covers": [
+        "check_optional_fields"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n  profile:\n    - docs\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.profile",
+            "code": "invalid_type"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-secret-value-in-agreement",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets",
+        "check_secret_value"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n  profile:\n    note: example ghp_000000000000000000000000000000000000\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "_agent/agreement.md",
+            "line": 35,
+            "code": "secret_value",
+            "detail": "github_token"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-secret-field-in-agreement",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets",
+        "check_secret_field"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n  profile:\n    API_Key: abcd1234efgh5678\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "_agent/agreement.md",
+            "field": "connector.profile.API_Key",
+            "code": "secret_field"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-secret-named-sentence-is-fine",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets",
+        "check_secret_field"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n  profile:\n    token: the OAuth token, held by wrangler\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-secret-in-skill",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets",
+        "check_skills_scanned"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": [
+          {
+            "path": "_agent/skills/use-aws.md",
+            "text": "---\nname: use-aws\ndescription: Use when you need AWS.\n---\n\nexport AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n"
+          }
+        ]
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "_agent/skills/use-aws.md",
+            "line": 6,
+            "code": "secret_value",
+            "detail": "aws_access_key"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-secret-in-readme",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n\ncurl -H 'Authorization: token abcdefghijklmnop0123'\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "README.md",
+            "line": 8,
+            "code": "secret_value",
+            "detail": "authorization"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-private-key",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets",
+        "check_secret_value"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": [
+          {
+            "path": "_agent/skills/ssh.md",
+            "text": "-----BEGIN OPENSSH PRIVATE KEY-----\n"
+          }
+        ]
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "_agent/skills/ssh.md",
+            "line": 1,
+            "code": "secret_value",
+            "detail": "private_key"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "check-placeholders-are-fine",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets",
+        "check_secret_value"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+        "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+        "image": {
+          "status": "ok"
+        },
+        "skills": [
+          {
+            "path": "_agent/skills/api.md",
+            "text": "Never send `Authorization: Bearer …` or $TOKEN yourself.\n"
+          }
+        ]
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "compare-same",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_same"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [],
+        "needs_yes": false
+      }
+    },
+    {
+      "id": "compare-presentation",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_presentation"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Cloudflare (new)\nsummary: Sites and Workers.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n  logo:\n    permission: granted\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo-2.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "README.md#image",
+            "needs_yes": false
+          },
+          {
+            "field": "connector.logo.permission",
+            "needs_yes": false
+          },
+          {
+            "field": "name",
+            "needs_yes": false
+          },
+          {
+            "field": "summary",
+            "needs_yes": false
+          }
+        ],
+        "needs_yes": false
+      }
+    },
+    {
+      "id": "compare-credential",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_widens"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "connector.credential.check",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-levels-narrower-still-asks",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_widens",
+        "compare_fail_closed"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_only\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "connector.levels.default",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-skill-added",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_widens",
+        "compare_skills"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": [
+            {
+              "path": "_agent/skills/deploy-a-site.md",
+              "text": "---\nname: deploy-a-site\ndescription: Use when a site is ready to go live.\n---\n\nRun `wrangler deploy` from the project's folder.\n"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "_agent/skills/deploy-a-site.md",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-skill-changed",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_widens",
+        "compare_skills"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": [
+            {
+              "path": "_agent/skills/deploy-a-site.md",
+              "text": "---\nname: deploy-a-site\ndescription: Use when a site is ready to go live.\n---\n\nRun `wrangler deploy` from the project's folder.\n"
+            }
+          ]
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": [
+            {
+              "path": "_agent/skills/deploy-a-site.md",
+              "text": "---\nname: deploy-a-site\ndescription: Use when a site is ready to go live.\n---\n\nRun `wrangler deploy` from the project's folder.\n\nThen run `wrangler secret put`.\n"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "_agent/skills/deploy-a-site.md",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-profile-and-settings",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_widens"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n  profile:\n    hosts:\n      - api.cloudflare.com\n  settings:\n    - id: account\n      label: Account\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "connector.profile.hosts",
+            "needs_yes": true
+          },
+          {
+            "field": "connector.settings",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-agreement-body",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_widens",
+        "compare_fail_closed"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nAlso deploy every branch.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "_agent/agreement.md#body",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-different-connector",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_different"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_fedcba9876543210fedcba98",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Cloudflare\nsummary: Deploy and run sites and Workers with wrangler, signed in as you.\nroot_node_id: n_fedcba9876543210fedcba98\nagreement: connector:repo:n_89abcdef0123456789abcdef\nconnector:\n  maker: Cloudflare, Inc.\n  program: wrangler\n  credential:\n    kind: the OAuth token of wrangler's own browser sign-in\n    held:\n      by: program\n    find:\n      - how: the sign-in file is there; never opened\n        path: ~/Library/Preferences/.wrangler/config/default.toml\n    check:\n      - how: who and which scopes, on the person's press\n        run:\n          - wrangler\n          - whoami\n          - --json\n  levels:\n    default: read_and_change\n    enforced_by:\n      none:\n        held: full\n        by: the app refuses every call\n      read_only:\n        held: full\n        by: the broker refuses every write\n      read_and_change:\n        held: full\n        by: Cloudflare, by the sign-in's scopes\n---\n\n# Cloudflare\n\nHow agents use Cloudflare.\n",
+          "readme_text": "---\nname: Cloudflare\nimage: _assets/logo.png\n---\n\n# Cloudflare\n",
+          "image": {
+            "status": "ok"
+          },
+          "skills": [],
+          "root_node_id": "n_fedcba9876543210fedcba98"
+        }
+      },
+      "expected": {
+        "same_connector": false,
+        "changed": [
+          {
+            "field": "root_node_id",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    }
+  ]
+}
