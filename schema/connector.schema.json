@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ideaspaces.xyz/schema/connector.schema.json",
   "title": "Ideaspace connector Agreement frontmatter",
-  "description": "The root _agent/agreement.md frontmatter of a repository of the connector kind (agreement: connector:repo:<root_node_id>). `required` here is what the connector check reports as missing; a connector that lacks a field is still a valid ideaspace, and no other reader rejects it. The logo is the repository's identity image (README.md `image`, assets.md), so it is not in this schema. A connector never holds a credential: see connector.md, No secret, anywhere. PROPOSED, provisional, not yet released.",
+  "description": "The root _agent/agreement.md frontmatter of a repository of the connector kind (agreement: connector:repo:<root_node_id>). `required` here is what the connector check reports as missing; a connector that lacks a field is still a valid ideaspace, and no other reader rejects it. The logo is the repository's identity image (README.md `image`, assets.md), so it is not in this schema. A connector never holds a credential: see connector.md, No secret, anywhere. Unknown keys are kept and belong to the host. PROPOSED, provisional, not yet released.",
   "type": "object",
   "required": ["name", "summary", "root_node_id", "agreement", "connector"],
   "properties": {
@@ -30,101 +30,112 @@
     },
     "connector": {
       "type": "object",
-      "required": ["maker", "credential", "levels"],
+      "required": ["credential", "profile"],
       "properties": {
-        "maker": { "type": "string", "minLength": 1, "description": "Who makes the service." },
-        "program": { "type": "string", "minLength": 1, "description": "The program the person may know it by." },
-        "line": { "type": "string", "minLength": 1, "description": "The one line an agent is given, with {slots} the host fills." },
-        "logo": {
-          "type": "object",
-          "description": "The rights to the identity image: facts a host reads.",
-          "properties": {
-            "source": { "type": "string" },
-            "licence": { "type": "string" },
-            "permission": { "enum": ["granted", "not needed", "not asked", "refused"] },
-            "attribution": { "type": "string" }
-          }
-        },
         "credential": {
           "type": "object",
-          "description": "The sign-in the service needs; never the secret.",
-          "required": ["kind", "held", "find", "check"],
+          "description": "The sign-in the service needs, in five steps; never the secret.",
+          "required": ["kind", "find", "valid", "sign_in", "held", "narrower"],
           "properties": {
-            "kind": { "type": "string", "minLength": 1 },
+            "kind": { "type": "string", "minLength": 1, "description": "What sign-in it is, in words." },
+            "find": { "$ref": "#/$defs/step", "description": "1. Find the sign-in." },
+            "valid": { "$ref": "#/$defs/step", "description": "2. Know whether it still works." },
+            "sign_in": { "$ref": "#/$defs/step", "description": "3. Ask the person to sign in again." },
             "held": {
-              "type": "object",
-              "required": ["by"],
-              "properties": {
-                "by": { "enum": ["program", "app"] },
-                "where": { "type": "string" }
-              }
+              "description": "4. Keep the token where only the host reads it.",
+              "allOf": [
+                { "$ref": "#/$defs/step" },
+                {
+                  "type": "object",
+                  "required": ["only_the_app_reads"],
+                  "properties": { "only_the_app_reads": { "type": "boolean" } }
+                }
+              ]
             },
-            "find": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
-            "check": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
-            "connect": { "$ref": "#/$defs/step" },
-            "cut": { "$ref": "#/$defs/step" },
-            "limit": { "type": "string" },
-            "expires": { "type": "string" },
-            "states": { "type": "object", "additionalProperties": { "type": "string" } }
-          }
-        },
-        "levels": {
-          "type": "object",
-          "required": ["default", "enforced_by"],
-          "properties": {
-            "default": { "enum": ["none", "read_only", "read_and_change"] },
-            "enforced_by": {
-              "type": "object",
-              "required": ["none", "read_only", "read_and_change"],
-              "properties": {
-                "none": { "$ref": "#/$defs/hold" },
-                "read_only": { "$ref": "#/$defs/hold" },
-                "read_and_change": { "$ref": "#/$defs/hold" }
-              }
-            }
-          }
-        },
-        "detect": {
-          "type": "object",
-          "properties": {
-            "places": { "type": "array", "items": { "$ref": "#/$defs/step" } },
-            "never": { "type": "array", "items": { "type": "string" } },
-            "offer": { "type": "string" }
-          }
-        },
-        "settings": {
-          "type": "array",
-          "description": "Definitions of what a person supplies when connecting. Never the values.",
-          "items": {
-            "type": "object",
-            "required": ["id", "label"],
-            "properties": {
-              "id": { "type": "string", "pattern": "^[a-z0-9]+(?:[_-][a-z0-9]+)*$" },
-              "label": { "type": "string", "minLength": 1 },
-              "required": { "type": "boolean" },
-              "example": { "type": "string" },
-              "help": { "type": "string" }
+            "narrower": {
+              "description": "5. Give an agent a narrower credential.",
+              "allOf": [
+                { "$ref": "#/$defs/step" },
+                {
+                  "type": "object",
+                  "required": ["levels"],
+                  "properties": { "levels": { "$ref": "#/$defs/levels" } }
+                }
+              ]
             }
           }
         },
         "profile": {
           "type": "object",
-          "description": "Open: what this connector needs and another doesn't. The protocol gives its keys no meaning."
-        }
+          "description": "What a screen draws beside the name and summary.",
+          "required": ["maker"],
+          "properties": {
+            "maker": { "type": "string", "minLength": 1 },
+            "program_name": { "type": "string", "minLength": 1 },
+            "offer": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\?\\s*$" },
+            "logo": {
+              "type": "object",
+              "description": "The rights to the mark: facts a host reads. The image itself is README.md `image`.",
+              "properties": {
+                "source": { "type": "string" },
+                "licence": { "type": "string" },
+                "permission": { "enum": ["granted", "not needed", "not asked", "refused"] },
+                "attribution": { "type": "string" },
+                "until_then": { "type": "string" }
+              }
+            }
+          }
+        },
+        "custom_fields": {
+          "type": "object",
+          "description": "The questions a person answers when connecting. Never the answers.",
+          "properties": {
+            "values_live": { "type": "string" },
+            "fields": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "required": ["id", "label"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(?:[_-][a-z0-9]+)*$",
+                    "not": { "pattern": "(token|secret|password|passwd|api_?key|private_?key|credential)" }
+                  },
+                  "label": { "type": "string", "minLength": 1 },
+                  "kind": { "enum": ["text", "choice", "yes_no", "number"] }
+                }
+              }
+            }
+          }
+        },
+        "line": { "type": "string", "minLength": 1, "description": "The one line an agent is given, with {slots} the host fills." }
       }
     }
   },
   "$defs": {
     "step": {
       "type": "object",
-      "description": "What the host does, in words, with at most one of run or path. The protocol never runs it; looking at a path is a stat, never an open.",
-      "required": ["how"],
+      "description": "One of the credential's five steps: a plain sentence the person reads, and fields of the host's own.",
+      "required": ["plain"],
+      "properties": { "plain": { "type": "string", "minLength": 1 } }
+    },
+    "levels": {
+      "type": "object",
+      "required": ["default", "enforced_by"],
       "properties": {
-        "how": { "type": "string", "minLength": 1 },
-        "run": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-        "path": { "type": "string", "minLength": 1 }
-      },
-      "not": { "required": ["run", "path"] }
+        "default": { "enum": ["none", "read_only", "read_and_change"] },
+        "enforced_by": {
+          "type": "object",
+          "required": ["none", "read_only", "read_and_change"],
+          "properties": {
+            "none": { "$ref": "#/$defs/hold" },
+            "read_only": { "$ref": "#/$defs/hold" },
+            "read_and_change": { "$ref": "#/$defs/hold" }
+          }
+        }
+      }
     },
     "hold": {
       "type": "object",

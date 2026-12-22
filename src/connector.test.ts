@@ -1,12 +1,18 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+  CONNECTOR_CREDENTIAL_STEPS,
+  CONNECTOR_CUSTOM_FIELD_KINDS,
+  CONNECTOR_CUSTOM_FIELD_SECRET_PATTERN,
+  CONNECTOR_CUSTOM_FIELDS_MAX,
   CONNECTOR_LEVELS,
   CONNECTOR_LEVEL_WORDS,
   CONNECTOR_NAME_MAX,
+  CONNECTOR_OFFER_MAX,
+  CONNECTOR_PRESENTATION_FIELDS,
   CONNECTOR_SECRET_KEYS,
   CONNECTOR_SECRET_PATTERNS,
   CONNECTOR_SECRET_VALUE_MIN,
@@ -36,10 +42,16 @@ const manifest = JSON.parse(
   readFileSync(new URL("../conformance/connector/manifest.json", import.meta.url), "utf-8"),
 ) as {
   format: string;
+  credential_steps: string[];
   levels: string[];
   level_words: Record<string, string>;
   name_max: number;
   summary_max: number;
+  offer_max: number;
+  custom_fields_max: number;
+  custom_field_kinds: string[];
+  custom_field_secret_pattern: string;
+  presentation_fields: string[];
   secret_value_min: number;
   secret_keys: string[];
   secret_patterns: Array<{ id: string; pattern: string }>;
@@ -53,7 +65,13 @@ const asSet = (list: ConnectorFinding[]): string[] => list.map(key).sort();
 describe("connector kind: the manifest", () => {
   it("is the v1 format and its constants are the library's", () => {
     expect(manifest.format).toBe("ideaspaces-connector/v1");
+    expect(manifest.credential_steps).toEqual([...CONNECTOR_CREDENTIAL_STEPS]);
     expect(manifest.levels).toEqual([...CONNECTOR_LEVELS]);
+    expect(manifest.offer_max).toBe(CONNECTOR_OFFER_MAX);
+    expect(manifest.custom_fields_max).toBe(CONNECTOR_CUSTOM_FIELDS_MAX);
+    expect(manifest.custom_field_kinds).toEqual([...CONNECTOR_CUSTOM_FIELD_KINDS]);
+    expect(manifest.custom_field_secret_pattern).toBe(CONNECTOR_CUSTOM_FIELD_SECRET_PATTERN);
+    expect(manifest.presentation_fields).toEqual([...CONNECTOR_PRESENTATION_FIELDS, "README.md#*", "_assets/*"]);
     expect(manifest.level_words).toEqual(CONNECTOR_LEVEL_WORDS);
     expect(manifest.name_max).toBe(CONNECTOR_NAME_MAX);
     expect(manifest.summary_max).toBe(CONNECTOR_SUMMARY_MAX);
@@ -95,7 +113,7 @@ describe("connector kind: secrets are named, never repeated", () => {
   it("a finding carries no part of the value", () => {
     const fake = "ghp_" + "0".repeat(36);
     const valid = manifest.vectors.find((v) => v.id === "check-valid") as Extract<Vector, { operation: "check_connector" }>;
-    const got = checkConnector({ ...valid.input, skills: [{ path: "_agent/skills/x.md", text: `token: ${fake}\n` }] });
+    const got = checkConnector({ ...valid.input, files: [{ path: "_agent/skills/x.md", text: `token: ${fake}\n` }] });
     expect(got.ready).toBe(false);
     expect(JSON.stringify(got)).not.toContain(fake);
     expect(JSON.stringify(got)).not.toContain("0".repeat(36));
@@ -129,9 +147,23 @@ describe("connector kind: reading a local repository", () => {
       "_agent/agreement.md": valid.input.agreement_text as string,
       "README.md": valid.input.readme_text as string,
       "_assets/logo.png": png,
-      "_agent/skills/deploy-a-site.md": valid.input.skills![0].text,
+      "_agent/skills/deploy-a-site.md": valid.input.files![0].text,
+      ".git/config": "[credential]\n\thelper = store\n",
     });
     expect(await readConnector(dir)).toEqual({ connector: true, ready: true, missing: [], problems: [], warnings: [] });
+  });
+
+  it("reads every file outside .git, and never follows a symbolic link", async () => {
+    const outside = await tree({ "secret.txt": `ghp_${"0".repeat(36)}\n` });
+    const dir = await tree({
+      "_agent/agreement.md": valid.input.agreement_text as string,
+      "README.md": valid.input.readme_text as string,
+      "_assets/logo.png": png,
+      "_agent/vectors.json": `{ "example": "ghp_${"0".repeat(36)}" }\n`,
+    });
+    await symlink(join(outside, "secret.txt"), join(dir, "linked.txt"));
+    const got = await readConnector(dir);
+    expect(got.problems).toEqual([{ file: "_agent/vectors.json", line: 1, code: "secret_value", detail: "github_token" }]);
   });
 
   it("names the missing logo when the image file isn't there", async () => {
