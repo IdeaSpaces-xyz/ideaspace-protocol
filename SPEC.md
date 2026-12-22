@@ -94,26 +94,17 @@ The reference is a declaration of what convention or kind of place it is, not co
 authority, or a network fetch. Readers surface the reference on the awareness manifest, and
 listeners choose which conventions they recognize and how to project them. Standard public reference
 examples include the Agreement convention itself (`convention:repo:n_3226f849f85239cb3b996ae0`,
-self-referencing), the Agent kind (`agent:repo:n_0935a5df1f883eeb60bcdfbb`), and the Knowledge kind
-(`knowledge:repo:n_f1511280efecd7fcff155152`).
+self-referencing), the Agent kind (`agent:repo:n_0935a5df1f883eeb60bcdfbb`), the Knowledge kind
+(`knowledge:repo:n_f1511280efecd7fcff155152`), and the Connector kind
+(`connector:repo:n_0f751b3a0d17b9028f87f8f3`, Proposed).
 
-**The connector kind (Proposed, provisional).** A repository whose root Agreement declares
-`agreement: connector:repo:<root_node_id>` is a connector. It describes one outside service a
-person's agents reach, such as GitHub or Cloudflare. Its name and one line are the Agreement's `name` and
-`summary`. Its logo is the repository's identity image. A `connector` block in the same frontmatter
-holds three parts. The credential comes first, in five steps: find the sign-in, know whether it
-still works, ask the person to sign in again, say whether only the host reads the token, and say
-what narrower credential agents get, with what holds each of the levels None · Read-only · Read
-and change. The profile holds what a screen draws: the maker, the program's name, the rights to the
-logo, and the question a host asks when it finds the program. The custom fields define the values a
-person supplies, and never carry them. Its skills sit in `_agent/skills/`. **A connector never holds
-a credential.** A pure check reports which required field is missing and names any value shaped
-like a secret, in any file, without repeating it. An install is pinned to a commit, and a pin that
-moves for anything but presentation waits for the person's yes. A connector is its own profile, and
-it is not an Actor. The contract and vectors are
-[`schema/connector.md`](schema/connector.md) and
-[`conformance/connector/manifest.json`](conformance/connector/manifest.json). Running a sign-in,
-holding a token and enforcing a level belong to the host, not to this spec.
+A **connector** is a repository whose root Agreement declares the Connector kind. It describes one
+outside service a person's agents reach and the sign-in that service needs. Its fields, check and
+vectors live in the kind's own repository. Wherever a connector is read, two promises hold. **A
+connector never holds a credential:** it declares the sign-in it needs, and nothing in the
+repository is the secret. **Its custom fields hold questions, never answers:** one person's values
+stay with that person's connection and never travel with the repository. A connector is pinned by
+its `root_node_id` and a commit, and a different `root_node_id` is a different connector.
 
 **4. Fractal.** `_agent/` may appear at any position. In Agreement mode, every Agreement within the
 selected ceiling refines the active frame and loads in full. The nearest Agreement carrying

@@ -97,8 +97,7 @@ This is the loader's context boundary, not a Map, an access grant, or a new Git 
 
 A root `agreement.md` entrypoint MAY declare `agreement: <kind>:repo:<root_node_id>` (or bare
 `repo:<root_node_id>`) to state the Agreement convention it adopts. Readers surface the reference
-on awareness manifests, and listeners choose how to project it. One kind adds fields of its own to
-the same frontmatter: the connector kind (Proposed), in [`connector.md`](connector.md).
+on awareness manifests, and listeners choose how to project it.
 
 Any `agreement.md` MAY declare `keeps_time: true` for its own folder: the folder's direct Markdown
 files that declare an `id` are then immutable entries read by [`time.md`](time.md), and its files

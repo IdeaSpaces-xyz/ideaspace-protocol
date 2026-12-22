@@ -45,9 +45,8 @@ frontmatter. It is an open reference (`<kind>:repo:<root_node_id>` or `repo:<roo
 access, authority, or a network fetch. Readers surface the reference verbatim on awareness
 manifests, and listeners choose which conventions to recognize. Standard examples include
 `convention:repo:n_3226f849f85239cb3b996ae0` (convention), `agent:repo:n_0935a5df1f883eeb60bcdfbb`
-(agent kind), and `knowledge:repo:n_f1511280efecd7fcff155152` (knowledge kind). The connector kind
-(`connector:repo:<id>`, Proposed, [`connector.md`](connector.md)) has no standard identity until its
-kind repository is formed.
+(agent kind), `knowledge:repo:n_f1511280efecd7fcff155152` (knowledge kind), and
+`connector:repo:n_0f751b3a0d17b9028f87f8f3` (connector kind, Proposed).
 
 ## Forms
 
