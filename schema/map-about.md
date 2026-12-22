@@ -200,7 +200,8 @@ only fixed shapes come through:
   any other address member whose address has not the shape of one, by the same rule as `about`
   (`parseAboutLink`), is dropped and named (`address_not_an_address`);
 - a member kept has its address or position and its ceiling; a `revision` only when it is a full
-  object id or the `n_` revision form, never text; and its name, summary and observed disclosure as
+  object id or the `n_` revision form, and a `cursor` ([`maps.md`](maps.md#how-far-a-member-was-read))
+  only when it is `msg_` followed by 8 to 64 lowercase hex digits and `-`, never text; and its name, summary and observed disclosure as
   **one line each**, control, format and separator characters removed, cut to 120 code points so no
   character is split, marked `by_others: true`;
 - a root keeps its identity, its pin, its name (a token the parser already holds to the root-name

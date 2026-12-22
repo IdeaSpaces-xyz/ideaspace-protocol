@@ -1,0 +1,306 @@
+{
+  "format": "ideaspaces-map-cursor/v1",
+  "schema": "../../schema/maps.md#how-far-a-member-was-read",
+  "description": "A Map member's cursor: how far its author read the folder the member names. Each vector parses `map` (it MUST stay valid, the member's `cursor` kept as written), reads the cursor of `members[member]`, and when it reads `ok` selects `since` and `as_of` by that `{ id }` over `sources`, the entries of the folder the member names (none when it names nothing that keeps time), with time.md's selections. Pure: no fetch, no filesystem, no access.",
+  "required_coverage": [
+    "cursor_selects",
+    "cursor_on_an_address",
+    "cursor_unresolved_map_valid",
+    "cursor_where_no_time_is_kept",
+    "cursor_not_a_string",
+    "cursor_whole_id_only"
+  ],
+  "vectors": [
+    {
+      "id": "a-cursor-selects-what-came-after",
+      "operation": "member_cursor",
+      "covers": [
+        "cursor_selects"
+      ],
+      "map": {
+        "roots": [
+          {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "members": [
+          {
+            "root": 0,
+            "position": "_threads/t",
+            "depth": "summary",
+            "cursor": "msg_b"
+          }
+        ]
+      },
+      "member": 0,
+      "sources": [
+        {
+          "path": "_threads/t/2026-11-01T10-00-00-000Z-msg_a.md",
+          "content": "---\nid: msg_a\n---\nA\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T11-00-00-000Z-msg_b.md",
+          "content": "---\nid: msg_b\n---\nB\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T12-00-00-000Z-msg_c.md",
+          "content": "---\nid: msg_c\n---\nC\n"
+        }
+      ],
+      "expected": {
+        "reading": {
+          "status": "ok",
+          "cursor": {
+            "id": "msg_b"
+          }
+        },
+        "since": {
+          "status": "ok",
+          "ids": [
+            "msg_c"
+          ]
+        },
+        "as_of": {
+          "status": "ok",
+          "ids": [
+            "msg_a",
+            "msg_b"
+          ]
+        }
+      }
+    },
+    {
+      "id": "a-cursor-on-a-hosted-thread-beside-its-revision",
+      "operation": "member_cursor",
+      "covers": [
+        "cursor_on_an_address"
+      ],
+      "map": {
+        "roots": [],
+        "members": [
+          {
+            "address": "thread:x_0123456789abcdef01234567",
+            "depth": "summary",
+            "revision": "n_0123456789abcdef01234567",
+            "cursor": "msg_b"
+          }
+        ]
+      },
+      "member": 0,
+      "sources": [
+        {
+          "path": "_threads/t/2026-11-01T10-00-00-000Z-msg_a.md",
+          "content": "---\nid: msg_a\n---\nA\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T11-00-00-000Z-msg_b.md",
+          "content": "---\nid: msg_b\n---\nB\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T12-00-00-000Z-msg_c.md",
+          "content": "---\nid: msg_c\n---\nC\n"
+        }
+      ],
+      "expected": {
+        "reading": {
+          "status": "ok",
+          "cursor": {
+            "id": "msg_b"
+          }
+        },
+        "since": {
+          "status": "ok",
+          "ids": [
+            "msg_c"
+          ]
+        },
+        "as_of": {
+          "status": "ok",
+          "ids": [
+            "msg_a",
+            "msg_b"
+          ]
+        }
+      }
+    },
+    {
+      "id": "an-unresolved-cursor-leaves-the-map-valid",
+      "operation": "member_cursor",
+      "covers": [
+        "cursor_unresolved_map_valid"
+      ],
+      "map": {
+        "roots": [
+          {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "members": [
+          {
+            "root": 0,
+            "position": "_threads/t",
+            "cursor": "msg_z"
+          }
+        ]
+      },
+      "member": 0,
+      "sources": [
+        {
+          "path": "_threads/t/2026-11-01T10-00-00-000Z-msg_a.md",
+          "content": "---\nid: msg_a\n---\nA\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T11-00-00-000Z-msg_b.md",
+          "content": "---\nid: msg_b\n---\nB\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T12-00-00-000Z-msg_c.md",
+          "content": "---\nid: msg_c\n---\nC\n"
+        }
+      ],
+      "expected": {
+        "reading": {
+          "status": "ok",
+          "cursor": {
+            "id": "msg_z"
+          }
+        },
+        "since": {
+          "status": "unresolved"
+        },
+        "as_of": {
+          "status": "unresolved"
+        }
+      }
+    },
+    {
+      "id": "a-cursor-where-no-time-is-kept-is-unresolved",
+      "operation": "member_cursor",
+      "covers": [
+        "cursor_where_no_time_is_kept"
+      ],
+      "map": {
+        "roots": [
+          {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "members": [
+          {
+            "address": "https://example.org/page",
+            "cursor": "msg_b"
+          },
+          {
+            "root": 0,
+            "position": "notes/a.md",
+            "cursor": "msg_b"
+          }
+        ]
+      },
+      "member": 1,
+      "sources": [],
+      "expected": {
+        "reading": {
+          "status": "ok",
+          "cursor": {
+            "id": "msg_b"
+          }
+        },
+        "since": {
+          "status": "unresolved"
+        },
+        "as_of": {
+          "status": "unresolved"
+        }
+      }
+    },
+    {
+      "id": "a-cursor-that-is-not-a-string-is-invalid",
+      "operation": "member_cursor",
+      "covers": [
+        "cursor_not_a_string"
+      ],
+      "map": {
+        "roots": [
+          {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "members": [
+          {
+            "root": 0,
+            "position": "_threads/t",
+            "cursor": 7
+          }
+        ]
+      },
+      "member": 0,
+      "sources": [
+        {
+          "path": "_threads/t/2026-11-01T10-00-00-000Z-msg_a.md",
+          "content": "---\nid: msg_a\n---\nA\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T11-00-00-000Z-msg_b.md",
+          "content": "---\nid: msg_b\n---\nB\n"
+        },
+        {
+          "path": "_threads/t/2026-11-01T12-00-00-000Z-msg_c.md",
+          "content": "---\nid: msg_c\n---\nC\n"
+        }
+      ],
+      "expected": {
+        "reading": {
+          "status": "invalid"
+        }
+      }
+    },
+    {
+      "id": "a-cursor-is-matched-whole",
+      "operation": "member_cursor",
+      "covers": [
+        "cursor_whole_id_only"
+      ],
+      "map": {
+        "roots": [
+          {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "members": [
+          {
+            "root": 0,
+            "position": "_threads/t",
+            "cursor": "msg_75cc2f37"
+          }
+        ]
+      },
+      "member": 0,
+      "sources": [
+        {
+          "path": "_threads/t/2026-11-01T10-00-00-000Z-msg_75cc2f37-1111-4111-8111-111111111111.md",
+          "content": "---\nid: msg_75cc2f37-1111-4111-8111-111111111111\n---\nA\n"
+        }
+      ],
+      "expected": {
+        "reading": {
+          "status": "ok",
+          "cursor": {
+            "id": "msg_75cc2f37"
+          }
+        },
+        "since": {
+          "status": "unresolved"
+        },
+        "as_of": {
+          "status": "unresolved"
+        }
+      }
+    }
+  ]
+}

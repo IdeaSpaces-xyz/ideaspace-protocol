@@ -25,6 +25,9 @@ import {
 
 import { isHandle } from "./verbs.js";
 
+/** A cursor others wrote is kept only as `msg_` and hex and `-`: an entry id that cannot carry text. */
+export const CURSOR_FROM_OTHERS = /^msg_[0-9a-f-]{8,64}$/;
+
 const ROOT_ID = /^n_(?:[0-9a-f]{12}|[0-9a-f]{24})$/;
 const HOSTED_THREAD = /^x_[A-Za-z0-9_-]+$/;
 const HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
@@ -299,6 +302,11 @@ function revisionFromOthers(value: unknown): string | undefined {
   return typeof value === "string" && (OBJECT_ID.test(value) || REVISION_PATTERN.test(value)) ? value : undefined;
 }
 
+/** A cursor others wrote is kept only in the shape {@link CURSOR_FROM_OTHERS}; anything else is left out. */
+function cursorFromOthers(value: unknown): string | undefined {
+  return typeof value === "string" && CURSOR_FROM_OTHERS.test(value) ? value : undefined;
+}
+
 /**
  * A root others wrote, as fields only: its identity and pin, its name (a token the parser already
  * holds to the root-name grammar, needed to resolve `@name//` positions), and its `repo` only when
@@ -329,7 +337,7 @@ function disclosureFromOthers(value: unknown): MapDisclosure | undefined {
  * Read a valid Map that someone else posted, as a list (`verbs.md`, Lists): a `person:` member that
  * is not a handle by shape is dropped and named, and so is any address member whose address has not
  * the shape of one (the same rule as `about`); every member kept has its address or position, its
- * ceiling, a revision only in a shape that cannot carry text, and its name, summary and observed
+ * ceiling, a revision and a cursor only in a shape that cannot carry text, and its name, summary and observed
  * disclosure as one line each, control and format characters removed, cut to 120 code points, and
  * marked `by_others: true`; a root keeps its identity, pin, name and a well-formed `https` link;
  * any other field others wrote is left out. The result is a view to show; it is never reach, and
@@ -354,10 +362,12 @@ export function readMapFromOthers(map: MapBlock): MapFromOthers {
       const summary = oneLine(member.summary);
       const disclosure = disclosureFromOthers(member.disclosure);
       const revision = revisionFromOthers(member.revision);
+      const cursor = cursorFromOthers(member.cursor);
       members.push({
         address,
         ...(member.depth !== undefined ? { depth: member.depth } : {}),
         ...(revision !== undefined ? { revision } : {}),
+        ...(cursor !== undefined ? { cursor } : {}),
         ...(name !== undefined ? { name } : {}),
         ...(summary !== undefined ? { summary } : {}),
         ...(disclosure ? { disclosure } : {}),
@@ -367,10 +377,12 @@ export function readMapFromOthers(map: MapBlock): MapFromOthers {
     }
     const member = entry as MapPositionMember;
     const disclosure = disclosureFromOthers(member.disclosure);
+    const cursor = cursorFromOthers(member.cursor);
     members.push({
       root: member.root,
       position: member.position,
       ...(member.depth !== undefined ? { depth: member.depth } : {}),
+      ...(cursor !== undefined ? { cursor } : {}),
       ...(disclosure ? { disclosure } : {}),
       by_others: true,
     });

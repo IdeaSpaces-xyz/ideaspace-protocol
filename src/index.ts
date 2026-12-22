@@ -204,6 +204,7 @@ export {
 export {
   ABOUT_POSITION_TYPES,
   OTHERS_LINE_LIMIT,
+  CURSOR_FROM_OTHERS,
   isAddressShaped,
   parseAboutLink,
   parseAbout,
@@ -424,6 +425,7 @@ export {
   parseMapPositionAddress,
   formatMapPositionAddress,
   resolveMapPositionAddress,
+  readMemberCursor,
 } from "./maps.js";
 export type {
   MapDepth,
@@ -449,6 +451,7 @@ export type {
   MapPositionAddressUnresolvedCode,
   MapPositionAddressResolution,
   MapPositionAddressContext,
+  MemberCursorReading,
 } from "./maps.js";
 
 // Portable Space root identity — optional selected-entrypoint declaration,
