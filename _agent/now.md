@@ -21,6 +21,9 @@ the Protocol guardian worded them.
   issue codes. The contract section renders one line for it:
   `Couldn't read <path> (<code>). Look at it to see why.` A broken Agreement inside the root (the
   Repo's own levels) still returns `contract_invalid`, as before, naming it.
+- **An `agreement.md` that is there but can't be read is broken, not absent.** Before, a permissions
+  error read as no Agreement at that level. Now it is `agent_context_unreadable`: `contract_invalid`
+  inside the root, and named in `unreadable` above it.
 
 **What a host that passed before now fails.** `ideaspaces-content-awareness/v1` gains eleven cases
 (coverage tags `frame_crosses_repos`, `frame_skips_gaps`, `floor_repo_takes_above`,
