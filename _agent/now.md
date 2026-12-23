@@ -25,11 +25,11 @@ the Protocol guardian worded them.
   error read as no Agreement at that level. Now it is `agent_context_unreadable`: `contract_invalid`
   inside the root, and named in `unreadable` above it.
 
-**What a host that passed before now fails.** `ideaspaces-content-awareness/v1` gains eleven cases
-(coverage tags `frame_crosses_repos`, `frame_skips_gaps`, `floor_repo_takes_above`,
+**What a host that passed before now fails.** `ideaspaces-content-awareness/v1` gains thirteen cases
+under twelve coverage tags (`frame_crosses_repos`, `frame_skips_gaps`, `floor_repo_takes_above`,
 `foundation_takes_nothing_above`, `over_limit_loads_children`, `broken_outer_named`,
 `broken_own_stops`, `broken_outer_context_full_named`, `floor_repo_broken_above`, `real_path`,
-`renders_children_and_unreadable`). No existing case changed its answer, so the name stays, by the
+`renders_children_and_unreadable`, `foundation_above_as_before`). No existing case changed its answer, so the name stays, by the
 rule in `conformance/README.md`. The runner reads eight new fields (`git_roots`, `target`, `agreement_full_bytes`, `space_root`, `contract_paths`, `unreadable`, `issue_paths`, `render_includes`), and `excluded` may be a list; the README names the new fields.
 
 **The root is unchanged.** The nearest Agreement carrying `root_node_id`, otherwise the Git root,
