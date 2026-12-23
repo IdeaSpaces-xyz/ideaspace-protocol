@@ -592,3 +592,36 @@ export type {
   VerbAnswerCheck,
 } from "./verbs.js";
 export type { AccessTarget, AccessRelation, AccessObject, AccessActor, AccessFacts, AccessAnswer, AccessPath } from "./access.js";
+export {
+  checkConnector,
+  compareConnectorPins,
+  couldNotCheck as connectorCouldNotCheck,
+  placeToSay as connectorPlaceToSay,
+  movesAlone as connectorMovesAlone,
+  kindVersionOf as connectorKindVersionOf,
+  holesOf as connectorHolesOf,
+  readInstallDeclaration,
+  readStatusDeclaration,
+  readOwnLoginDeclaration,
+  KIND_VERSION as CONNECTOR_KIND_VERSION,
+  KIND_REFERENCE as CONNECTOR_KIND_REFERENCE,
+  MAX_FILES as CONNECTOR_MAX_FILES,
+  MAX_FILE_BYTES as CONNECTOR_MAX_FILE_BYTES,
+  MAX_TOTAL_BYTES as CONNECTOR_MAX_TOTAL_BYTES,
+  PLAIN_ARGUMENT,
+} from "./connector.js";
+export type {
+  Check as ConnectorCheck,
+  Finding as ConnectorFinding,
+  ConnectorFiles,
+  PinComparison as ConnectorPinComparison,
+  Snapshot as ConnectorSnapshot,
+  KindVersion as ConnectorKindVersion,
+  Holes as ConnectorHoles,
+  HoleReport as ConnectorHoleReport,
+  InstallDeclaration,
+  PublisherPolicy,
+  StatusDeclaration,
+  OwnLoginDeclaration,
+  SignInOption as ConnectorSignInOption,
+} from "./connector.js";

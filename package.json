@@ -79,7 +79,13 @@
     "./schema/time": "./schema/time.md",
     "./conformance/time": "./conformance/time/manifest.json",
     "./schema/verbs": "./schema/verbs.md",
-    "./conformance/verbs": "./conformance/verbs/manifest.json"
+    "./conformance/verbs": "./conformance/verbs/manifest.json",
+    "./connector": {
+      "types": "./dist/connector.d.ts",
+      "import": "./dist/connector.js"
+    },
+    "./schema/connector": "./schema/connector.md",
+    "./conformance/connector": "./conformance/connector/manifest.json"
   },
   "files": [
     "dist",
@@ -97,6 +103,7 @@
     "conformance/maps",
     "conformance/map-projection",
     "conformance/verbs",
+    "conformance/connector",
     "skills",
     "templates",
     "SPEC.md",

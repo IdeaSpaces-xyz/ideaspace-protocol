@@ -100,8 +100,9 @@ self-referencing), the Agent kind (`agent:repo:n_0935a5df1f883eeb60bcdfbb`), the
 (`connector:repo:n_0f751b3a0d17b9028f87f8f3`, Proposed).
 
 A **connector** is a repository whose root Agreement declares the Connector kind. It describes one
-outside service a person's agents reach and the sign-in that service needs. Its fields, check and
-vectors live in the kind's own repository. Wherever a connector is read, two promises hold. **A
+outside service a person's agents reach and the sign-in that service needs. Its shape, the kind
+version and the hole declarations a host acts on are in [`schema/connector.md`](schema/connector.md),
+with vectors in `conformance/connector/`; the kind's own repository explains them to builders. Wherever a connector is read, two promises hold. **A
 connector never holds a credential:** it declares the sign-in it needs, and nothing in the
 repository is the secret. **Its custom fields hold questions, never answers:** one person's values
 stay with that person's connection and never travel with the repository. A connector is pinned by

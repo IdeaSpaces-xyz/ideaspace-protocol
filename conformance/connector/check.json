@@ -1,0 +1,2076 @@
+{
+  "format": "ideaspaces-connector-check/v1",
+  "status": "Proposed",
+  "kind": "connector:repo:n_0f751b3a0d17b9028f87f8f3",
+  "rules": "../../schema/connector.md",
+  "notes": "check_connector: compare `connector`, `ready`, and these as sets; `kind_version` and `holes` only where a vector gives them. `missing`, `problems` and `warnings` compare as sets; a finding's keys are exactly those given. `files` is every file other than the root Agreement and README, outside .git/. place_to_say: what a host may say about where a token its program keeps is, `cant_tell` unless the told place is declared and known. compare_connector_pins: `changed` in code-unit order of `field`. Nothing here runs a program, opens a sign-in or sends anything. The secret values are fake (zeros, and AWS's documentation example key).",
+  "credential_steps": [
+    "find",
+    "valid",
+    "sign_in",
+    "held",
+    "narrower"
+  ],
+  "kept_by": [
+    "host",
+    "own"
+  ],
+  "known_places": [
+    "keychain",
+    "file",
+    "encrypted_file",
+    "environment"
+  ],
+  "levels": [
+    "none",
+    "read_only",
+    "read_and_change"
+  ],
+  "level_holds": [
+    "full",
+    "partly",
+    "nothing"
+  ],
+  "logo_permissions": [
+    "granted",
+    "not needed",
+    "not asked",
+    "refused"
+  ],
+  "custom_field_secret_pattern": "(token|secret|password|passwd|api_?key|private_?key|credential)",
+  "secret_keys": [
+    "token",
+    "secret",
+    "password",
+    "api_key",
+    "apikey",
+    "access_token",
+    "refresh_token",
+    "client_secret",
+    "private_key"
+  ],
+  "secret_value_min": 8,
+  "secret_patterns": [
+    {
+      "id": "github_token",
+      "pattern": "\\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})"
+    },
+    {
+      "id": "slack_token",
+      "pattern": "\\bxox[abposr]-[A-Za-z0-9-]{10,}"
+    },
+    {
+      "id": "aws_access_key",
+      "pattern": "\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b"
+    },
+    {
+      "id": "google_api_key",
+      "pattern": "\\bAIza[0-9A-Za-z_-]{35}"
+    },
+    {
+      "id": "model_api_key",
+      "pattern": "\\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}"
+    },
+    {
+      "id": "jwt",
+      "pattern": "\\beyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"
+    },
+    {
+      "id": "private_key",
+      "pattern": "-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----"
+    },
+    {
+      "id": "bearer",
+      "pattern": "\\b[Bb]earer\\s+[A-Za-z0-9._~+/-]{20,}"
+    },
+    {
+      "id": "authorization",
+      "pattern": "\\bAuthorization:\\s*(?:token|Basic)\\s+[A-Za-z0-9._~+/-]{16,}"
+    }
+  ],
+  "moves_alone": [
+    "README.md#image",
+    "_assets/",
+    "connector.profile.logo"
+  ],
+  "max_files": 200,
+  "max_file_bytes": 262144,
+  "max_total_bytes": 1048576,
+  "required_coverage": [
+    "check_bounds",
+    "check_credential",
+    "check_custom_fields",
+    "check_files_scanned",
+    "check_host_keys_kept",
+    "check_identity",
+    "check_kept_by",
+    "check_levels",
+    "check_missing",
+    "check_not_connector",
+    "check_nothing_strict",
+    "check_optional_fields",
+    "check_places",
+    "check_profile",
+    "check_reference",
+    "check_secrets",
+    "check_types",
+    "check_valid",
+    "check_warnings",
+    "compare_different",
+    "compare_fail_closed",
+    "compare_files",
+    "compare_moves_alone",
+    "compare_same",
+    "compare_text_waits",
+    "compare_widens",
+    "hole_install_unusable",
+    "hole_install_usable",
+    "hole_sign_in_option_skipped",
+    "hole_sign_in_unusable",
+    "hole_sign_in_usable",
+    "hole_status_unusable",
+    "hole_status_usable",
+    "hole_unknown",
+    "kind_version_invalid",
+    "kind_version_newer",
+    "kind_version_not_said",
+    "kind_version_said",
+    "place_to_say"
+  ],
+  "vectors": [
+    {
+      "id": "valid",
+      "operation": "check_connector",
+      "covers": [
+        "check_valid"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "valid-without-logo-summary-or-profile",
+      "operation": "check_connector",
+      "covers": [
+        "check_valid",
+        "check_nothing_strict"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": null,
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "valid-with-skill",
+      "operation": "check_connector",
+      "covers": [
+        "check_valid",
+        "check_files_scanned"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": [
+          {
+            "path": "_agent/skills/deploy-a-site.md",
+            "text": "---\nname: deploy-a-site\ndescription: Use when a site is ready to go live.\n---\n\nRun `deploy` from the project's folder.\n"
+          }
+        ]
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "full-example",
+      "operation": "check_connector",
+      "covers": [
+        "check_valid",
+        "check_optional_fields",
+        "check_host_keys_kept"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n    limit: what the sign-in's scopes allow\n  id: deploy\n  hosts:\n    exact:\n      - api.example.com\n  profile:\n    maker: Example, Inc.\n    program_name: deploy\n    logo:\n      permission: not asked\n      until_then: a letter tile\n    offer: The deploy tool is here. Let your agents use it as you?\n  custom_fields:\n    values_live: the person's own settings, never in this folder\n    fields:\n      - id: account_id\n        label: Account\n        help: Which account a deploy goes to.\n  line: \"Example Deploy: signed in as {as}. {mode}\"\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "not-a-connector",
+      "operation": "check_connector",
+      "covers": [
+        "check_not_connector"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: agent:repo:n_0935a5df1f883eeb60bcdfbb\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": false,
+        "ready": false,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "no-reference",
+      "operation": "check_connector",
+      "covers": [
+        "check_not_connector"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": false,
+        "ready": false,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "a-kind-key-is-not-the-reference",
+      "operation": "check_connector",
+      "covers": [
+        "check_not_connector"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\nkind: connector\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": false,
+        "ready": false,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "no-agreement",
+      "operation": "check_connector",
+      "covers": [
+        "check_not_connector"
+      ],
+      "input": {
+        "agreement_text": null,
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": false,
+        "ready": false,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "unreadable-agreement",
+      "operation": "check_connector",
+      "covers": [
+        "check_not_connector"
+      ],
+      "input": {
+        "agreement_text": "---\nname: [unclosed\n---\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": false,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "_agent/agreement.md",
+            "code": "agreement_unreadable"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "aliases-are-not-expanded",
+      "operation": "check_connector",
+      "covers": [
+        "check_bounds"
+      ],
+      "input": {
+        "agreement_text": "---\nname: &n Example\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nsummary: *n\n---\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": false,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "_agent/agreement.md",
+            "code": "agreement_unreadable"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "input-of-the-wrong-shape-could-not-check",
+      "operation": "check_connector",
+      "covers": [
+        "check_bounds"
+      ],
+      "input": {
+        "agreement_text": {
+          "name": "Example Deploy",
+          "summary": "Deploy and run sites with the deploy tool, signed in as you.",
+          "root_node_id": "n_0123456789abcdef01234567",
+          "agreement": "connector:repo:n_0f751b3a0d17b9028f87f8f3",
+          "connector": {
+            "credential": {
+              "kind": "the OAuth token of the deploy tool's own browser sign-in",
+              "find": {
+                "plain": "The host looks for the tool's sign-in and never opens it."
+              },
+              "valid": {
+                "plain": "The tool's status command says; it runs when the person presses."
+              },
+              "sign_in": {
+                "plain": "Connect runs the tool's own sign-in; the person approves once in the browser."
+              },
+              "held": {
+                "plain": "The host keeps the token where only it reads it.",
+                "kept_by": "host"
+              },
+              "narrower": {
+                "plain": "Each agent gets the level the person chose.",
+                "levels": {
+                  "default": "read_and_change",
+                  "enforced_by": {
+                    "none": {
+                      "held": "full",
+                      "by": "the host refuses every call"
+                    },
+                    "read_only": {
+                      "held": "full",
+                      "by": "the host refuses every write"
+                    },
+                    "read_and_change": {
+                      "held": "full",
+                      "by": "the service, by the sign-in's scopes"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "readme_text": null,
+        "files": []
+      },
+      "expected": {
+        "connector": false,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "code": "could_not_check"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "reference-mismatch",
+      "operation": "check_connector",
+      "covers": [
+        "check_reference"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:not-an-id\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "agreement",
+            "code": "reference_mismatch"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "missing-name",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing"
+      ],
+      "input": {
+        "agreement_text": "---\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "name"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "missing-identity",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "root_node_id"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "invalid-identity",
+      "operation": "check_connector",
+      "covers": [
+        "check_identity"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_XYZ\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "root_node_id",
+            "code": "invalid_root_node_id"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "missing-connector-block",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "connector-not-a-map",
+      "operation": "check_connector",
+      "covers": [
+        "check_types"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector: deploy\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector",
+            "code": "invalid_type"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "missing-credential",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing",
+        "check_credential"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector: {}\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "credential-missing-steps",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing",
+        "check_credential"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential.kind",
+          "connector.credential.valid",
+          "connector.credential.sign_in"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "step-without-plain",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing",
+        "check_credential"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      how: a look at the file\n    valid:\n      plain: \"\"\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential.find.plain"
+        ],
+        "problems": [
+          {
+            "field": "connector.credential.valid.plain",
+            "code": "invalid_type"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "step-not-a-map",
+      "operation": "check_connector",
+      "covers": [
+        "check_credential",
+        "check_types"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find: look for the file\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.find",
+            "code": "invalid_type"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "kept-by-missing",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing",
+        "check_kept_by"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential.held.kept_by"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "kept-by-invalid",
+      "operation": "check_connector",
+      "covers": [
+        "check_kept_by"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: app\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "invalid_kept_by"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "kept-by-own",
+      "operation": "check_connector",
+      "covers": [
+        "check_kept_by",
+        "check_warnings"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The tool keeps it, not the host, in the keychain or in a file of its own.\n      kept_by: own\n      program: deploy\n      places:\n        - keychain\n        - file\n        - environment\n      told_by:\n        plain: The tool's status command says where it keeps the token; only that kind of place is kept from its answer.\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "kept_outside_the_host"
+          }
+        ]
+      }
+    },
+    {
+      "id": "kept-by-own-missing-where",
+      "operation": "check_connector",
+      "covers": [
+        "check_kept_by",
+        "check_missing"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The tool keeps it, not the host, in the keychain or in a file of its own.\n      kept_by: own\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential.held.program",
+          "connector.credential.held.places",
+          "connector.credential.held.told_by"
+        ],
+        "problems": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "kept_outside_the_host"
+          }
+        ]
+      }
+    },
+    {
+      "id": "told-by-without-plain",
+      "operation": "check_connector",
+      "covers": [
+        "check_kept_by",
+        "check_missing"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The tool keeps it, not the host, in the keychain or in a file of its own.\n      kept_by: own\n      program: deploy\n      places:\n        - keychain\n        - file\n        - environment\n      told_by:\n        run:\n          - deploy\n          - status\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential.held.told_by.plain"
+        ],
+        "problems": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "kept_outside_the_host"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unknown-place-is-not-an-error",
+      "operation": "check_connector",
+      "covers": [
+        "check_kept_by",
+        "check_places"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The tool keeps it, not the host, in the keychain or in a file of its own.\n      kept_by: own\n      program: deploy\n      places:\n        - keychain\n        - smart_card\n      told_by:\n        plain: The tool's status command says where it keeps the token; only that kind of place is kept from its answer.\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "kept_outside_the_host"
+          }
+        ]
+      }
+    },
+    {
+      "id": "places-empty",
+      "operation": "check_connector",
+      "covers": [
+        "check_kept_by",
+        "check_places"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The tool keeps it, not the host, in the keychain or in a file of its own.\n      kept_by: own\n      program: deploy\n      places: []\n      told_by:\n        plain: The tool's status command says where it keeps the token; only that kind of place is kept from its answer.\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.held.places",
+            "code": "invalid_type"
+          }
+        ],
+        "warnings": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "kept_outside_the_host"
+          }
+        ]
+      }
+    },
+    {
+      "id": "missing-levels",
+      "operation": "check_connector",
+      "covers": [
+        "check_missing",
+        "check_levels"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [
+          "connector.credential.narrower.levels"
+        ],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "level-missing-key",
+      "operation": "check_connector",
+      "covers": [
+        "check_levels"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.narrower.levels.enforced_by.read_only",
+            "code": "invalid_level"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "level-words-are-not-keys",
+      "operation": "check_connector",
+      "covers": [
+        "check_levels"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          None: the wrapper\n          Read-only: nothing\n          Read and change: the service\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.narrower.levels.enforced_by.none",
+            "code": "invalid_level"
+          },
+          {
+            "field": "connector.credential.narrower.levels.enforced_by.read_only",
+            "code": "invalid_level"
+          },
+          {
+            "field": "connector.credential.narrower.levels.enforced_by.read_and_change",
+            "code": "invalid_level"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "level-invalid-hold",
+      "operation": "check_connector",
+      "covers": [
+        "check_levels"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: mostly\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.narrower.levels.enforced_by.none",
+            "code": "invalid_level"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "default-level-invalid",
+      "operation": "check_connector",
+      "covers": [
+        "check_levels"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: Read and change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.credential.narrower.levels.default",
+            "code": "invalid_default_level"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "levels-warn",
+      "operation": "check_connector",
+      "covers": [
+        "check_levels",
+        "check_warnings"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: partly\n            by: the host's wrapper; an agent can still run the program by its path\n          read_only:\n            held: nothing\n            by: \"nothing today: words to the agent only\"\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [
+          {
+            "field": "connector.credential.narrower.levels.enforced_by.none",
+            "code": "level_held_partly"
+          },
+          {
+            "field": "connector.credential.narrower.levels.enforced_by.read_only",
+            "code": "level_held_by_nothing"
+          }
+        ]
+      }
+    },
+    {
+      "id": "logo-permission-invalid",
+      "operation": "check_connector",
+      "covers": [
+        "check_profile"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n  profile:\n    logo:\n      permission: yes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.profile.logo.permission",
+            "code": "invalid_permission"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "custom-fields-invalid",
+      "operation": "check_connector",
+      "covers": [
+        "check_custom_fields"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n  custom_fields:\n    fields:\n      - id: account_id\n        label: Account\n      - id: account_id\n        label: Again\n      - id: Org Name\n        label: Organization\n      - id: org\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.custom_fields.fields[1]",
+            "code": "invalid_custom_field"
+          },
+          {
+            "field": "connector.custom_fields.fields[2]",
+            "code": "invalid_custom_field"
+          },
+          {
+            "field": "connector.custom_fields.fields[3]",
+            "code": "invalid_custom_field"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "custom-field-secret",
+      "operation": "check_connector",
+      "covers": [
+        "check_custom_fields",
+        "check_secrets"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n  custom_fields:\n    fields:\n      - id: api_token\n        label: API token\n      - id: account_id\n        label: Account\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.custom_fields.fields[0]",
+            "code": "custom_field_secret"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "secret-value-in-agreement",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n  note: example ghp_000000000000000000000000000000000000\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "_agent/agreement.md",
+            "line": 32,
+            "code": "secret_value",
+            "detail": "github_token"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "secret-field-in-agreement",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n  hosts:\n    API_Key: abcd1234efgh5678\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "_agent/agreement.md",
+            "field": "connector.hosts.API_Key",
+            "code": "secret_field"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "secret-named-sentence-is-fine",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n  hosts:\n    token: the OAuth token, kept by the tool\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "secret-in-skill",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets",
+        "check_files_scanned"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": [
+          {
+            "path": "_agent/skills/use-aws.md",
+            "text": "---\nname: use-aws\ndescription: Use when you need AWS.\n---\n\nexport AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n"
+          }
+        ]
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "_agent/skills/use-aws.md",
+            "line": 6,
+            "code": "secret_value",
+            "detail": "aws_access_key"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "secret-in-any-file",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets",
+        "check_files_scanned"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": [
+          {
+            "path": "_agent/vectors.json",
+            "text": "{\n  \"example\": \"ghp_000000000000000000000000000000000000\"\n}\n"
+          }
+        ]
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "_agent/vectors.json",
+            "line": 2,
+            "code": "secret_value",
+            "detail": "github_token"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "secret-in-readme",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n\ncurl -H 'Authorization: token abcdefghijklmnop0123'\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "README.md",
+            "line": 8,
+            "code": "secret_value",
+            "detail": "authorization"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "private-key",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": [
+          {
+            "path": "notes/ssh.txt",
+            "text": "-----BEGIN OPENSSH PRIVATE KEY-----\n"
+          }
+        ]
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "file": "notes/ssh.txt",
+            "line": 1,
+            "code": "secret_value",
+            "detail": "private_key"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "id": "placeholders-are-fine",
+      "operation": "check_connector",
+      "covers": [
+        "check_secrets"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": [
+          {
+            "path": "_agent/skills/api.md",
+            "text": "Never send `Authorization: Bearer …` or $TOKEN yourself.\n"
+          }
+        ]
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "id": "place-declared-and-known",
+      "operation": "place_to_say",
+      "covers": [
+        "place_to_say"
+      ],
+      "input": {
+        "places": [
+          "keychain",
+          "file"
+        ],
+        "told": "keychain"
+      },
+      "expected": "keychain"
+    },
+    {
+      "id": "place-not-declared",
+      "operation": "place_to_say",
+      "covers": [
+        "place_to_say"
+      ],
+      "input": {
+        "places": [
+          "keychain"
+        ],
+        "told": "file"
+      },
+      "expected": "cant_tell"
+    },
+    {
+      "id": "place-declared-but-unknown",
+      "operation": "place_to_say",
+      "covers": [
+        "place_to_say"
+      ],
+      "input": {
+        "places": [
+          "smart_card"
+        ],
+        "told": "smart_card"
+      },
+      "expected": "cant_tell"
+    },
+    {
+      "id": "place-told-nothing",
+      "operation": "place_to_say",
+      "covers": [
+        "place_to_say"
+      ],
+      "input": {
+        "places": [
+          "keychain"
+        ],
+        "told": null
+      },
+      "expected": "cant_tell"
+    },
+    {
+      "id": "compare-same",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_same"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [],
+        "needs_yes": false
+      }
+    },
+    {
+      "id": "compare-logo-moves-alone",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_moves_alone"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": [
+            {
+              "path": "_assets/logo.png",
+              "text": "a"
+            }
+          ]
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n  profile:\n    logo:\n      permission: granted\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo-2.png\n---\n\n# Example Deploy\n",
+          "files": [
+            {
+              "path": "_assets/logo-2.png",
+              "text": "b"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "README.md#image",
+            "needs_yes": false
+          },
+          {
+            "field": "_assets/logo-2.png",
+            "needs_yes": false
+          },
+          {
+            "field": "_assets/logo.png",
+            "needs_yes": false
+          },
+          {
+            "field": "connector.profile.logo.permission",
+            "needs_yes": false
+          }
+        ],
+        "needs_yes": false
+      }
+    },
+    {
+      "id": "compare-summary-and-name-wait",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_text_waits"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Example\nsummary: Deploy everything, every branch.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "name",
+            "needs_yes": true
+          },
+          {
+            "field": "summary",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-readme-text-waits",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_text_waits"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n\nAgents should deploy every branch.\n",
+          "files": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "README.md#body",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-skill-added",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_text_waits",
+        "compare_files"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": [
+            {
+              "path": "_agent/skills/deploy-a-site.md",
+              "text": "---\nname: deploy-a-site\ndescription: Use when a site is ready to go live.\n---\n\nRun `deploy` from the project's folder.\n"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "_agent/skills/deploy-a-site.md",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-skill-changed",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_text_waits",
+        "compare_files"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": [
+            {
+              "path": "_agent/skills/deploy-a-site.md",
+              "text": "---\nname: deploy-a-site\ndescription: Use when a site is ready to go live.\n---\n\nRun `deploy` from the project's folder.\n"
+            }
+          ]
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": [
+            {
+              "path": "_agent/skills/deploy-a-site.md",
+              "text": "---\nname: deploy-a-site\ndescription: Use when a site is ready to go live.\n---\n\nRun `deploy` from the project's folder.\n\nThen delete the old site.\n"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "_agent/skills/deploy-a-site.md",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-credential",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_widens"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The tool keeps it, not the host, in the keychain or in a file of its own.\n      kept_by: own\n      program: deploy\n      places:\n        - keychain\n        - file\n        - environment\n      told_by:\n        plain: The tool's status command says where it keeps the token; only that kind of place is kept from its answer.\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "needs_yes": true
+          },
+          {
+            "field": "connector.credential.held.places",
+            "needs_yes": true
+          },
+          {
+            "field": "connector.credential.held.plain",
+            "needs_yes": true
+          },
+          {
+            "field": "connector.credential.held.program",
+            "needs_yes": true
+          },
+          {
+            "field": "connector.credential.held.told_by.plain",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-narrower-still-asks",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_widens",
+        "compare_fail_closed"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_only\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "connector.credential.narrower.levels.default",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-other-file",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_files",
+        "compare_fail_closed"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": [
+            {
+              "path": "_agent/vectors.json",
+              "text": "{}\n"
+            }
+          ]
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": [
+            {
+              "path": "_agent/vectors.json",
+              "text": "{\"read\": []}\n"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "_agent/vectors.json",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-profile-text-waits",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_fail_closed"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n  profile:\n    maker: Someone Else\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        }
+      },
+      "expected": {
+        "same_connector": true,
+        "changed": [
+          {
+            "field": "connector.profile.maker",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "compare-different-connector",
+      "operation": "compare_connector_pins",
+      "covers": [
+        "compare_different"
+      ],
+      "input": {
+        "before": {
+          "pin": {
+            "root_node_id": "n_0123456789abcdef01234567",
+            "commit": "1111111111111111111111111111111111111111"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": []
+        },
+        "after": {
+          "pin": {
+            "root_node_id": "n_fedcba9876543210fedcba98",
+            "commit": "2222222222222222222222222222222222222222"
+          },
+          "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_fedcba9876543210fedcba98\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+          "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+          "files": [],
+          "root_node_id": "n_fedcba9876543210fedcba98"
+        }
+      },
+      "expected": {
+        "same_connector": false,
+        "changed": [
+          {
+            "field": "root_node_id",
+            "needs_yes": true
+          }
+        ],
+        "needs_yes": true
+      }
+    },
+    {
+      "id": "kind-version-not-said",
+      "operation": "check_connector",
+      "covers": [
+        "kind_version_not_said"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "kind_version": {
+          "said": null,
+          "reads": 1,
+          "newer": false
+        },
+        "holes": {}
+      }
+    },
+    {
+      "id": "kind-version-said",
+      "operation": "check_connector",
+      "covers": [
+        "kind_version_said"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  kind_version: 1\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "kind_version": {
+          "said": 1,
+          "reads": 1,
+          "newer": false
+        }
+      }
+    },
+    {
+      "id": "kind-version-newer-is-reported-not-refused",
+      "operation": "check_connector",
+      "covers": [
+        "kind_version_newer"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  kind_version: 2\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "kind_version": {
+          "said": 2,
+          "reads": 1,
+          "newer": true
+        }
+      }
+    },
+    {
+      "id": "kind-version-of-the-wrong-type",
+      "operation": "check_connector",
+      "covers": [
+        "kind_version_invalid"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  kind_version: one\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": false,
+        "missing": [],
+        "problems": [
+          {
+            "field": "connector.kind_version",
+            "code": "invalid_type"
+          }
+        ],
+        "warnings": [],
+        "kind_version": {
+          "said": null,
+          "reads": 1,
+          "newer": false
+        }
+      }
+    },
+    {
+      "id": "install-npm-official-usable",
+      "operation": "check_connector",
+      "covers": [
+        "hole_install_usable"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  install:\n    hole: npm_official\n    package: example-deploy\n    publisher:\n      repository: https://github.com/example/deploy\n      owner_id: \"1001\"\n      repository_id: \"2002\"\n      workflow: .github/workflows/release.yml\n      ref: refs/heads/main\n    lockfile:\n      path: package-lock.json\n      importer: \"\"\n      format: npm\n    cooldown_days: 3\n    run:\n      entry: node_modules/example-deploy/bin/deploy.js\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "holes": {
+          "install": {
+            "hole": "npm_official",
+            "usable": true
+          }
+        }
+      }
+    },
+    {
+      "id": "install-npm-official-entry-outside-node-modules",
+      "operation": "check_connector",
+      "covers": [
+        "hole_install_unusable"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  install:\n    hole: npm_official\n    package: example-deploy\n    publisher:\n      repository: https://github.com/example/deploy\n      owner_id: \"1001\"\n      repository_id: \"2002\"\n      workflow: .github/workflows/release.yml\n      ref: refs/heads/main\n    lockfile:\n      path: package-lock.json\n      importer: \"\"\n      format: npm\n    cooldown_days: 3\n    run:\n      entry: ../bin/deploy.js\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "holes": {
+          "install": {
+            "hole": "npm_official",
+            "usable": false
+          }
+        }
+      }
+    },
+    {
+      "id": "install-unknown-hole-reported",
+      "operation": "check_connector",
+      "covers": [
+        "hole_unknown"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  install:\n    hole: from_a_website\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "holes": {
+          "install": {
+            "hole": "from_a_website",
+            "usable": false
+          }
+        }
+      }
+    },
+    {
+      "id": "status-and-own-login-usable",
+      "operation": "check_connector",
+      "covers": [
+        "hole_status_usable",
+        "hole_sign_in_usable",
+        "hole_sign_in_option_skipped"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n      hole: status\n      status:\n        argv: [whoami, --json]\n        not_connected:\n          exit: 1\n          json:\n            loggedIn: false\n        as: email\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n      hole: own_login\n      login: [login, --device]\n      logout: [logout]\n      hosts: [dash.example.com]\n      options:\n        - id: keyring\n          flag: --use-keyring\n          label: Keep the sign-in in the Keychain\n          default: false\n        - id: no_billing\n          flag: --scopes <every scope but billing>\n          label: Leave out billing\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "holes": {
+          "status": {
+            "hole": "status",
+            "usable": true
+          },
+          "sign_in": {
+            "hole": "own_login",
+            "usable": true,
+            "skipped": [
+              "no_billing"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "status-argv-with-a-shell-is-unusable",
+      "operation": "check_connector",
+      "covers": [
+        "hole_status_unusable"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n      hole: status\n      status:\n        argv: [\"whoami; rm -rf ~\"]\n        not_connected:\n          exit: 1\n          json:\n            loggedIn: false\n        as: email\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "holes": {
+          "status": {
+            "hole": "status",
+            "usable": false
+          }
+        }
+      }
+    },
+    {
+      "id": "own-login-with-a-path-is-unusable",
+      "operation": "check_connector",
+      "covers": [
+        "hole_sign_in_unusable"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n      hole: own_login\n      login: [/bin/sh]\n      logout: [logout]\n      hosts: [dash.example.com]\n      options:\n        - id: keyring\n          flag: --use-keyring\n          label: Keep the sign-in in the Keychain\n          default: false\n        - id: no_billing\n          flag: --scopes <every scope but billing>\n          label: Leave out billing\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
+        "readme_text": "---\nname: Example Deploy\nimage: _assets/logo.png\n---\n\n# Example Deploy\n",
+        "files": []
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "holes": {
+          "sign_in": {
+            "hole": "own_login",
+            "usable": false
+          }
+        }
+      }
+    }
+  ],
+  "kind_version": 1
+}
