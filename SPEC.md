@@ -54,10 +54,11 @@ Foundation is the frozen compatibility arm. It retains the five names and curren
 path; every ancestor remains visible while the nearest instruction wins. Missing Purpose or Now is a
 drift signal. Existing Foundation rendering stays reproducible while consumers migrate.
 
-Agreement is the candidate arm. Every `agreement.md` from the selected root to the position loads in
-full, root-first. Other direct `_agent/*.md` files load at summary; the protocol gives names such as
-Guide, Purpose, Now, and Next no special meaning in this arm. An Agreement MAY load a direct sibling
-Markdown file in full through `context.full`:
+Agreement is the candidate arm. Every `agreement.md` on the path from the filesystem root to the
+position loads, outermost first, in full up to the size limit (invariant 4). Other direct
+`_agent/*.md` files load at summary; the protocol gives names such as Guide, Purpose, Now, and Next
+no special meaning in this arm. An Agreement MAY load a direct sibling Markdown file in full through
+`context.full`:
 
 ```yaml
 ---

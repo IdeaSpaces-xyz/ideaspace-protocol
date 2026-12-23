@@ -43,7 +43,8 @@
     "broken_outer_context_full_named",
     "floor_repo_broken_above",
     "real_path",
-    "renders_children_and_unreadable"
+    "renders_children_and_unreadable",
+    "foundation_above_as_before"
   ],
   "focus_required_coverage": [
     "focus_reference",
@@ -660,6 +661,47 @@
         "render_includes": [
           "Agent context:\n  Couldn't read $ROOT/_agent/agreement.md (agreement_frontmatter_malformed). Look at it to see why.\n  agreement [children] — Inner summary.\n    # Inner (line 4)\n    summary and headings only — read _agent/agreement.md in full before writing here"
         ]
+      }
+    },
+    {
+      "id": "own-agreement-under-foundation-chooses",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/foundation.md": "---\nsummary: Outer Foundation.\n---\nOUTER_FOUNDATION_SENTINEL\n",
+        "inner/_agent/agreement.md": "---\nsummary: Inner.\n---\nINNER_AGREEMENT_SENTINEL\n"
+      },
+      "covers": [
+        "foundation_above_as_before"
+      ],
+      "expected": {
+        "status": "contract_choice_required"
+      }
+    },
+    {
+      "id": "no-entrypoint-under-foundation-and-agreement-keeps-foundation",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/foundation.md": "---\nsummary: Outer Foundation.\n---\nOUTER_FOUNDATION_SENTINEL\n",
+        "_agent/agreement.md": "---\nsummary: Outer Agreement.\n---\nOUTER_AGREEMENT_SENTINEL\n",
+        "inner/README.md": "# A repository with no _agent\n"
+      },
+      "covers": [
+        "foundation_above_as_before"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": "foundation",
+        "space_root": "",
+        "excluded": "OUTER_AGREEMENT_SENTINEL",
+        "unreadable": []
       }
     }
   ],

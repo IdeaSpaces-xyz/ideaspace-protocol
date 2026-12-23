@@ -39,7 +39,8 @@ Assembly starts from a canonical directory position:
    - Agreement: the root is the nearest Agreement carrying `root_node_id`, otherwise the Git root,
      otherwise the outermost Agreement on the path. The frame is every Agreement on the real path
      from the filesystem root to the position, outermost first. The choice between Foundation and
-     Agreement (steps 2 and 3) is made from the candidates inside the root, as before. A root that
+     Agreement (steps 2 and 3) is made as before: Foundation by its nearest-Foundation rule, Agreement
+     from the Repo's own levels. A root that
      selects Foundation takes no level above it. A position with no entrypoint inside its root, but
      an Agreement above it, selects Agreement.
    - floor: Git root, otherwise the requested position.
