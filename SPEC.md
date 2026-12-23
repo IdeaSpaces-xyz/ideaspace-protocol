@@ -106,13 +106,14 @@ repository is the secret. **Its custom fields hold questions, never answers:** o
 stay with that person's connection and never travel with the repository. A connector is pinned by
 its `root_node_id` and a commit, and a different `root_node_id` is a different connector.
 
-**4. Fractal.** `_agent/` may appear at any position. In Agreement mode, every Agreement within the
-selected ceiling refines the active frame and loads in full. The nearest Agreement carrying
-`root_node_id` starts another Repo; without identity it refines the current one. Without an identity
-ceiling, the Git root bounds composition; outside Git, the outermost Agreement on the ancestor path
-does. Foundation keeps its legacy scoping and layering unchanged.
+**4. Fractal.** `_agent/` may appear at any position. In Agreement mode, every Agreement on the path
+from the filesystem root to the position loads, outermost first, whichever repository holds it. The
+nearest Agreement carrying `root_node_id` starts another Repo: it sets the root that writes and
+identity use, and it does not stop loading. Without identity the Git root is the root; outside Git, the
+outermost Agreement on the path. A Repo whose own entrypoint is Foundation keeps its legacy scoping and
+layering, and takes no Agreement from above.
 
-**5. Representation and placement.** `summary | full` says what representation was loaded.
+**5. Representation and placement.** `summary | children | full` says what representation was loaded.
 `head | history | tail` says where an awareness item belongs in the prompt. Map depth remains a
 disclosure ceiling, and actual context-window residency remains private Process state. Prompt
 placement is not Map data and is named `placement`; legacy `level` already names a filesystem

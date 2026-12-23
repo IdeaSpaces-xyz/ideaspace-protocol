@@ -30,7 +30,7 @@ During the Agreement migration, `_agent/` has two alternative entrypoints:
 | File | Meaning | Loading |
 |---|---|---|
 | `foundation.md` | frozen five-file compatibility handshake | current five-file behavior |
-| `agreement.md` | standing meaning and terms sufficient for the next move | every applicable Agreement in full; at summary when read as reference |
+| `agreement.md` | standing meaning and terms sufficient for the next move | every applicable Agreement in full, up to a size limit; at summary when read as reference |
 
 A caller MAY request `foundation` or `agreement`. Exactly one available source selects
 automatically. If both resolve and no source is supplied, assembly returns
@@ -63,7 +63,8 @@ Named-but-absent `purpose.md` and `now.md` remain Foundation drift signals, not 
 
 Agreement mode stops assigning protocol meaning to `guide`, `purpose`, `now`, or `next`:
 
-- every `agreement.md` from the selected root to the position loads in full, root-first;
+- every `agreement.md` on the path from the filesystem root to the position loads in full, outermost
+  first, up to the size limit in [`content-awareness.md`](content-awareness.md#agreement-frame);
 - every other direct `_agent/*.md` file loads at summary by default;
 - `_agent/skills/` entries load as name plus description, with a deeper same-named skill shadowing
   its ancestor;
@@ -88,12 +89,21 @@ context:
 `_agent/`. Absolute paths, traversal, nested paths, directories, globs, URLs, `agreement.md`, and
 `foundation.md`, directories, and symlinks are invalid. Every declared file MUST exist as a direct
 regular file checked without following symlinks. Invalid declarations
-fail Agreement assembly as `contract_invalid`; readers MUST NOT return a partial frame.
+fail Agreement assembly as `contract_invalid`; readers MUST NOT return a partial frame. This holds for
+every level inside the root. A level above the root is read as the next paragraph says.
 
-The nearest Agreement carrying a valid `root_node_id` starts a repository context. Otherwise the Git
-repository root is the ceiling. Outside Git, the outermost Agreement on the ancestor path is the
-ceiling. An Agreement without identity refines the current context; one with identity re-roots it.
-This is the loader's context boundary, not a Map, an access grant, or a new Git repository.
+Every `_agent/agreement.md` on the path from the filesystem root to the position, found by real path,
+loads in the frame, outermost first, across repository boundaries. The root is separate: the nearest
+Agreement carrying a valid `root_node_id`, otherwise the Git root, otherwise the outermost Agreement on
+the path. An Agreement with identity re-roots writes and identity, not loading. This is the loader's
+context, not a Map, an access grant, or a new Git repository.
+
+**The Repo's own levels** are those inside the root. When one of them is broken (its Agreement can't be
+read, its frontmatter doesn't parse, its identity is malformed or conflicts with its `foundation.md`,
+or its `context.full` is invalid), assembly fails as `contract_invalid`, naming it, and returns no
+frame. **A level above the root** that is broken in any of those ways is left out whole and named in
+the frame, and every other level loads. A Repo with no Agreement inside its root has no own level: a
+broken one above leaves it at floor, with the broken one named.
 
 A root `agreement.md` entrypoint MAY declare `agreement: <kind>:repo:<root_node_id>` (or bare
 `repo:<root_node_id>`) to state the Agreement convention it adopts. Readers surface the reference
@@ -109,7 +119,7 @@ turns time on. `_threads/<thread>/` keeps time by placement and needs no declara
 
 These dimensions are distinct:
 
-- `summary | full` is the representation actually loaded from one agent-context file;
+- `summary | children | full` is the representation actually loaded from one agent-context file;
 - `head | history | tail` is prompt placement;
 - Map depth is a disclosure ceiling, not loaded representation;
 - actual runtime residency is private Process state.
@@ -182,9 +192,11 @@ A conformant reader or validator:
 1. returns bounded floor orientation when neither entrypoint exists;
 2. selects one entrypoint by the rules above and never merges Foundation with Agreement;
 3. preserves Foundation composition and rendering while compatibility remains;
-4. loads every selected Agreement root-first, direct sibling Markdown at summary, declared files in
-   full, and skills as name plus description;
-5. refuses malformed or unsafe `context.full` declarations without partial loading;
+4. loads every Agreement on the path outermost first, each in full up to the size limit and at
+   `children` past it, direct sibling Markdown at summary, declared files in full, and skills as name
+   plus description;
+5. refuses malformed or unsafe `context.full` declarations inside the root without partial loading,
+   and leaves a broken level above the root out whole, named;
 6. records exact source, representation, revision, and prompt placement;
 7. validates root identity from either entrypoint and reports conflicting declarations;
 8. treats every other `_`-prefixed directory as opaque and unknown extensions quietly;

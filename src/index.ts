@@ -14,11 +14,14 @@ export {
   CONTRACT_SOURCES,
   PROMPT_PLACEMENTS,
   CONTENT_REPRESENTATIONS,
+  DEFAULT_AGREEMENT_FULL_BYTES,
 } from "./agreement.js";
 export type {
   ContractSource,
   PromptPlacement,
   ContentRepresentation,
+  ContractEntryRepresentation,
+  AgreementUnreadable,
   AgreementIssueCode,
   AgreementIssue,
   AgreementContextFile,

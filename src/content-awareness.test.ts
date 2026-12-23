@@ -6,8 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   assembleContentAwareness,
+  assembleContentFocus,
   assembleContentTree,
   renderContentAwareness,
+  renderContentFocus,
 } from "./awareness.js";
 
 let tmp: string;
@@ -803,4 +805,157 @@ describe("Content awareness manifest", () => {
         "  status.md — `src/feature.ts` was committed after the doc",
     );
   });
+});
+
+describe("Agreements by folders (0.40.0)", () => {
+  async function put(files: Record<string, string>): Promise<string> {
+    const root = await fs.realpath(tmp);
+    for (const [path, content] of Object.entries(files)) {
+      await fs.mkdir(join(root, path, ".."), { recursive: true });
+      await fs.writeFile(join(root, path), content, "utf-8");
+    }
+    return root;
+  }
+
+  function gitInit(dir: string): void {
+    const result = spawnSync("git", ["-C", dir, "init", "-q", "-b", "main"], { encoding: "utf-8" });
+    if (result.status !== 0) throw new Error(result.stderr);
+  }
+
+  it("rejects an agreementFullBytes that is not a number of bytes", async () => {
+    await writeAgent({ "agreement.md": "# A" });
+    for (const value of [-1, Number.NaN]) {
+      await expect(
+        assembleContentAwareness({ position: tmp, lastSha: null, agreementFullBytes: value }),
+      ).rejects.toThrow(RangeError);
+    }
+  });
+
+  it("names a broken level above the root in a focus read too, and only when there is one", async () => {
+    const root = await put({
+      "_agent/agreement.md": "---\ncontext: [broken\n---\n# Broken",
+      "inner/_agent/agreement.md": "---\nsummary: Inner.\n---\n# Inner",
+      "clean/_agent/agreement.md": "# Clean",
+    });
+    gitInit(root);
+    gitInit(join(root, "inner"));
+    const focus = await assembleContentFocus({ position: join(root, "inner") });
+    expect(focus?.status).toBe("ok");
+    if (focus?.status !== "ok") return;
+    expect(focus.unreadable).toEqual([
+      { path: join(root, "_agent", "agreement.md"), code: "agreement_frontmatter_malformed" },
+    ]);
+    expect(renderContentFocus(focus)).toContain(
+      `Couldn't read ${join(root, "_agent", "agreement.md")} (agreement_frontmatter_malformed). Look at it to see why.`,
+    );
+    // The outer level is inside the clean position's own root (one Git root), so it stops that one.
+    const clean = await assembleContentAwareness({ position: join(root, "clean"), lastSha: null });
+    expect(clean?.status).toBe("contract_invalid");
+  });
+
+  it("leaves out a level above whose Agreement and foundation.md declare different identities", async () => {
+    const root = await put({
+      "_agent/agreement.md": "---\nroot_node_id: n_0123456789abcdef01234567\n---\n# Outer",
+      "_agent/foundation.md": "---\nroot_node_id: n_89abcdef0123456789abcdef\n---\n# Outer Foundation",
+      "inner/_agent/agreement.md": "# Inner",
+    });
+    gitInit(join(root, "inner"));
+    // The Foundation above is still a candidate, as before, so the choice is explicit.
+    const result = await assembleContentAwareness({
+      position: join(root, "inner"),
+      lastSha: null,
+      contractSource: "agreement",
+    });
+    expect(result?.status).toBe("ok");
+    if (result?.status !== "ok") return;
+    expect(result.contract.map((entry) => entry.path)).toEqual([
+      join(root, "inner", "_agent", "agreement.md"),
+    ]);
+    expect(result.unreadable).toEqual([
+      { path: join(root, "_agent", "agreement.md"), code: "root_node_id_conflict" },
+    ]);
+  });
+
+  it("an _agent/ above the root without an Agreement is not a level", async () => {
+    const root = await put({
+      "_agent/note.md": "---\nsummary: OUTER_NOTE_SENTINEL\n---\n# Note",
+      "_agent/skills/outer-skill/SKILL.md": "---\nname: outer-skill\ndescription: Outer.\n---\n# Outer",
+      "inner/_agent/agreement.md": "# Inner",
+    });
+    gitInit(join(root, "inner"));
+    const result = await assembleContentAwareness({ position: join(root, "inner"), lastSha: null });
+    expect(result?.status).toBe("ok");
+    if (result?.status !== "ok") return;
+    expect(JSON.stringify(result)).not.toContain("OUTER_NOTE_SENTINEL");
+    expect(result.skills.map((skill) => skill.name)).not.toContain("outer-skill");
+  });
+
+  it("brings the skills and summary files of an Agreement level above, deeper skills shadowing", async () => {
+    const root = await put({
+      "_agent/agreement.md": "# Outer",
+      "_agent/how.md": "---\nsummary: Outer how.\n---\n# How",
+      "_agent/skills/shared/SKILL.md": "---\nname: shared\ndescription: Outer shared.\n---\n# S",
+      "_agent/skills/outer-only/SKILL.md": "---\nname: outer-only\ndescription: Outer only.\n---\n# O",
+      "inner/_agent/agreement.md": "# Inner",
+      "inner/_agent/skills/shared/SKILL.md": "---\nname: shared\ndescription: Inner shared.\n---\n# S",
+    });
+    gitInit(join(root, "inner"));
+    const result = await assembleContentAwareness({ position: join(root, "inner"), lastSha: null });
+    expect(result?.status).toBe("ok");
+    if (result?.status !== "ok") return;
+    expect(result.contract.map((entry) => [entry.name, entry.representation])).toEqual([
+      ["agreement", "full"],
+      ["how", "summary"],
+      ["agreement", "full"],
+    ]);
+    const skills = Object.fromEntries(result.skills.map((skill) => [skill.name, skill.summary]));
+    expect(skills).toEqual({ "outer-only": "Outer only.", shared: "Inner shared." });
+    // A level above the root renders with its folder named whole.
+    expect(renderContentAwareness(result)).toContain(`  agreement (${root}/) [full]:`);
+  });
+
+  it("a Foundation found above the root keeps its place: no Agreement above is taken instead", async () => {
+    const root = await put({
+      "_agent/agreement.md": "# Outer Agreement OUTER_SENTINEL",
+      "mid/_agent/foundation.md": "---\nsummary: Mid.\n---\n# Mid Foundation",
+      "mid/inner/README.md": "# Inner",
+    });
+    gitInit(join(root, "mid", "inner"));
+    const result = await assembleContentAwareness({
+      position: join(root, "mid", "inner"),
+      lastSha: null,
+    });
+    expect(result?.status).toBe("ok");
+    if (result?.status !== "ok") return;
+    expect(result.contractSource).toBe("foundation");
+    expect(JSON.stringify(result)).not.toContain("OUTER_SENTINEL");
+  });
+
+  it.skipIf(process.getuid?.() === 0)(
+    "an Agreement that is there but can't be read is broken, not absent",
+    async () => {
+      const root = await put({
+        "_agent/agreement.md": "# Outer",
+        "inner/_agent/agreement.md": "# Inner",
+      });
+      gitInit(join(root, "inner"));
+      await fs.chmod(join(root, "_agent", "agreement.md"), 0o000);
+      try {
+        const above = await assembleContentAwareness({ position: join(root, "inner"), lastSha: null });
+        expect(above?.status).toBe("ok");
+        if (above?.status === "ok") {
+          expect(above.unreadable).toEqual([
+            { path: join(root, "_agent", "agreement.md"), code: "agent_context_unreadable" },
+          ]);
+        }
+        await fs.chmod(join(root, "_agent", "agreement.md"), 0o644);
+        await fs.chmod(join(root, "inner", "_agent", "agreement.md"), 0o000);
+        const own = await assembleContentAwareness({ position: join(root, "inner"), lastSha: null });
+        expect(own?.status).toBe("contract_invalid");
+      } finally {
+        await fs.chmod(join(root, "_agent", "agreement.md"), 0o644);
+        await fs.chmod(join(root, "inner", "_agent", "agreement.md"), 0o644);
+      }
+    },
+  );
 });
