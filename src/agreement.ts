@@ -12,6 +12,16 @@ export type PromptPlacement = (typeof PROMPT_PLACEMENTS)[number];
 export const CONTENT_REPRESENTATIONS = ["summary", "full"] as const;
 export type ContentRepresentation = (typeof CONTENT_REPRESENTATIONS)[number];
 
+/**
+ * Representation of a loaded agent-context entry. `children` is the rung an
+ * ambient Agreement longer than `agreementFullBytes` loads at: its summary and
+ * its ATX headings.
+ */
+export type ContractEntryRepresentation = ContentRepresentation | "children";
+
+/** Protocol default for `agreementFullBytes`: an ambient Agreement up to this many bytes loads in full. */
+export const DEFAULT_AGREEMENT_FULL_BYTES = 12_288;
+
 export type AgreementIssueCode =
   | "agreement_frontmatter_malformed"
   | "invalid_root_node_id"
@@ -49,18 +59,37 @@ export interface AgreementLevel {
   files: AgreementContextFile[];
 }
 
+/** An Agreement level above the root, left out of the frame whole because it is broken. */
+export interface AgreementUnreadable {
+  /** Absolute path of the level's `agreement.md`. */
+  path: string;
+  code: AgreementIssueCode;
+}
+
 export interface ComposedAgreement {
   position: string;
-  /** Agreement ceiling, or null when no Agreement exists. */
+  /**
+   * The root that writes and identity use: the nearest Agreement carrying
+   * `root_node_id`, otherwise the Git root, otherwise the outermost Agreement
+   * on the path. Null when no Agreement loads.
+   */
   spaceRoot: string | null;
-  /** Every `_agent/` level from the Agreement ceiling to the position. */
+  /**
+   * Every level in the frame, outermost first: each readable Agreement level
+   * above the root, then every `_agent/` level from the root to the position.
+   */
   stack: AgreementLevel[];
-  /** Selected Agreements only, root-first. */
+  /** Selected Agreements only, outermost first. */
   agreements: AgreementContextFile[];
+  /** True when an Agreement sits inside the root: the Repo's own levels. */
+  ownAgreement: boolean;
+  /** Broken levels above the root, outermost first; never part of `issues`. */
+  unreadable: AgreementUnreadable[];
   /** Root identity declared by the Agreement that established the ceiling. */
   rootNodeId?: string;
   /** Agreement reference declared by the Agreement that established the ceiling. */
   agreementReference?: string;
+  /** Issues of the Repo's own levels (inside the root); any one fails assembly. */
   issues: AgreementIssue[];
 }
 
@@ -78,9 +107,13 @@ interface ScannedLevel {
 /**
  * Compose the Agreement frame along one position path.
  *
- * A valid `root_node_id` on the nearest Agreement is the ceiling. Without one,
- * Git supplies the ceiling; outside Git the outermost Agreement found does.
- * Every Agreement from that ceiling to the position remains in the stack.
+ * The root is chosen as before: a valid `root_node_id` on the nearest
+ * Agreement, otherwise the Git root, otherwise the outermost Agreement found.
+ * Every `_agent/` level from the root to the position is the Repo's own and
+ * stays in the stack. Above the root, the walk continues to the filesystem
+ * root and adds every Agreement it finds, outermost first, across repository
+ * boundaries. A broken level above the root is left out whole and named in
+ * `unreadable`; a broken own level is in `issues`.
  */
 export async function composeAgreementAlongPath(
   position: string,
@@ -107,36 +140,31 @@ export async function composeAgreementAlongPath(
     if (boundary && dir === boundary) break;
     const parent = dirname(dir);
     if (parent === dir) break;
-    // A canonical repository boundary always wins over filesystem ancestry.
+    // The root never rises above a canonical repository boundary.
     if (boundary && !isWithin(boundary, parent)) break;
     dir = parent;
   }
 
   const agreementLevels = scanned.filter((level) => level.agreementPath !== null);
-  const spaceRoot = identityRoot ?? boundary ?? agreementLevels.at(-1)?.dir ?? null;
-  if (!spaceRoot || agreementLevels.length === 0) {
-    return {
-      position: start,
-      spaceRoot: null,
-      stack: [],
-      agreements: [],
-      issues: [],
-    };
+  const ownRoot = identityRoot ?? boundary ?? agreementLevels.at(-1)?.dir ?? null;
+  const own = ownRoot
+    ? scanned.filter((level) => isWithin(ownRoot, level.dir)).reverse()
+    : [];
+  const ownAgreement = own.some((level) => level.agreementPath !== null);
+
+  const issues = ownAgreement ? own.flatMap((level) => level.issues) : [];
+  const ownStack: AgreementLevel[] = [];
+  if (ownAgreement) {
+    for (const level of own) {
+      const files = await readLevelFiles(level, issues);
+      ownStack.push({ dir: level.dir, agreementPath: level.agreementPath, files });
+    }
   }
 
-  const selected = scanned
-    .filter((level) => isWithin(spaceRoot, level.dir))
-    .reverse();
-  const issues = selected.flatMap((level) => level.issues);
-  const stack: AgreementLevel[] = [];
-
-  for (const level of selected) {
-    const files = await readLevelFiles(level, issues);
-    stack.push({ dir: level.dir, agreementPath: level.agreementPath, files });
-  }
-
-  const ceilingLevel = selected[0];
-  const agreementReference = ceilingLevel?.agreementReference;
+  const above = ownRoot ? await composeAbove(ownRoot) : { stack: [], unreadable: [] };
+  const stack = [...above.stack, ...ownStack];
+  const spaceRoot = ownAgreement ? ownRoot : above.stack.length ? ownRoot : null;
+  const agreementReference = ownAgreement ? own[0]?.agreementReference : undefined;
 
   return {
     position: start,
@@ -145,9 +173,57 @@ export async function composeAgreementAlongPath(
     agreements: stack.flatMap((level) =>
       level.files.filter((file) => file.name === "agreement"),
     ),
+    ownAgreement,
+    unreadable: above.unreadable,
     ...(rootNodeId ? { rootNodeId } : {}),
     ...(agreementReference ? { agreementReference } : {}),
     issues,
+  };
+}
+
+/**
+ * Every Agreement above the root, to the filesystem root, outermost first.
+ * Only a level with an `agreement.md` joins; one that is broken in any way an
+ * own level fails assembly for is left out whole and named instead.
+ */
+async function composeAbove(
+  root: string,
+): Promise<{ stack: AgreementLevel[]; unreadable: AgreementUnreadable[] }> {
+  const found: AgreementLevel[] = [];
+  const broken: AgreementUnreadable[] = [];
+  let dir = root;
+  while (true) {
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+    const level = await scanLevel(dir);
+    if (!level || level.agreementPath === null) continue;
+    const levelIssues = [...level.issues];
+    const conflict = level.rootNodeId
+      ? await foundationIdentityConflict(level.agentDir, level.rootNodeId)
+      : null;
+    if (conflict) levelIssues.push(conflict);
+    const files = levelIssues.length ? [] : await readLevelFiles(level, levelIssues);
+    const first = levelIssues[0];
+    if (first) broken.push({ path: level.agreementPath, code: first.code });
+    else found.push({ dir: level.dir, agreementPath: level.agreementPath, files });
+  }
+  return { stack: found.reverse(), unreadable: broken.reverse() };
+}
+
+/** A `foundation.md` beside an Agreement that declares a different valid `root_node_id`. */
+async function foundationIdentityConflict(
+  agentDir: string,
+  rootNodeId: string,
+): Promise<AgreementIssue | null> {
+  const content = await readRegularFile(join(agentDir, "foundation.md"));
+  if (content === null) return null;
+  const parsed = parseRootNodeId(parseFrontmatter(content)?.root_node_id);
+  if (parsed.status !== "valid" || parsed.rootNodeId === rootNodeId) return null;
+  return {
+    path: agentDir,
+    code: "root_node_id_conflict",
+    detail: "foundation.md and agreement.md declare different root_node_id values",
   };
 }
 
@@ -157,6 +233,23 @@ async function scanLevel(dir: string): Promise<ScannedLevel | null> {
 
   const agreementPath = join(agentDir, "agreement.md");
   const agreementContent = await readRegularFile(agreementPath);
+  if (agreementContent === null && (await isRegularFile(agreementPath))) {
+    // There, but it can't be read: the level is broken, not absent.
+    return {
+      dir,
+      agentDir,
+      agreementPath,
+      agreementContent: null,
+      fullLoads: [],
+      issues: [
+        {
+          path: agreementPath,
+          code: "agent_context_unreadable",
+          detail: "agreement.md exists but can't be read",
+        },
+      ],
+    };
+  }
   if (agreementContent === null) {
     return {
       dir,
@@ -362,6 +455,14 @@ function isWithin(root: string, path: string): boolean {
 async function isDirectory(path: string): Promise<boolean> {
   try {
     return (await fs.lstat(path)).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+async function isRegularFile(path: string): Promise<boolean> {
+  try {
+    return (await fs.lstat(path)).isFile();
   } catch {
     return false;
   }

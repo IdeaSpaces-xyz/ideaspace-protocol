@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { promises as fs } from "node:fs";
 import { mkdtemp } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import {
@@ -33,18 +33,34 @@ interface VectorFiles {
   }>;
   /** Files written and staged after the last commit, left uncommitted. */
   git_staged?: Record<string, string>;
+  /** Directories, relative to the vector root ("" is the root), made empty Git roots in order. */
+  git_roots?: string[];
   last_sha_commit?: number;
   covers: string[];
 }
 
 interface Vector extends VectorFiles {
+  /** Ambient position relative to the vector root; default the root. */
+  target?: string;
+  /** The caller's `agreementFullBytes`; default the protocol's. */
+  agreement_full_bytes?: number;
   expected: {
     status: string;
     contract_source?: "foundation" | "agreement" | null;
     agreement_reference?: string;
     representations?: string[];
-    excluded?: string;
+    excluded?: string | string[];
     issue_codes?: string[];
+    /** Issue paths relative to the vector root. */
+    issue_paths?: string[];
+    /** The selected root relative to the vector root ("" is the root). */
+    space_root?: string;
+    /** Every contract entry's path relative to the vector root, in frame order. */
+    contract_paths?: string[];
+    /** Levels above the root left out, with paths relative to the vector root. */
+    unreadable?: Array<{ path: string; code: string }>;
+    /** Text the full render contains, with `$ROOT` replaced by the vector root. */
+    render_includes?: string[];
     render_fixture?: string;
     placement_render_fixtures?: {
       head: string;
@@ -134,6 +150,9 @@ async function materialize(
     await fs.mkdir(join(absolute, ".."), { recursive: true });
     await fs.symlink(target, absolute);
   }
+  for (const dir of vector.git_roots ?? []) {
+    git(join(created, dir), ["init", "-q", "-b", "main"]);
+  }
 
   const revisions: string[] = [];
   if (vector.git_commits?.length) {
@@ -179,12 +198,16 @@ describe("Content awareness conformance manifest", () => {
 
   for (const vector of kit.vectors) {
     it(vector.id, async () => {
-      if (vector.git_commits?.length && !hasGit()) return;
+      if ((vector.git_commits?.length || vector.git_roots?.length) && !hasGit()) return;
       const { root, lastSha } = await materialize(vector);
+      const rel = (path: string) => relative(root, path).split(sep).join("/");
       const opts: AssembleContentAwarenessOpts = {
-        position: root,
+        position: vector.target ? join(root, vector.target) : root,
         lastSha: lastSha ?? null,
         ...(vector.contract_source ? { contractSource: vector.contract_source } : {}),
+        ...(vector.agreement_full_bytes !== undefined
+          ? { agreementFullBytes: vector.agreement_full_bytes }
+          : {}),
       };
       const result = await assembleContentAwareness(opts);
       expect(result?.status).toBe(vector.expected.status);
@@ -194,7 +217,28 @@ describe("Content awareness conformance manifest", () => {
             vector.expected.issue_codes,
           );
         }
+        if (result?.status === "contract_invalid" && vector.expected.issue_paths) {
+          expect(result.issues?.map((issue) => rel(issue.path))).toEqual(
+            vector.expected.issue_paths,
+          );
+        }
         return;
+      }
+      if (vector.expected.space_root !== undefined) {
+        expect(rel(result.spaceRoot)).toBe(vector.expected.space_root);
+      }
+      if (vector.expected.contract_paths) {
+        expect(result.contract.map((entry) => rel(entry.path))).toEqual(
+          vector.expected.contract_paths,
+        );
+      }
+      if (vector.expected.unreadable) {
+        expect(
+          result.unreadable.map((level) => ({ path: rel(level.path), code: level.code })),
+        ).toEqual(vector.expected.unreadable);
+      }
+      for (const text of vector.expected.render_includes ?? []) {
+        expect(renderContentAwareness(result)).toContain(text.replaceAll("$ROOT", root));
       }
 
       expect(result.contractSource).toBe(vector.expected.contract_source);
@@ -206,8 +250,9 @@ describe("Content awareness conformance manifest", () => {
           vector.expected.representations,
         );
       }
-      if (vector.expected.excluded) {
-        expect(JSON.stringify(result)).not.toContain(vector.expected.excluded);
+      for (const marker of [vector.expected.excluded ?? []].flat()) {
+        expect(JSON.stringify(result)).not.toContain(marker);
+        expect(renderContentAwareness(result)).not.toContain(marker);
       }
       if (vector.expected.render_fixture) {
         expect(renderContentAwareness(result)).toBe(

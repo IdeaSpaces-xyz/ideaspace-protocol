@@ -62,7 +62,7 @@ describe("composeAgreementAlongPath", () => {
     expect(composed.issues).toEqual([]);
   });
 
-  it("re-roots at the nearest Agreement carrying root_node_id", async () => {
+  it("re-roots at the nearest Agreement carrying root_node_id, and still loads the one above", async () => {
     const root = await fixture({
       "_agent/agreement.md": "# Parent Agreement",
       "sub/_agent/agreement.md": [
@@ -78,10 +78,14 @@ describe("composeAgreementAlongPath", () => {
 
     expect(composed.spaceRoot).toBe(join(root, "sub"));
     expect(composed.rootNodeId).toBe("n_0123456789abcdef01234567");
+    // The root that writes and identity use is `sub`; loading does not stop there.
     expect(composed.agreements.map((entry) => entry.sourcePosition)).toEqual([
+      root,
       join(root, "sub"),
       join(root, "sub", "leaf"),
     ]);
+    expect(composed.ownAgreement).toBe(true);
+    expect(composed.unreadable).toEqual([]);
   });
 
   it("uses the outermost Agreement as the ceiling outside Git", async () => {

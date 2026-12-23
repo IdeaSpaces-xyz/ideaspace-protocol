@@ -1,8 +1,57 @@
 ---
 name: Now
-summary: "v0.39.0 (2026-12-22, a hosted main Thread and the connector kind): a Space Map's `core_thread` also takes a hosted Thread's address, `thread:x_<id>`, which counts only when that Thread names the Space as its home; a remote Space is a hosted repository whose Map names its main Thread, a thin layer of its why, Map and Notes; SPEC names the connector kind (Proposed). v0.38.0 (2026-12-22, a cursor on a Map member): any member may carry `cursor`, the full id of the newest entry its author read in the folder it names, read as time.md's `{ id }` cursor with `since` and `as_of`; Map parsing does not check it; a Map from others keeps it only as `msg_` and hex; new vectors `ideaspaces-map-cursor/v1`. v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian's read of 0.37.0): local-effects cases are now ideaspaces-local-effects/v2; a short look frame says when an Agreement was loaded in full and not printed; the writing skill says a summary is only as good as it is current. v0.37.0, released 2026-12-14: a look's reference frame can be short (`frame: short | full`, default full); a write with no field to set keeps the frontmatter block byte for byte and writes no empty `{}` block; a Thread's listing shows each post's name before its summary; and the Thread context request (`post request: change_context`). v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one."
+summary: "v0.40.0 (Agreements load by folders): every Agreement on the path from the filesystem root to the position loads, outermost first, across repositories, so a code repository under an Agreement now gets one; the root that writes and identity use is unchanged; an Agreement over agreementFullBytes (default 12,288) loads at `children`; a broken Agreement above the root is left out and named in `unreadable`, while one inside the root still returns contract_invalid. v0.39.0 (2026-12-22, a hosted main Thread and the connector kind): a Space Map's `core_thread` also takes a hosted Thread's address, `thread:x_<id>`, which counts only when that Thread names the Space as its home; a remote Space is a hosted repository whose Map names its main Thread, a thin layer of its why, Map and Notes; SPEC names the connector kind (Proposed). v0.38.0 (2026-12-22, a cursor on a Map member): any member may carry `cursor`, the full id of the newest entry its author read in the folder it names, read as time.md's `{ id }` cursor with `since` and `as_of`; Map parsing does not check it; a Map from others keeps it only as `msg_` and hex; new vectors `ideaspaces-map-cursor/v1`. v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian's read of 0.37.0): local-effects cases are now ideaspaces-local-effects/v2; a short look frame says when an Agreement was loaded in full and not printed; the writing skill says a summary is only as good as it is current. v0.37.0, released 2026-12-14: a look's reference frame can be short (`frame: short | full`, default full); a write with no field to set keeps the frontmatter block byte for byte and writes no empty `{}` block; a Thread's listing shows each post's name before its summary; and the Thread context request (`post request: change_context`). v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one."
 ---
 # Now
+
+## v0.40.0
+
+Agreements load by folders: the human's four rules of 2026-12-22 ("Simpler it is", and "1B 2A"), as
+the Protocol guardian worded them.
+
+**What changes for every frame.** Read these first.
+
+- **A code repository under an Agreement now gets one.** Every `_agent/agreement.md` on the real path
+  from the filesystem root to the position loads, outermost first, whichever repository holds it. A
+  repository with no `_agent/` of its own under a folder that has an Agreement is no longer at floor:
+  it selects Agreement and loads the one above. Its root, the one writes and identity use, is still
+  its Git root. A third-party repository cloned there gets that Agreement too.
+- **A broken Agreement above the root no longer stops assembly.** It is left out whole, with its
+  files and skills, and named in the manifest's new `unreadable: [{ path, code }]`, with the existing
+  issue codes. The contract section renders one line for it:
+  `Couldn't read <path> (<code>). Look at it to see why.` A broken Agreement inside the root (the
+  Repo's own levels) still returns `contract_invalid`, as before, naming it.
+- **An `agreement.md` that is there but can't be read is broken, not absent.** Before, a permissions
+  error read as no Agreement at that level. Now it is `agent_context_unreadable`: `contract_invalid`
+  inside the root, and named in `unreadable` above it.
+
+**What a host that passed before now fails.** `ideaspaces-content-awareness/v1` gains thirteen cases
+under twelve coverage tags (`frame_crosses_repos`, `frame_skips_gaps`, `floor_repo_takes_above`,
+`foundation_takes_nothing_above`, `over_limit_loads_children`, `broken_outer_named`,
+`broken_own_stops`, `broken_outer_context_full_named`, `floor_repo_broken_above`, `real_path`,
+`renders_children_and_unreadable`, `foundation_above_as_before`). No existing case changed its answer, so the name stays, by the
+rule in `conformance/README.md`. The runner reads eight new fields (`git_roots`, `target`, `agreement_full_bytes`, `space_root`, `contract_paths`, `unreadable`, `issue_paths`, `render_includes`), and `excluded` may be a list; the README names the new fields.
+
+**The root is unchanged.** The nearest Agreement carrying `root_node_id`, otherwise the Git root,
+otherwise the outermost Agreement on the path. An Agreement with identity re-roots writes and identity,
+not loading. The choice between Foundation and Agreement is made from the Repo's own candidates, as
+before; a Repo that selects Foundation takes nothing from above.
+
+**A size limit.** An Agreement in the ambient frame whose file is longer than `agreementFullBytes`
+bytes (its exact bytes, frontmatter included) loads at the new `children` representation: its summary
+and ATX headings, with `headings` on the entry and no `content`. The default is 12,288
+(`DEFAULT_AGREEMENT_FULL_BYTES`); a host may pass another number. `context.full` files and a focus read
+with `agreement: full` are never limited.
+
+**TypeScript.** `ContentAwarenessManifest.unreadable` is a new required field (empty when none), and a
+contract entry's `representation` may be `children` (`ContractEntryRepresentation`). A focus result
+carries `unreadable` only when there is one. `ComposedAgreement` gains `ownAgreement` and `unreadable`;
+its `issues` are the Repo's own levels only. A level above the root renders with its folder named
+whole, since it has no path inside the root.
+
+**Not the protocol's.** Putting a Thread's Agreement after the frame, once, and when to assemble again
+after an Agreement changes, are the caller's: each assembly reads the files as they are, and an entry's
+`revision` shows a change.
 
 ## v0.39.0 (2026-12-22)
 

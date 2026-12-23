@@ -32,7 +32,19 @@
     "agreement_reference",
     "tail_composition",
     "state_supersedes_git",
-    "change_line_last"
+    "change_line_last",
+    "frame_crosses_repos",
+    "frame_skips_gaps",
+    "floor_repo_takes_above",
+    "foundation_takes_nothing_above",
+    "over_limit_loads_children",
+    "broken_outer_named",
+    "broken_own_stops",
+    "broken_outer_context_full_named",
+    "floor_repo_broken_above",
+    "real_path",
+    "renders_children_and_unreadable",
+    "foundation_above_as_before"
   ],
   "focus_required_coverage": [
     "focus_reference",
@@ -319,6 +331,378 @@
       },
       "covers": ["floor"],
       "expected": { "status": "ok", "contract_source": null }
+    },
+    {
+      "id": "frame-crosses-repos",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/agreement.md": "---\nsummary: Outer.\n---\nOUTER_AGREEMENT_SENTINEL\n",
+        "inner/_agent/agreement.md": "---\nsummary: Inner.\nroot_node_id: n_0123456789abcdef01234567\n---\nINNER_AGREEMENT_SENTINEL\n"
+      },
+      "covers": [
+        "frame_crosses_repos"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": "agreement",
+        "space_root": "inner",
+        "contract_paths": [
+          "_agent/agreement.md",
+          "inner/_agent/agreement.md"
+        ],
+        "representations": [
+          "full",
+          "full"
+        ],
+        "unreadable": []
+      }
+    },
+    {
+      "id": "frame-skips-gaps",
+      "git_roots": [
+        "",
+        "mid/inner"
+      ],
+      "target": "mid/inner",
+      "files": {
+        "_agent/agreement.md": "---\nsummary: Outer.\n---\nOUTER_AGREEMENT_SENTINEL\n",
+        "mid/README.md": "# A folder with no _agent\n",
+        "mid/inner/_agent/agreement.md": "---\nsummary: Inner.\n---\nINNER_AGREEMENT_SENTINEL\n"
+      },
+      "covers": [
+        "frame_skips_gaps"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": "agreement",
+        "space_root": "mid/inner",
+        "contract_paths": [
+          "_agent/agreement.md",
+          "mid/inner/_agent/agreement.md"
+        ],
+        "unreadable": []
+      }
+    },
+    {
+      "id": "floor-repo-takes-above",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/agreement.md": "---\nsummary: Outer.\n---\nOUTER_AGREEMENT_SENTINEL\n",
+        "inner/README.md": "# A repository with no _agent\n"
+      },
+      "covers": [
+        "floor_repo_takes_above"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": "agreement",
+        "space_root": "inner",
+        "contract_paths": [
+          "_agent/agreement.md"
+        ],
+        "representations": [
+          "full"
+        ],
+        "unreadable": []
+      }
+    },
+    {
+      "id": "foundation-takes-nothing-above",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/agreement.md": "---\nsummary: Outer.\n---\nOUTER_AGREEMENT_SENTINEL\n",
+        "inner/_agent/foundation.md": "---\nsummary: Inner Foundation.\n---\nINNER_FOUNDATION_SENTINEL\n"
+      },
+      "covers": [
+        "foundation_takes_nothing_above"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": "foundation",
+        "space_root": "inner",
+        "excluded": "OUTER_AGREEMENT_SENTINEL",
+        "unreadable": []
+      }
+    },
+    {
+      "id": "over-limit-loads-children",
+      "agreement_full_bytes": 200,
+      "target": "a",
+      "files": {
+        "_agent/agreement.md": "---\nsummary: Outer, one byte over.\n---\n# Outer\n\nOVER_LIMIT_BODY_SENTINEL\n\n## Terms\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+        "a/_agent/agreement.md": "---\nsummary: Inner, exactly at the limit.\ncontext:\n  full:\n    - purpose.md\n---\n# Inner\n\nAT_LIMIT_BODY_SENTINEL\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+        "a/_agent/purpose.md": "---\nsummary: Declared full, never limited.\n---\n# Purpose\n\nDECLARED_FULL_SENTINEL yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n"
+      },
+      "covers": [
+        "over_limit_loads_children"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": "agreement",
+        "space_root": "",
+        "contract_paths": [
+          "_agent/agreement.md",
+          "a/_agent/agreement.md",
+          "a/_agent/purpose.md"
+        ],
+        "representations": [
+          "children",
+          "full",
+          "full"
+        ],
+        "excluded": "OVER_LIMIT_BODY_SENTINEL",
+        "render_includes": [
+          "  agreement [children] — Outer, one byte over.",
+          "    # Outer (line 4)",
+          "    ## Terms (line 8)",
+          "    summary and headings only — read _agent/agreement.md in full before writing here"
+        ]
+      }
+    },
+    {
+      "id": "broken-outer-named",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/agreement.md": "---\ncontext: [broken\n---\n# Broken Agreement\nBROKEN_OUTER_SENTINEL\n",
+        "inner/_agent/agreement.md": "---\nsummary: Inner.\n---\nINNER_AGREEMENT_SENTINEL\n"
+      },
+      "covers": [
+        "broken_outer_named"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": "agreement",
+        "space_root": "inner",
+        "contract_paths": [
+          "inner/_agent/agreement.md"
+        ],
+        "excluded": "BROKEN_OUTER_SENTINEL",
+        "unreadable": [
+          {
+            "path": "_agent/agreement.md",
+            "code": "agreement_frontmatter_malformed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "broken-own-stops",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/agreement.md": "---\nsummary: Outer.\n---\nOUTER_AGREEMENT_SENTINEL\n",
+        "inner/_agent/agreement.md": "---\ncontext: [broken\n---\n# Inner Agreement\n"
+      },
+      "covers": [
+        "broken_own_stops"
+      ],
+      "expected": {
+        "status": "contract_invalid",
+        "issue_codes": [
+          "agreement_frontmatter_malformed"
+        ],
+        "issue_paths": [
+          "inner/_agent/agreement.md"
+        ]
+      }
+    },
+    {
+      "id": "broken-own-context-full-stops",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/agreement.md": "---\nsummary: Outer.\n---\nOUTER_AGREEMENT_SENTINEL\n",
+        "inner/_agent/agreement.md": "---\ncontext:\n  full:\n    - missing.md\n---\n# Inner Agreement\n"
+      },
+      "covers": [
+        "broken_own_stops"
+      ],
+      "expected": {
+        "status": "contract_invalid",
+        "issue_codes": [
+          "missing_full_load"
+        ],
+        "issue_paths": [
+          "inner/_agent/missing.md"
+        ]
+      }
+    },
+    {
+      "id": "broken-outer-context-full-named",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/agreement.md": "---\nsummary: Outer.\ncontext:\n  full:\n    - missing.md\n---\nOUTER_AGREEMENT_SENTINEL\n",
+        "_agent/note.md": "---\nsummary: OUTER_SIBLING_SENTINEL\n---\n# Note\n",
+        "inner/_agent/agreement.md": "---\nsummary: Inner.\n---\nINNER_AGREEMENT_SENTINEL\n"
+      },
+      "covers": [
+        "broken_outer_context_full_named"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": "agreement",
+        "space_root": "inner",
+        "contract_paths": [
+          "inner/_agent/agreement.md"
+        ],
+        "excluded": [
+          "OUTER_AGREEMENT_SENTINEL",
+          "OUTER_SIBLING_SENTINEL"
+        ],
+        "unreadable": [
+          {
+            "path": "_agent/agreement.md",
+            "code": "missing_full_load"
+          }
+        ]
+      }
+    },
+    {
+      "id": "floor-repo-broken-above",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/agreement.md": "---\ncontext: [broken\n---\n# Broken Agreement\nBROKEN_OUTER_SENTINEL\n",
+        "inner/README.md": "# A repository with no _agent\n"
+      },
+      "covers": [
+        "floor_repo_broken_above"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": null,
+        "space_root": "inner",
+        "contract_paths": [],
+        "unreadable": [
+          {
+            "path": "_agent/agreement.md",
+            "code": "agreement_frontmatter_malformed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-path",
+      "git_roots": [
+        "real/sub"
+      ],
+      "target": "link",
+      "files": {
+        "real/_agent/agreement.md": "---\nsummary: Real.\n---\nREAL_AGREEMENT_SENTINEL\n",
+        "real/sub/README.md": "# Sub\n"
+      },
+      "symlinks": {
+        "link": "real/sub"
+      },
+      "covers": [
+        "real_path"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": "agreement",
+        "space_root": "real/sub",
+        "contract_paths": [
+          "real/_agent/agreement.md"
+        ],
+        "unreadable": []
+      }
+    },
+    {
+      "id": "renders-children-and-unreadable",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "agreement_full_bytes": 40,
+      "files": {
+        "_agent/agreement.md": "---\ncontext: [broken\n---\n# Broken Agreement\nBROKEN_OUTER_SENTINEL\n",
+        "inner/_agent/agreement.md": "---\nsummary: Inner summary.\n---\n# Inner\n\nINNER_BODY_SENTINEL\n"
+      },
+      "covers": [
+        "renders_children_and_unreadable"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": "agreement",
+        "space_root": "inner",
+        "representations": [
+          "children"
+        ],
+        "render_includes": [
+          "Agent context:\n  Couldn't read $ROOT/_agent/agreement.md (agreement_frontmatter_malformed). Look at it to see why.\n  agreement [children] — Inner summary.\n    # Inner (line 4)\n    summary and headings only — read _agent/agreement.md in full before writing here"
+        ]
+      }
+    },
+    {
+      "id": "own-agreement-under-foundation-chooses",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/foundation.md": "---\nsummary: Outer Foundation.\n---\nOUTER_FOUNDATION_SENTINEL\n",
+        "inner/_agent/agreement.md": "---\nsummary: Inner.\n---\nINNER_AGREEMENT_SENTINEL\n"
+      },
+      "covers": [
+        "foundation_above_as_before"
+      ],
+      "expected": {
+        "status": "contract_choice_required"
+      }
+    },
+    {
+      "id": "no-entrypoint-under-foundation-and-agreement-keeps-foundation",
+      "git_roots": [
+        "",
+        "inner"
+      ],
+      "target": "inner",
+      "files": {
+        "_agent/foundation.md": "---\nsummary: Outer Foundation.\n---\nOUTER_FOUNDATION_SENTINEL\n",
+        "_agent/agreement.md": "---\nsummary: Outer Agreement.\n---\nOUTER_AGREEMENT_SENTINEL\n",
+        "inner/README.md": "# A repository with no _agent\n"
+      },
+      "covers": [
+        "foundation_above_as_before"
+      ],
+      "expected": {
+        "status": "ok",
+        "contract_source": "foundation",
+        "space_root": "",
+        "excluded": "OUTER_AGREEMENT_SENTINEL",
+        "unreadable": []
+      }
     }
   ],
   "focus_vectors": [

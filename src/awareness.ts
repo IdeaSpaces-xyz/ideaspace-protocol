@@ -10,7 +10,7 @@ import type {
 } from "./space.js";
 import { composeContractAlongPath } from "./space.js";
 import { stripFrontmatter, extractDescription, parseFrontmatter } from "./frontmatter.js";
-import { summarizeMarkdown } from "./markdown-inspection.js";
+import { inspectMarkdown, summarizeMarkdown, type MarkdownHeading } from "./markdown-inspection.js";
 import { classifyRepositoryPath } from "./repository-path.js";
 import {
   gitState,
@@ -38,10 +38,13 @@ import {
 } from "./map-projection.js";
 import {
   CONTENT_REPRESENTATIONS,
+  DEFAULT_AGREEMENT_FULL_BYTES,
   composeAgreementAlongPath,
   type AgreementIssue,
+  type AgreementUnreadable,
   type ComposedAgreement,
   type ContentRepresentation,
+  type ContractEntryRepresentation,
   type ContractSource,
   type PromptPlacement,
 } from "./agreement.js";
@@ -107,6 +110,12 @@ export interface AssembleContentAwarenessOpts {
    * rendered — never a silent cut.
    */
   treeMaxEntries?: number;
+  /**
+   * An Agreement in the frame whose file is longer than this many bytes (its
+   * exact bytes, frontmatter included) loads at `children`: its summary and
+   * ATX headings. Default 12,288. `context.full` files are never limited.
+   */
+  agreementFullBytes?: number;
 }
 
 export interface AssembleContentFocusOpts {
@@ -219,9 +228,11 @@ export interface ContentAwarenessContractEntry {
   /** @deprecated Composition-path alias retained for Foundation compatibility. */
   level?: string;
   summary: string | null;
-  representation: ContentRepresentation;
+  representation: ContractEntryRepresentation;
   /** Exact file bytes when representation is full. */
   content?: string;
+  /** ATX headings when representation is children. */
+  headings?: MarkdownHeading[];
   revision: string;
   placement: PromptPlacement;
 }
@@ -269,6 +280,8 @@ export interface ContentAwarenessManifest {
   now: ContentAwarenessNow | null;
   tree: ContentAwarenessTree | null;
   contract: ContentAwarenessContractEntry[];
+  /** Levels above the root left out of the frame, each `{ path, code }`; empty when none. */
+  unreadable: AgreementUnreadable[];
   skills: ContentAwarenessSkill[];
   activity: ContentAwarenessActivity | null;
   git: (GitState & { placement: "tail" }) | null;
@@ -332,6 +345,8 @@ export interface ContentFocusManifest {
   position: ContentFocusPosition;
   tree: ContentFocusTree | null;
   contract: ContentFocusContractEntry[];
+  /** Broken levels above the target's root, left out and named; present only when there are any. */
+  unreadable?: AgreementUnreadable[];
   skills: ContentFocusSkill[];
 }
 
@@ -346,6 +361,8 @@ interface AwarenessSections {
   now: ContentAwarenessNow | null;
   tree: ContentAwarenessTree | null;
   contract: ContentAwarenessContractEntry[];
+  /** Broken levels above the root, rendered as one line each in the contract section. */
+  unreadable?: AgreementUnreadable[];
   skills: ContentAwarenessSkill[];
   activity: ContentAwarenessActivity | null;
 }
@@ -416,6 +433,10 @@ export async function assembleContentTree(
 export async function assembleContentAwareness(
   opts: AssembleContentAwarenessOpts,
 ): Promise<ContentAwarenessResult | null> {
+  const agreementFullBytes = opts.agreementFullBytes ?? DEFAULT_AGREEMENT_FULL_BYTES;
+  if (!(agreementFullBytes >= 0)) {
+    throw new RangeError("agreementFullBytes must be a number of bytes, 0 or more");
+  }
   const selected = await selectContentFrame(opts.position, opts.contractSource);
   if (!selected || "status" in selected) return selected;
   const {
@@ -471,7 +492,7 @@ export async function assembleContentAwareness(
       });
     }
     if (contractSource === "agreement") {
-      return readAgreementAwarenessSections({ ...common, agreement });
+      return readAgreementAwarenessSections({ ...common, agreement, agreementFullBytes });
     }
     return readFloorAwarenessSections(common);
   });
@@ -499,6 +520,8 @@ export async function assembleContentAwareness(
     spaceRoot,
     position: { placement: "head", path: position, base, repoRoot, context },
     ...sections,
+    // A Repo that selects Foundation takes nothing from above, so names nothing from there either.
+    unreadable: contractSource === "foundation" ? [] : agreement.unreadable,
     git,
     staleDocs,
     missingDirection,
@@ -585,6 +608,9 @@ export async function assembleContentFocus(
     },
     tree: sections.tree ? toFocusTree(sections.tree) : null,
     contract: sections.contract.map((entry) => ({ ...entry, placement: "history" })),
+    ...(contractSource !== "foundation" && agreement.unreadable.length
+      ? { unreadable: agreement.unreadable }
+      : {}),
     skills: sections.skills.map((skill) => ({ ...skill, placement: "history" })),
   };
 }
@@ -676,6 +702,7 @@ export function renderContentFocus(result: ContentFocusResult): string {
       now: null,
       tree: result.tree,
       contract: result.contract,
+      ...(result.unreadable ? { unreadable: result.unreadable } : {}),
       skills: result.skills,
       activity: null,
       position: undefined,
@@ -740,7 +767,14 @@ async function selectContentFrame(
   ]);
   const availableSources: ContractSource[] = [];
   if (foundation.spaceRoot) availableSources.push("foundation");
-  if (agreement.agreements.length) availableSources.push("agreement");
+  // The choice is made from the Repo's own candidates. With none of its own, an
+  // Agreement above it selects Agreement; a Foundation Repo takes nothing from above.
+  if (
+    agreement.ownAgreement ||
+    (!foundation.spaceRoot && agreement.agreements.length)
+  ) {
+    availableSources.push("agreement");
+  }
 
   let contractSource: ContractSource | null = requestedSource ?? null;
   if (contractSource && !availableSources.includes(contractSource)) {
@@ -961,12 +995,13 @@ async function readAwarenessSections(
 }
 
 async function readAgreementAwarenessSections(
-  opts: ReadAwarenessCommonOpts & { agreement: ComposedAgreement },
+  opts: ReadAwarenessCommonOpts & { agreement: ComposedAgreement; agreementFullBytes?: number },
 ): Promise<AwarenessSections> {
   const {
     root,
     activityRoot,
     agreement,
+    agreementFullBytes = Infinity,
     lastSha,
     maxChanges = 15,
     summaryExcerptLength = 200,
@@ -979,17 +1014,30 @@ async function readAgreementAwarenessSections(
     strict: false,
   };
   const contract = agreement.stack.flatMap((level) =>
-    level.files.map((file): ContentAwarenessContractEntry => ({
-      name: file.name,
-      path: file.path,
-      sourcePosition: file.sourcePosition,
-      level: file.sourcePosition,
-      summary: describeFile(file.content, summaryExcerptLength),
-      representation: file.representation,
-      ...(file.representation === "full" ? { content: file.content } : {}),
-      revision: contentRevision(file.content),
-      placement: "head",
-    })),
+    level.files.map((file): ContentAwarenessContractEntry => {
+      // Only an Agreement in the ambient frame is limited; declared full loads never are.
+      const overLimit =
+        file.name === "agreement" &&
+        file.representation === "full" &&
+        Buffer.byteLength(file.content, "utf-8") > agreementFullBytes;
+      const entry: ContentAwarenessContractEntry = {
+        name: file.name,
+        path: file.path,
+        sourcePosition: file.sourcePosition,
+        level: file.sourcePosition,
+        summary: describeFile(file.content, summaryExcerptLength),
+        representation: overLimit ? "children" : file.representation,
+        revision: contentRevision(file.content),
+        placement: "head",
+      };
+      if (overLimit) {
+        const outline = inspectMarkdown(file.content, { mode: "outline" });
+        entry.headings = outline.mode === "outline" ? outline.headings : [];
+      } else if (file.representation === "full") {
+        entry.content = file.content;
+      }
+      return entry;
+    }),
   );
   const [tree, skills, activity] = await Promise.all([
     buildTree(root, treeOpts),
@@ -1073,7 +1121,7 @@ function renderAwarenessSections(
         rendered = data.tree ? renderTree(data.tree, opts.placement !== "head" && opts.sections !== undefined) : null;
         break;
       case "contract":
-        rendered = renderContract(data.contract, data.levelBase);
+        rendered = renderContract(data.contract, data.levelBase, data.unreadable ?? []);
         break;
       case "skills":
         rendered = renderSkills(data.skills, data.levelBase);
@@ -1120,7 +1168,11 @@ function awarenessSectionPlacement(
     // Ambient contract and skill arrays are homogeneous at head by
     // construction. Focus remaps them to history and uses its own renderer.
     case "contract":
-      return data.contract.some((entry) => entry.placement === "head") ? "head" : null;
+      // A broken level above the root is named in the head, even at floor.
+      return data.contract.some((entry) => entry.placement === "head") ||
+        (data.position?.placement === "head" && (data.unreadable?.length ?? 0) > 0)
+        ? "head"
+        : null;
     case "skills":
       return data.skills.some((skill) => skill.placement === "head") ? "head" : null;
     case "activity":
@@ -1546,26 +1598,45 @@ function renderTree(tree: ContentAwarenessTree, counts = true): string {
 function levelAnnotation(level: string | undefined, base: string | undefined): string {
   if (!level || !base || level === base) return "";
   const rel = relative(base, level);
-  return rel && !rel.startsWith("..") ? ` (${rel}/)` : "";
+  if (rel && !rel.startsWith("..")) return ` (${rel}/)`;
+  // A level above the root has no path inside it: name the folder whole.
+  return rel.startsWith("..") ? ` (${level.split(sep).join("/")}/)` : "";
+}
+
+/** A path as the render shows it: relative inside the base, whole outside it. */
+function displayPath(path: string, base?: string): string {
+  if (!base) return path.split(sep).join("/");
+  const rel = relative(base, path);
+  return (rel.startsWith("..") ? path : rel).split(sep).join("/");
 }
 
 function renderContract(
   entries: ContentAwarenessContractEntry[],
   levelBase?: string,
+  unreadable: AgreementUnreadable[] = [],
 ): string | null {
-  if (!entries.length) return null;
+  if (!entries.length && !unreadable.length) return null;
   const lines = ["Agent context:"];
+  for (const level of unreadable) {
+    lines.push(`  Couldn't read ${displayPath(level.path, levelBase)} (${level.code}). Look at it to see why.`);
+  }
   for (const entry of entries) {
     const name = `${entry.name}${levelAnnotation(entry.level, levelBase)}`;
     if (entry.representation === "full" && entry.content !== undefined) {
       lines.push(`  ${name} [full]:`);
       for (const line of entry.content.trimEnd().split("\n")) lines.push(`    ${line}`);
+    } else if (entry.representation === "children") {
+      lines.push(entry.summary ? `  ${name} [children] — ${entry.summary}` : `  ${name} [children]`);
+      for (const heading of entry.headings ?? []) {
+        const duplicate = heading.occurrence > 1 ? `, occurrence ${heading.occurrence}` : "";
+        lines.push(`    ${"#".repeat(heading.level)} ${heading.text} (line ${heading.line}${duplicate})`);
+      }
+      lines.push(`    summary and headings only — read ${displayPath(entry.path, levelBase)} in full before writing here`);
     } else {
       lines.push(entry.summary ? `  ${name} — ${entry.summary}` : `  ${name}`);
       // Only a reference read collapses an Agreement; say where its full text is.
       if (entry.name === "agreement") {
-        const source = levelBase ? relative(levelBase, entry.path) : entry.path;
-        lines.push(`    summary only — read ${source.split(sep).join("/")} in full before writing here`);
+        lines.push(`    summary only — read ${displayPath(entry.path, levelBase)} in full before writing here`);
       }
     }
   }

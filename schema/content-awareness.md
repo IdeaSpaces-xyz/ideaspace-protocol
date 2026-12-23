@@ -18,7 +18,7 @@ of:
 | `ok` | a successful manifest, including floor orientation |
 | `contract_choice_required` | both entrypoints resolve and the caller supplied no source |
 | `contract_source_unavailable` | the caller explicitly selected an entrypoint that does not resolve |
-| `contract_invalid` | selected Agreement frontmatter, identity, or `context.full` is malformed or unsafe |
+| `contract_invalid` | an Agreement inside the root, or its `context.full`, is malformed or unsafe; the result names it. A broken level above the root never returns it: it is named in an `ok` manifest (`unreadable`). |
 
 A directory inside exact `_agent/`, another underscore extension, or reserved Git state is not a
 Content position and returns no result. This is distinct from `ok` floor orientation.
@@ -36,8 +36,13 @@ Assembly starts from a canonical directory position:
 3. Apply explicit selection or return a typed choice diagnostic.
 4. Resolve the selected ceiling:
    - Foundation: the current nearest-Foundation rule;
-   - Agreement: nearest Agreement carrying `root_node_id`, otherwise Git root, otherwise the
-     outermost Agreement on the ancestor path;
+   - Agreement: the root is the nearest Agreement carrying `root_node_id`, otherwise the Git root,
+     otherwise the outermost Agreement on the path. The frame is every Agreement on the real path
+     from the filesystem root to the position, outermost first. The choice between Foundation and
+     Agreement (steps 2 and 3) is made as before: Foundation by its nearest-Foundation rule, Agreement
+     from the Repo's own levels. A root that
+     selects Foundation takes no level above it. A position with no entrypoint inside its root, but
+     an Agreement above it, selects Agreement.
    - floor: Git root, otherwise the requested position.
 5. Read path context, bounded local tree, selected agent context, skills, Git state, prior-session
    activity, and stale-doc signals.
@@ -63,6 +68,7 @@ The result contains only:
 | `position` | The canonical target and its path context, at history placement. |
 | `tree` | The target's Content handles at exactly depth one, at history placement. |
 | `contract` | Target agent context at its selected representations, all at history placement. |
+| `unreadable` | Broken levels above the target's root, left out and named as in the ambient frame; present only when there are any. |
 | `skills` | Target skill handles at summary representation and history placement. |
 
 A focus request MAY carry `agreement: summary | full`; the default is `summary`.
@@ -103,15 +109,32 @@ This arm is frozen for reproducible comparison while Agreement is proved.
 
 Agreement loading is generic. For the caller's own position (ambient awareness):
 
-- every selected `_agent/agreement.md` from root to position loads in full, root-first;
+- every Agreement in the frame (Resolution, step 4) loads in full, outermost first, up to the size
+  limit below;
 - other direct `_agent/*.md` files load at summary;
 - files declared through `context.full` load in full;
 - `foundation.md` is absent;
 - skills load as name plus description, with deeper same-named skills shadowing ancestors;
 - Agreement mode does not assign special semantics to Purpose, Now, Guide, or Next.
 
+**Size limit.** An Agreement whose file is longer than `agreementFullBytes` bytes loads at `children`:
+its summary and its ATX headings, as a Content look gives a Note at `children`. Its entry says so
+(`representation: children`), and the agent reads the rest by looking at its path. The count is the
+file's exact bytes, frontmatter included, the bytes its `revision` hashes. `agreementFullBytes` is a
+caller option; the default is 12,288. The limit applies to Agreements in the ambient frame. It does not
+apply to `context.full` files, which their author asked for in full, or to a focus read with
+`agreement: full`.
+
+**A broken level** above the root ([`agent-contract.md`](agent-contract.md#agreement-loading)) is left
+out whole, and every other level loads. The manifest lists each in `unreadable: [{ path, code }]`, with
+the existing issue codes. The contract section renders each as one line:
+`Couldn't read <path> (<code>). Look at it to see why.` A broken level inside the root returns
+`contract_invalid`, as before.
+
 A reference read of another position (Content focus, Content look) applies the representation rule
-in "Focus result" on top of this stack.
+in "Focus result" on top of this stack. A caller that launches from a Thread places that Thread's
+Agreement after this frame. The frame adds it only when the position is inside the Thread, where it is
+already the innermost level, and the caller does not add it twice.
 
 A full-load declaration is:
 
@@ -139,7 +162,8 @@ An `ok` manifest carries:
 | `position` | Focus path, display base, optional Git root, root-to-focus path context, and `head` placement. |
 | `now` | Foundation-only first meaningful line of effective `now.md`, exact-byte revision, summary representation, and head placement. |
 | `tree` | Bounded position map. Root and entries carry head placement. |
-| `contract` | Selected agent-context entries with source path, source position, summary, `summary | full` representation, exact-byte revision, head placement, and exact content when full. Legacy `level` remains a deprecated alias for the composition source position. |
+| `contract` | Selected agent-context entries with source path, source position, summary, `summary | children | full` representation, exact-byte revision, head placement, exact content when full, and ATX headings when children. Legacy `level` remains a deprecated alias for the composition source position. |
+| `unreadable` | Levels above the root left out of the frame, each `{ path, code }`; empty when none. |
 | `skills` | Composed skill handles with name, source path/position, description-first summary, exact-byte revision when readable, summary representation, and head placement. |
 | `activity` | Bounded changed-path facts at tail placement. |
 | `git` | Local branch/head/upstream/dirty/untracked facts at tail placement; absent outside Git. |
@@ -151,10 +175,13 @@ therefore has a distinct observable revision without pretending repository HEAD 
 
 ## Representation, placement, depth, and residency
 
-- `summary | full` is the representation actually loaded.
+- `summary | children | full` is the representation actually loaded.
 - `head | history | tail` is prompt placement.
 - Map depth is the maximum representation a reader may disclose.
 - Actual context-window residency is private Process state.
+
+Each assembly reads the files as they are. An entry's `revision` lets a caller see that an Agreement
+changed; when to assemble again is the caller's.
 
 These fields are not interchangeable. Prompt placement is not added to portable Map members. It is
 named `placement` because the compatibility field `level` already means filesystem composition
@@ -246,6 +273,10 @@ Implementations claiming Content-awareness conformance execute every required co
 both single-source arms, explicit selection, choice and unavailable diagnostics, floor orientation,
 declared full loading, unselected-source absence, exact revisions, prompt placement, deterministic
 head/tail rendering, disjoint membership, activity confined to tail, and Content-tail composition with
-State superseding the compact Git line and the Change line last. Its focus vectors cover reference
+State superseding the compact Git line and the Change line last. The Agreement walk's cases cover a
+frame that crosses repositories and skips folders with no `_agent/`, a floor repository taking the
+Agreement above it, a Foundation repository taking nothing from above, the size limit at its exact
+byte, a broken level above the root named and one inside it stopping assembly, real paths, and the
+two render lines. Its focus vectors cover reference
 Agreements at summary by default, full on request for the nearest Agreement only, and the ambient
 frame of the same position still loading its Agreement and declared loads in full.
