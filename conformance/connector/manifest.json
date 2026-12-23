@@ -36,6 +36,7 @@
     "compare_same",
     "compare_text_waits",
     "compare_widens",
+    "hole_install_run_check",
     "hole_install_unusable",
     "hole_install_usable",
     "hole_sign_in_option_skipped",

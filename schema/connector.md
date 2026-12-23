@@ -75,6 +75,7 @@ The service's program, from its publisher's official npm package.
 | `lockfile` | The publisher's own lockfile at the commit its provenance names: `path` (no `..`), `importer`, and `format` `pnpm` (`pnpm-lock.yaml`, the default) or `npm` (`package-lock.json`). |
 | `cooldown_days` | Optional: a whole number ≥ 0. |
 | `run.entry` | The program to run, a path under `node_modules/` with no `..`. |
+| `run.check` | Optional: how a host checks a new copy before switching to it. `version` (the default) runs the program once with `--version` and expects the version back; `none` runs nothing, and a host labels that. A plain word (`[a-z][a-z0-9_]{0,31}`) a host doesn't know reads as `none`, labelled. |
 
 ### Status: `connector.credential.valid`, `hole: status`
 

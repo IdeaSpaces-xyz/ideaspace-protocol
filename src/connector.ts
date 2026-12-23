@@ -374,8 +374,13 @@ export interface InstallDeclaration {
   /** The publisher's own lockfile, read at the commit its provenance names: pnpm's `pnpm-lock.yaml` or npm's `package-lock.json`. */
   lockfile: { path: string; importer: string; format?: "pnpm" | "npm" };
   cooldown_days?: number;
-  /** The program, under `node_modules/`, run by the host's own Node. */
-  run: { entry: string };
+  /**
+   * The program, under `node_modules/`, run by the host's own Node; and how a host checks a new copy
+   * before switching to it: `version` (the default) runs it with `--version` and expects the version
+   * back; `none` runs nothing, which a host labels. A check word a host doesn't know is treated as
+   * `none`, labelled, so a newer check never makes a connector unusable.
+   */
+  run: { entry: string; check?: string };
 }
 
 /** `connector.credential.valid.status`: a command whose exit code and JSON answer say whether the tool is signed in. */
@@ -407,6 +412,9 @@ const PACKAGE_NAME = /^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/;
 const GITHUB_REPOSITORY = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/;
 const JSON_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const OPTION_ID = /^[a-z][a-z0-9_]{0,31}$/;
+const RUN_CHECK = /^[a-z][a-z0-9_]{0,31}$/;
+/** The checks before switching to a new copy that this module names; any other plain word reads as `none`. */
+export const RUN_CHECKS = ["version", "none"] as const;
 const HOST_NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const isArgv = (v: unknown, min: number): v is string[] =>
   Array.isArray(v) && v.length >= min && v.length <= 8 && v.every((a) => typeof a === "string" && PLAIN_ARGUMENT.test(a));
@@ -427,6 +435,7 @@ export function readInstallDeclaration(v: unknown): InstallDeclaration | null {
   if (!absent(v.cooldown_days) && !(Number.isInteger(v.cooldown_days) && (v.cooldown_days as number) >= 0)) return null;
   const run = v.run;
   if (!isObj(run) || typeof run.entry !== "string" || !/^node_modules\/.+/.test(run.entry) || run.entry.split("/").includes("..")) return null;
+  if (!absent(run.check) && !(typeof run.check === "string" && RUN_CHECK.test(run.check))) return null;
   return v as unknown as InstallDeclaration;
 }
 

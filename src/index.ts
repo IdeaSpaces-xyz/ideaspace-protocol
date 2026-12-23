@@ -609,6 +609,7 @@ export {
   MAX_FILE_BYTES as CONNECTOR_MAX_FILE_BYTES,
   MAX_TOTAL_BYTES as CONNECTOR_MAX_TOTAL_BYTES,
   PLAIN_ARGUMENT,
+  RUN_CHECKS as CONNECTOR_RUN_CHECKS,
 } from "./connector.js";
 export type {
   Check as ConnectorCheck,
