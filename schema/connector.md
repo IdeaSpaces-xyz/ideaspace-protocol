@@ -32,13 +32,15 @@ still a valid ideaspace.
 | `summary` | no | Non-empty text when present. |
 | `root_node_id` | yes | `n_` and 12 or 24 lowercase hex digits. |
 | `connector.kind_version` | no | A whole number ≥ 1: the kind version the connector was made for. |
-| `connector.credential` | yes | `kind` (text) and five steps, `find`, `valid`, `sign_in`, `held`, `narrower`, each with a `plain` sentence. `held.kept_by` is `host` or `own`, and with `own` three more are reported missing: `held.program` (text: the program that keeps it), `held.places` (a list of words for where; the check knows `keychain`, `file`, `encrypted_file` and `environment`, and reads any other as "can't tell") and `held.told_by`, with a `plain` sentence (how the host knows where); `narrower.levels` has `enforced_by` for `none`, `read_only` and `read_and_change`, each `{ held: full\|partly\|nothing, by }`, and a `default` among them. |
+| `connector.credential` | yes | `kind` (text) and five steps, `find`, `valid`, `sign_in`, `held`, `narrower`, each with a `plain` sentence. `held.kept_by` is `host` or `own`; it may be left out when `connector.sign_in` has entries (below). When the program keeps a sign-in, three more are reported missing: `held.program` (text: the program that keeps it), `held.places` (a list of words for where; the check knows `keychain`, `file`, `encrypted_file` and `environment`, and reads any other as "can't tell") and `held.told_by`, with a `plain` sentence (how the host knows where); `narrower.levels` has `enforced_by` for `none`, `read_only` and `read_and_change`, each `{ held: full\|partly\|nothing, by }`, and a `default` among them. |
 | `connector.profile` | no | `maker`, `program_name`, `offer` (text); `logo.permission` one of `granted`, `not needed`, `not asked`, `refused`. |
 | `connector.custom_fields` | no | Questions with an `id` and a `label`, never answers; an `id` must not name a secret. |
 | `connector.line` | no | The one line an agent is given. |
 | `connector.get`, `connector.sign_in`, `connector.run` | no | What a host acts on (below). |
 
-Any other key under `connector` is kept and belongs to the host.
+Any other key under `connector` is kept and belongs to the host. A reader names it in `not_read`, by path and
+never by value, and does the same for a key it doesn't know inside `get`, `sign_in` or `run`, and for a `hole` in
+a credential step. A typo reads like that, and so does a field for a later host.
 
 ## The kind version
 
@@ -97,10 +99,14 @@ The service's program, from its publisher's official npm package.
 | `package` | An npm package name. |
 | `publisher` | The publisher's build identity: `repository` (`https://github.com/<owner>/<repo>`), `owner_id` and `repository_id` (decimal digits), `workflow`, `ref`. |
 | `other_publishers` | Optional: the same, each with the `packages` it covers. |
-| `lockfile` | The publisher's own lockfile at the commit its provenance names: `path` (no `..`), `importer`, and `format` `pnpm` (`pnpm-lock.yaml`, the default) or `npm` (`package-lock.json`). |
+| `lockfile` | The publisher's own lockfile at the commit its provenance names: `path` (a plain path), `importer`, and `format` `pnpm` (`pnpm-lock.yaml`, the default) or `npm` (`package-lock.json`). |
 | `cooldown_days` | Optional: a whole number ≥ 0. |
-| `run.entry` | The program to run, a path under `node_modules/` with no `..`. |
-| `run.check` | Optional: how a host checks a new copy before switching to it. `version` (the default) runs the program once with `--version` and expects the version back; `none` runs nothing, and a host labels that. A plain word (`[a-z][a-z0-9_]{0,31}`) a host doesn't know reads as `none`, labelled. |
+| `run.entry` | The program to run, a plain path under `node_modules/`. |
+| `run.check` | Optional: how a host checks a new copy before switching to it. `version` (the default) runs the program once with `--version` and expects the version back; `none` runs nothing, and a host labels that. A plain word (`[a-z][a-z0-9_]{0,31}`) a host doesn't know reads as `none`, labelled, and a reader reports it as `run.check` in `not_yet`. |
+
+A **plain path** is names joined by `/`, each of letters, digits, `@`, `.`, `_`, `+` or `-`, and never `.` or `..`.
+No other separator and no percent sign, because a host puts the path in an address or on a disk, where those can
+lead out of the place it was meant for. A host also checks where the finished address leads.
 
 ### An entry of `connector.sign_in`, `mode: key`
 
@@ -153,11 +159,12 @@ A program that agents run as a command.
 | `status` field | Shape |
 |---|---|
 | `argv` | The arguments that ask. |
-| `not_connected` | Optional: the program's typed answer for "not signed in": `exit` (1–255) and `json`, one to eight top-level keys with scalar values that one of its output streams holds as a JSON object. |
-| `as` | Optional: a top-level key of the signed-in answer that names who. |
+| `not_connected` | Optional: the program's typed answer for "not signed in": `exit` (0–255) and `json`, one to eight top-level keys with scalar values that one of its output streams holds as a JSON object. |
+| `as` | Optional: a top-level key of the signed-in answer that names who. Never one named like a secret (`custom_field_secret_pattern` and `secret_keys` in the vectors). |
 
-A host reads the answer by type only: exit 0 with a JSON object is signed in; the declared exit with
-the declared fields is not signed in; anything else is "couldn't check". Never by prose.
+A host reads the answer by type only, `not_connected` first: the declared exit with the declared fields is not
+signed in; then exit 0 with a JSON object is signed in; anything else is "couldn't check". Never by prose. It
+shows the value of `as` as one clean line, and not at all when it is shaped like a secret.
 
 ### `connector.credential` beside them
 
@@ -169,13 +176,15 @@ what a declaration does:
 | `find` | how the program and its sign-in are found | `get` |
 | `valid` | how its state is known, and when it is asked | `run.status` |
 | `sign_in` | what happens when the person signs in | the entries of `connector.sign_in` |
-| `held` | who keeps the sign-in, for a connector with no entries in `connector.sign_in` | the entry's `mode` |
+| `held` | who keeps the sign-in | the entry's `mode` |
 | `narrower` | what each level allows, and what holds it | `narrower.levels`, which stays here |
 
 **Where `connector.sign_in` has entries, each entry's `mode` says who keeps it, and a host shows that:** the
-program for `own`, the host for `key` and `browser`. `held.kept_by` is one value for the whole connector, so a
-list may hold more than it can say. When it names a keeper that no entry has, the check warns
-(`kept_by_disagrees`).
+program for `own`, the host for `key` and `browser`, whether or not the mode is usable yet, and "can't tell" for a
+mode this page doesn't name. `held.kept_by` is one value and a list can hold more than it can say, so it may be left
+out; one that disagrees with any entry is a warning (`kept_by_disagrees`). Any `own` entry gives the label
+`kept_outside_the_host` and needs `program`, `places` and `told_by`, whatever `kept_by` says; those three then
+speak only for the `own` entries.
 
 A connector with no declaration is still a connector: a host shows what it says, and can get, sign in to
 and run nothing for it.
@@ -193,13 +202,14 @@ A check reads a connector from its files' text and reports:
 | `warnings` | What the person should see: `{ field, code }`. |
 | `kind_version` | For a connector: `{ said, reads, newer }`. |
 | `holes` | For a connector: `{ get?, sign_in?, run? }`. `get` and `run` are `{ mode, usable, why?, not_yet? }`; `sign_in` is a list of `{ id, mode, usable, why?, skipped? }` in the connector's order, `id` `null` when it isn't one. |
+| `not_read` | For a connector: each key it declares that this page doesn't name, by path, at most 100. Not a warning, and `ready` doesn't depend on it. |
 
 The codes, the secret shapes, the levels' words and every list a check uses are data in
 [`conformance/connector/check.json`](../conformance/connector/check.json). A check runs no program,
 opens no sign-in, sends nothing and writes nothing. YAML aliases are never expanded.
 
 **Bounds, for the host that reads the folder:** at most 200 files, 256 KiB a file and 1 MiB in all,
-outside `.git/`, with no symbolic link followed. What can't be read, or is read past a bound, is
+outside `.git/`, with no symbolic link followed. What can't be read, a symbolic link, or a read past a bound is
 `could_not_check`, never ready.
 
 **What a host may refuse.** Only what it can't read as a connector: no kind reference, frontmatter
@@ -212,10 +222,22 @@ person's choice.
 - **A pin** is a `root_node_id` and a full commit id. An installed connector is read at its pin.
 - **Updating** moves the pin to a later commit of the same `root_node_id`.
 - **Every changed field is listed** before the pin moves (`compare_connector_pins`), each with whether
-  it waits for the person's yes. **Only the logo moves on its own:** the README's `image`, files under
-  `_assets/`, and `connector.profile.logo`. Every other change waits, whichever way it goes, because
+  it waits for the person's yes. **Only the logo moves on its own:** the README's `image`, the file it
+  names when that is a PNG, JPEG or WebP directly under `_assets/`, and `connector.profile.logo`. Any other file under
+  `_assets/` waits, since a skill can point to it. Every other change waits, whichever way it goes, because
   agents act on what a connector says. A change of `mode`, or of anything in `get`, `sign_in` or `run`, is
   one of them.
+- **Nothing is left out of the list.** A field is compared by its key path, never by joined text, and a key that isn't
+  a plain word is shown in brackets (`connector["a.b"]`). A file is compared as a file, whatever its name. Any other
+  difference in a frontmatter's text, such as a comment, is listed as `<file>#text`, and one in the text below it
+  as `<file>#body`: agents read the file, not only its fields.
+
+**A yes covers what the host could act on when it was given.** With each yes, a host keeps the check's report of what
+it could use, and what it couldn't use or didn't read (`holes` and `not_read`). When a later reader can act on more of
+the same files, that part waits for a new yes, though no field changed. Until then the host doesn't act on it, and
+the rest keeps working. A yes with no kept report covers none of the three declarations. When a host can act on less,
+it says so and asks nothing. `yes_covers` compares the kept report with today's and names what waits: a declaration
+that became usable, a setting that was in `not_yet`, an option that was skipped, a key that wasn't read.
 
 Sharing a connector shares the folder. Nothing of anyone's connection travels with it: no token, no
 answer to a custom field, no per-agent level.

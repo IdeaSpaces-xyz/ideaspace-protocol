@@ -14,7 +14,7 @@
  * so the same vectors pass.
  */
 
-import { parseDocument } from "yaml";
+import { isMap, isScalar as isScalarNode, parseDocument, type Document, type Node, type Pair } from "yaml";
 
 export const KIND_ID = "n_0f751b3a0d17b9028f87f8f3";
 export const KIND_REFERENCE = `connector:repo:${KIND_ID}`;
@@ -53,8 +53,13 @@ export const MAX_FILES = 200;
 export const MAX_FILE_BYTES = 256 * 1024;
 export const MAX_TOTAL_BYTES = 1024 * 1024;
 
-/** The only changes that move a pin without a yes: the logo. */
-export const MOVES_ALONE: readonly string[] = ["README.md#image", "_assets/", "connector.profile.logo"];
+/**
+ * The only changes that move a pin without a yes: the logo. That is the README's `image`, the block that
+ * says who allowed it, and the file the README names, when it is an image under `_assets/`. Any other
+ * file there may be text a skill points to.
+ */
+export const MOVES_ALONE: readonly string[] = ["README.md#image", "connector.profile.logo"];
+export const LOGO_FILE_PATTERN = "^_assets/[^/]+\\.(?:png|jpe?g|webp)$";
 
 export const AGREEMENT = "_agent/agreement.md";
 export const README = "README.md";
@@ -70,9 +75,14 @@ export interface Check {
   kind_version?: KindVersion;
   /** For a connector: each of `get`, `sign_in` and `run` it declares, and whether a host can use it. */
   holes?: Holes;
+  /** For a connector: each key declared where this module reads, that it doesn't know, by path and never by value. */
+  not_read?: string[];
 }
 export interface FileText { path: string; text: string }
 export interface ConnectorFiles { agreement_text: string | null; readme_text?: string | null; files?: readonly FileText[] }
+/** What a check reported beside a person's yes: enough to say later whether that yes still covers what a host can do. */
+export type YesReport = Pick<Check, "holes" | "not_read">;
+export interface YesCoverage { waits: string[] }
 export interface Change { field: string; needs_yes: boolean }
 export interface PinComparison { same_connector: boolean; changed: Change[]; needs_yes: boolean }
 export interface Snapshot extends ConnectorFiles { pin: { root_node_id: string; commit: string } }
@@ -204,7 +214,7 @@ function checkFiles(input: ConnectorFiles): Check {
         const s = object(cred[step], field);
         if (!s) continue;
         text(s.plain, `${field}.plain`);
-        if (step === "held") checkHeld(s, field, missing, problems, warnings);
+        if (step === "held") checkHeld(s, block, field, missing, problems, warnings);
         if (step === "narrower") {
           const levels = object(s.levels, `${field}.levels`);
           if (levels) checkLevels(levels, `${field}.levels`, missing, problems, warnings);
@@ -229,7 +239,6 @@ function checkFiles(input: ConnectorFiles): Check {
     }
     optionalText(block.line, "connector.line");
     checkHoles(block, missing, problems);
-    checkKeeper(block, warnings);
     if (!absent(block.kind_version) && !(Number.isInteger(block.kind_version) && (block.kind_version as number) >= 1)) wrong("connector.kind_version");
   }
 
@@ -237,13 +246,25 @@ function checkFiles(input: ConnectorFiles): Check {
   if (typeof input.readme_text === "string") problems.push(...scan(README, input.readme_text));
   for (const f of input.files ?? []) problems.push(...scan(f.path, f.text));
 
-  return { connector: true, ready: missing.length === 0 && problems.length === 0, missing, problems, warnings, kind_version: kindVersionOf(fm), holes: holesOf(fm) };
+  return { connector: true, ready: missing.length === 0 && problems.length === 0, missing, problems, warnings, kind_version: kindVersionOf(fm), holes: holesOf(fm), not_read: notRead(fm) };
 }
 
-function checkHeld(held: Obj, field: string, missing: string[], problems: Finding[], warnings: Finding[]): void {
-  if (absent(held.kept_by)) { missing.push(`${field}.kept_by`); return; }
-  if (!oneOf(KEPT_BY, held.kept_by)) { problems.push({ field: `${field}.kept_by`, code: "invalid_kept_by" }); return; }
-  if (held.kept_by !== "own") return;
+/** Who keeps what a sign-in ends with, by its mode. */
+export const KEEPER_OF = { key: "host", own: "own", browser: "host" } as const;
+
+/**
+ * Who keeps the sign-ins. Where `sign_in` has entries, each one's mode says it, usable here or not, and
+ * `kept_by` may be left out; one that disagrees with any entry is a warning. Without an entry whose mode is
+ * known, `kept_by` is all there is. The fields about the program that keeps one are needed whenever one does.
+ */
+function checkHeld(held: Obj, block: Obj, field: string, missing: string[], problems: Finding[], warnings: Finding[]): void {
+  const entries: unknown[] = Array.isArray(block.sign_in) ? block.sign_in : [];
+  const keepers = entries.flatMap((e): Array<"host" | "own"> => (isObj(e) && typeof e.mode === "string" && Object.hasOwn(KEEPER_OF, e.mode) ? [KEEPER_OF[e.mode as keyof typeof KEEPER_OF]] : []));
+  const said = held.kept_by;
+  if (absent(said)) { if (!entries.length) missing.push(`${field}.kept_by`); }
+  else if (!oneOf(KEPT_BY, said)) problems.push({ field: `${field}.kept_by`, code: "invalid_kept_by" });
+  else if (keepers.some((k) => k !== said)) warnings.push({ field: `${field}.kept_by`, code: "kept_by_disagrees" });
+  if (!(keepers.length ? keepers.includes("own") : said === "own")) return;
   warnings.push({ field: `${field}.kept_by`, code: "kept_outside_the_host" });
   if (absent(held.program)) missing.push(`${field}.program`);
   else if (!isText(held.program)) problems.push({ field: `${field}.program`, code: "invalid_type" });
@@ -282,21 +303,6 @@ function checkHoles(block: Obj, missing: string[], problems: Finding[]): void {
     else seen.add(entry.id);
     mode(entry, field);
   });
-}
-
-/** Who keeps what a sign-in ends with, by its mode. */
-export const KEEPER_OF = { key: "host", own: "own", browser: "host" } as const;
-
-/**
- * Where `sign_in` has entries, their modes say who keeps each one, and a host shows that. The one
- * `held.kept_by` in words can't speak for a mixed list, so only a keeper that no entry has is a warning.
- */
-function checkKeeper(block: Obj, warnings: Finding[]): void {
-  const cred = isObj(block.credential) ? block.credential : null;
-  const said = cred && isObj(cred.held) ? cred.held.kept_by : undefined;
-  if (!oneOf(KEPT_BY, said) || !Array.isArray(block.sign_in)) return;
-  const keepers = block.sign_in.flatMap((e: unknown) => (isObj(e) && typeof e.mode === "string" && Object.hasOwn(KEEPER_OF, e.mode) ? [KEEPER_OF[e.mode as keyof typeof KEEPER_OF]] : []));
-  if (keepers.length && !keepers.includes(said as "host" | "own")) warnings.push({ field: "connector.credential.held.kept_by", code: "kept_by_disagrees" });
 }
 
 /** What a host may say about where an own-kept token is: a known declared kind, or "can't tell". */
@@ -345,27 +351,84 @@ function checkCustomFields(custom: Obj, problems: Finding[]): void {
 
 // --- Pins -------------------------------------------------------------------
 
+type Path = readonly string[];
+const PLAIN_KEY = /^[A-Za-z0-9_-]+$/;
+/** A key path as text: `a.b`, and any key that isn't a plain word in brackets, so that two paths never read the same. */
+const pathText = (path: Path): string => path.reduce((t, k) => (PLAIN_KEY.test(k) ? (t ? `${t}.${k}` : k) : `${t}[${JSON.stringify(k)}]`), "");
+
+/** Whether a changed field moves a pin with no yes. A file does only when it is the README's image (`compareConnectorPins`). */
 export function movesAlone(field: string): boolean {
-  return MOVES_ALONE.some((p) => (p.endsWith("/") ? field.startsWith(p) : field === p || field.startsWith(`${p}.`)));
+  return MOVES_ALONE.some((p) => field === p || field.startsWith(`${p}.`));
 }
 
-function flatten(value: unknown, prefix: string, out: Map<string, string>): void {
-  if (isObj(value) && Object.keys(value).length > 0) {
-    for (const [k, v] of Object.entries(value)) flatten(v, prefix ? `${prefix}.${k}` : k, out);
-  } else out.set(prefix, JSON.stringify(value ?? null));
+function flatten(value: unknown, path: Path, out: Array<{ path: Path; value: string }>): void {
+  if (isObj(value) && Object.keys(value).length > 0) for (const [k, v] of Object.entries(value)) flatten(v, [...path, k], out);
+  else out.push({ path, value: JSON.stringify(value ?? null) });
 }
 
-function fieldsOf(snapshot: ConnectorFiles): Map<string, string> {
-  const out = new Map<string, string>();
-  const text = snapshot.agreement_text ?? "";
-  for (const [k, v] of Object.entries(parseFrontmatter(text) ?? {})) flatten(v, k, out);
-  out.set(`${AGREEMENT}#body`, JSON.stringify(bodyOf(text)));
-  if (typeof snapshot.readme_text === "string") {
-    for (const [k, v] of Object.entries(parseFrontmatter(snapshot.readme_text) ?? {})) flatten(v, `${README}#${k}`, out);
-    out.set(`${README}#body`, JSON.stringify(bodyOf(snapshot.readme_text)));
-  }
-  for (const f of snapshot.files ?? []) out.set(f.path, JSON.stringify(f.text));
-  return out;
+/** The text between the frontmatter's fences, and its document when it parses. */
+function frontmatterOf(text: string): { raw: string; doc: Document | null } {
+  const lines = text.split("\n");
+  const end = lines[0]?.replace(/\r$/, "") === "---" ? lines.findIndex((l, i) => i > 0 && l.replace(/\r$/, "") === "---") : -1;
+  if (end < 0) return { raw: "", doc: null };
+  const raw = lines.slice(1, end).map((l) => l.replace(/\r$/, "")).join("\n");
+  try {
+    const doc = parseDocument(raw);
+    return { raw, doc: doc.errors.length ? null : doc };
+  } catch { return { raw, doc: null }; }
+}
+
+/** Where a changed path stands in one side's text: its value, or, when the other side lacks it, its key too. */
+function spanOf(doc: Document, other: Document, path: Path): [number, number] | null {
+  let depth = 1;
+  while (depth < path.length && other.hasIn(path.slice(0, depth))) depth++;
+  const at = path.slice(0, depth);
+  const node = doc.getIn(at, true) as Node | undefined;
+  if (!node?.range) return null;
+  if (other.hasIn(at)) return [node.range[0], node.range[1]];
+  const parent = at.length > 1 ? doc.getIn(at.slice(0, -1), true) : doc.contents;
+  const pair = isMap(parent) ? parent.items.find((p: Pair) => (isScalarNode(p.key) ? String(p.key.value) : String(p.key)) === at[at.length - 1]) : undefined;
+  const key = pair?.key as Node | undefined;
+  return key?.range ? [key.range[0], node.range[1]] : null;
+}
+
+/** Whether two frontmatters differ in anything beyond the paths given: a comment, or a key written twice in another way. */
+function differsBeyond(a: string, b: string, paths: readonly Path[]): boolean {
+  const x = frontmatterOf(a), y = frontmatterOf(b);
+  if (x.raw === y.raw) return false;
+  if (!x.doc || !y.doc) return true;
+  const rest = (side: { raw: string; doc: Document }, other: Document): string => {
+    let text = side.raw;
+    for (const path of paths) {
+      const span = spanOf(side.doc, other, path);
+      if (span) text = text.slice(0, span[0]) + text.slice(span[0], span[1]).replace(/[^\n]/g, "\0") + text.slice(span[1]);
+    }
+    return text.replaceAll("\0", "").split("\n").map((l) => l.trimEnd()).filter((l) => l.trim()).join("\n");
+  };
+  return rest({ raw: x.raw, doc: x.doc }, y.doc) !== rest({ raw: y.raw, doc: y.doc }, x.doc);
+}
+
+/** The image files a README names, as the only files that move alone. */
+function logoFile(readme: string | null | undefined): string[] {
+  const image = typeof readme === "string" ? parseFrontmatter(readme)?.image : undefined;
+  return typeof image === "string" && new RegExp(LOGO_FILE_PATTERN, "i").test(image) ? [image] : [];
+}
+
+/** One Markdown file's changes: each frontmatter key by its path, anything else in that text, and the body. */
+function compareDocument(before: string, after: string, prefix: string, name: string): string[] {
+  const read = (text: string) => {
+    const out: Array<{ path: Path; value: string }> = [];
+    for (const [k, v] of Object.entries(parseFrontmatter(text) ?? {})) flatten(v, [k], out);
+    return new Map(out.map((f) => [JSON.stringify(f.path), f]));
+  };
+  const a = read(before), b = read(after);
+  const changed = [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k)?.value !== b.get(k)?.value).map((k) => (a.get(k) ?? b.get(k))!.path);
+  const fields = changed.map((p) => `${prefix}${pathText(p)}`);
+  if (differsBeyond(before, after, changed)) fields.push(`${name}#text`);
+  if (bodyOf(before) !== bodyOf(after)) fields.push(`${name}#body`);
+  // Never nothing for text that isn't the same, whatever the difference is.
+  if (!fields.length && before !== after) fields.push(`${name}#text`);
+  return fields;
 }
 
 /** What changed between two pins, and whether moving the pin waits for the person's yes. Only the logo moves alone. */
@@ -375,13 +438,46 @@ export function compareConnectorPins(before: Snapshot, after: Snapshot): PinComp
     return !!fm && isConnectorReference(fm.agreement);
   };
   const same_connector = isConnector(before) && isConnector(after) && before.pin.root_node_id === after.pin.root_node_id;
-  const a = fieldsOf(before);
-  const b = fieldsOf(after);
-  const changed = [...new Set([...a.keys(), ...b.keys()])]
-    .filter((f) => a.get(f) !== b.get(f))
-    .sort()
-    .map((field) => ({ field, needs_yes: !movesAlone(field) }));
+  const logos = [...logoFile(before.readme_text), ...logoFile(after.readme_text)];
+  const changed: Change[] = [
+    ...compareDocument(before.agreement_text ?? "", after.agreement_text ?? "", "", AGREEMENT),
+    ...compareDocument(before.readme_text ?? "", after.readme_text ?? "", `${README}#`, README),
+  ].map((field) => ({ field, needs_yes: !movesAlone(field) }));
+  if ((typeof before.readme_text === "string") !== (typeof after.readme_text === "string") && !changed.some((c) => c.field.startsWith(README))) changed.push({ field: README, needs_yes: true });
+  // Files are compared as files: one named like a field never stands in for it.
+  const files = (s: Snapshot) => new Map((s.files ?? []).map((f) => [f.path, f.text]));
+  const a = files(before), b = files(after);
+  for (const path of new Set([...a.keys(), ...b.keys()])) if (a.get(path) !== b.get(path)) changed.push({ field: path, needs_yes: !logos.includes(path) });
+  changed.sort((x, y) => (x.field < y.field ? -1 : x.field > y.field ? 1 : 0));
   return { same_connector, changed, needs_yes: !same_connector || changed.some((c) => c.needs_yes) };
+}
+
+/**
+ * What waits for a new yes though no file changed, because a host can act on more of the same files than it
+ * could when the person said yes. `kept` is what the check reported then, `now` what it reports today. A yes
+ * with no report kept covers none of the three declarations. What a host can no longer use isn't here: that
+ * is said, not asked.
+ */
+export function yesCovers(kept: YesReport | null | undefined, now: YesReport): YesCoverage {
+  const whole = kept && isObj(kept.holes) && Array.isArray(kept.not_read) ? kept : null;
+  const waits: string[] = [];
+  const hole = (name: string, was: (HoleReport & { id?: string | null }) | undefined, is: HoleReport | undefined): void => {
+    if (!is?.usable) return;
+    if (!was?.usable || was.mode !== is.mode) { waits.push(name); return; }
+    for (const s of was.not_yet ?? []) if (!is.not_yet?.includes(s)) waits.push(`${name}.${s}`);
+    for (const o of was.skipped ?? []) if (!is.skipped?.includes(o)) waits.push(`${name}.options.${o}`);
+  };
+  hole("connector.get", whole?.holes?.get, now.holes?.get);
+  const seen = new Set<string>();
+  for (const is of now.holes?.sign_in ?? []) {
+    if (is.id === null || seen.has(is.id)) continue;
+    seen.add(is.id);
+    hole(`connector.sign_in.${is.id}`, whole?.holes?.sign_in?.find((w) => w.id === is.id), is);
+  }
+  hole("connector.run", whole?.holes?.run, now.holes?.run);
+  // A key the check didn't know then and reads now.
+  for (const path of whole?.not_read ?? []) if (!now.not_read?.includes(path)) waits.push(path);
+  return { waits };
 }
 
 // --- The kind's version --------------------------------------------------------
@@ -498,7 +594,11 @@ export const PLAIN_ARGUMENT = /^(--?)?[A-Za-z0-9][A-Za-z0-9._-]{0,63}(=[A-Za-z0-
 /** A sign-in's id, and an option's: a plain lowercase word. */
 export const SIGN_IN_ID_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
 const PACKAGE_NAME = /^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/;
-const GITHUB_REPOSITORY = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/;
+const GITHUB_REPOSITORY = /^https:\/\/github\.com\/(?!\.{1,2}\/)[\w.-]+\/(?!\.{1,2}$)[\w.-]+$/;
+/** A path of plain names below a folder: nothing that is, or decodes to, a step up or another separator. */
+const isPlainPath = (v: unknown): v is string => typeof v === "string" && v.length <= 300 && v.split("/").every((p) => /^[A-Za-z0-9@._+-]+$/.test(p) && p !== "." && p !== "..");
+/** A field named like a secret would show one. */
+const isSecretName = (name: string): boolean => new RegExp(CUSTOM_FIELD_SECRET_PATTERN, "i").test(name) || SECRET_KEYS.includes(name.toLowerCase());
 const JSON_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const RUN_CHECK = /^[a-z][a-z0-9_]{0,31}$/;
 /** The checks before switching to a new copy that this module names; any other plain word reads as `none`. */
@@ -520,11 +620,10 @@ export function readGetDeclaration(v: unknown): GetDeclaration | null {
   if (!absent(v.other_publishers) && !(Array.isArray(v.other_publishers)
     && v.other_publishers.every((o: unknown) => isPolicy(o) && Array.isArray((o as unknown as Obj).packages) && ((o as unknown as Obj).packages as unknown[]).every((p) => typeof p === "string")))) return null;
   const lock = v.lockfile;
-  if (!isObj(lock) || !isText(lock.path) || typeof lock.importer !== "string" || !(absent(lock.format) || lock.format === "pnpm" || lock.format === "npm")) return null;
-  if (String(lock.path).split("/").includes("..")) return null;
+  if (!isObj(lock) || !isPlainPath(lock.path) || typeof lock.importer !== "string" || !(absent(lock.format) || lock.format === "pnpm" || lock.format === "npm")) return null;
   if (!absent(v.cooldown_days) && !(Number.isInteger(v.cooldown_days) && (v.cooldown_days as number) >= 0)) return null;
   const run = v.run;
-  if (!isObj(run) || typeof run.entry !== "string" || !/^node_modules\/.+/.test(run.entry) || run.entry.split("/").includes("..")) return null;
+  if (!isObj(run) || typeof run.entry !== "string" || !/^node_modules\/.+/.test(run.entry) || !isPlainPath(run.entry)) return null;
   if (!absent(run.check) && !(typeof run.check === "string" && RUN_CHECK.test(run.check))) return null;
   return v as unknown as GetDeclaration;
 }
@@ -595,10 +694,10 @@ export function readSignInDeclarations(v: unknown): SignInDeclaration[] {
 /** `connector.run.status`, typed, or null when it isn't one a host can run. */
 export function readStatusDeclaration(v: unknown): StatusDeclaration | null {
   if (!isObj(v) || !isArgv(v.argv, 1)) return null;
-  if (!absent(v.as) && !(typeof v.as === "string" && JSON_KEY.test(v.as))) return null;
+  if (!absent(v.as) && !(typeof v.as === "string" && JSON_KEY.test(v.as) && !isSecretName(v.as))) return null;
   if (!absent(v.not_connected)) {
     const n = v.not_connected;
-    if (!isObj(n) || !Number.isInteger(n.exit) || (n.exit as number) < 1 || (n.exit as number) > 255) return null;
+    if (!isObj(n) || !Number.isInteger(n.exit) || (n.exit as number) < 0 || (n.exit as number) > 255) return null;
     if (!isObj(n.json)) return null;
     const keys = Object.keys(n.json);
     if (keys.length < 1 || keys.length > 8 || !keys.every((k) => JSON_KEY.test(k) && isScalar((n.json as Obj)[k]))) return null;
@@ -645,7 +744,12 @@ export function holesOf(fm: Obj | null): Holes {
   if (!block) return {};
   const out: Holes = {};
   const { get, run } = block;
-  if (isObj(get) && isText(get.mode)) out.get = reportOf(get.mode, GET_MODES, MODES_READ.get, readGetDeclaration(get) !== null);
+  if (isObj(get) && isText(get.mode)) {
+    const read = readGetDeclaration(get);
+    // A check this module doesn't name reads as `none`, so a host that knows it would do more: it is named.
+    const unknown = read?.run.check !== undefined && !oneOf(RUN_CHECKS, read.run.check);
+    out.get = { ...reportOf(get.mode, GET_MODES, MODES_READ.get, read !== null), ...(unknown ? { not_yet: ["run.check"] } : {}) };
+  }
   if (Array.isArray(block.sign_in)) {
     const usable = new Map(readSignInDeclarations(block.sign_in).map((d) => [d.id, d]));
     const seen = new Set<unknown>();
@@ -670,4 +774,55 @@ export function holesOf(fm: Obj | null): Holes {
     out.run = { ...reportOf(run.mode, RUN_MODES, MODES_READ.run, read !== null), ...(read?.credential_helper_for ? { not_yet: ["credential_helper_for"] } : {}) };
   }
   return out;
+}
+
+// --- What a connector declares and this module doesn't read ------------------------
+
+/** The keys read under `connector`; `null` is read whole, a map says what is read inside, `[]` a list of maps. */
+type Known = null | { [key: string]: Known } | [{ [key: string]: Known }];
+const POLICY: { [key: string]: Known } = { repository: null, owner_id: null, repository_id: null, workflow: null, ref: null };
+const MODE: { [key: string]: Known } = { mode: null };
+const KNOWN_GET: Record<string, { [key: string]: Known }> = {
+  npm: { package: null, publisher: POLICY, other_publishers: [{ ...POLICY, packages: null }], lockfile: { path: null, importer: null, format: null }, cooldown_days: null, run: { entry: null, check: null } },
+};
+const KNOWN_SIGN_IN: Record<string, { [key: string]: Known }> = {
+  key: { label: null, env: null, help: null, where_to_get: null, shape: null },
+  own: { login: null, logout: null, options: [{ id: null, flag: null, label: null, default: null }], hosts: null, ...Object.fromEntries(OWN_RESERVED.map((k) => [k, null])) },
+};
+const KNOWN_RUN: Record<string, { [key: string]: Known }> = {
+  cli: { status: { argv: null, not_connected: { exit: null, json: null }, as: null }, credential_helper_for: null },
+};
+const KNOWN_BLOCK: { [key: string]: Known } = { kind_version: null, credential: null, profile: null, custom_fields: null, line: null, get: null, sign_in: null, run: null };
+/** At most this many are named; a connector with more has said enough. */
+export const MAX_NOT_READ = 100;
+
+/**
+ * Keys a connector declares under `connector`, or inside `get`, `sign_in` and `run`, that this module doesn't
+ * know, and a `hole` in a credential step. A builder's typo reads like this, and so does a field a later host
+ * acts on. By path, in the connector's order, and never with a value.
+ */
+export function notRead(fm: Obj | null): string[] {
+  const block = fm && isObj(fm.connector) ? fm.connector : null;
+  if (!block) return [];
+  const out: string[] = [];
+  const walk = (v: unknown, known: Known, at: string): void => {
+    if (known === null) return;
+    if (Array.isArray(known)) { if (Array.isArray(v)) v.forEach((x, i) => walk(x, known[0], `${at}[${i}]`)); return; }
+    if (!isObj(v)) return;
+    for (const [k, x] of Object.entries(v)) {
+      const here = PLAIN_KEY.test(k) ? `${at}.${k}` : `${at}[${JSON.stringify(k)}]`;
+      if (Object.hasOwn(known, k)) walk(x, known[k]!, here);
+      else out.push(here);
+    }
+  };
+  const inside = (v: unknown, modes: Record<string, { [key: string]: Known }>, at: string, also: { [key: string]: Known } = {}): void => {
+    const mode = isObj(v) && typeof v.mode === "string" && Object.hasOwn(modes, v.mode) ? modes[v.mode]! : {};
+    walk(v, { ...MODE, ...also, ...mode }, at);
+  };
+  walk(block, KNOWN_BLOCK, "connector");
+  if (isObj(block.credential)) for (const step of CREDENTIAL_STEPS) { const s = block.credential[step]; if (isObj(s) && Object.hasOwn(s, "hole")) out.push(`connector.credential.${step}.hole`); }
+  inside(block.get, KNOWN_GET, "connector.get");
+  if (Array.isArray(block.sign_in)) block.sign_in.forEach((e: unknown, i: number) => inside(e, KNOWN_SIGN_IN, `connector.sign_in[${i}]`, { id: null }));
+  inside(block.run, KNOWN_RUN, "connector.run");
+  return out.slice(0, MAX_NOT_READ);
 }

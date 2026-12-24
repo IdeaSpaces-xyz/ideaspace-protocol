@@ -507,6 +507,8 @@ A tool that claims provisional **Map parsing compatibility** additionally MUST p
 
 A tool that claims **assets conformance** additionally MUST pass every required coverage vector in [`conformance/assets/manifest.json`](conformance/assets/manifest.json), including exact recognition, relative resolution from the containing Markdown file, explicit authored selection when root and nested folders coexist, root escape, and repository-validator skipping. The pure language-neutral operation and its boundary are normative in [`schema/assets.md`](schema/assets.md). A tool that reads identity images also passes [`conformance/assets/repository-image.json`](conformance/assets/repository-image.json).
 
+A tool that claims **connector conformance** additionally MUST pass every required coverage vector in [`conformance/connector/manifest.json`](conformance/connector/manifest.json); reading connectors is optional, and a tool that doesn't is still conformant.
+
 A tool that claims **verbs conformance** (a host that offers `map`, `look`, `post` and `write` on any route) additionally MUST pass every required coverage vector in [`conformance/verbs/manifest.json`](conformance/verbs/manifest.json), including the spelling per route, aliases and retired names, each verb's and each `post` kind's fields, an unknown request refused, `write` refusing an entry and a service address, the three guards on the acts that reach other people (not from the person, person only, and no slot for a credential), and the answer shape: `said` first and free of Git words, hashes and commands, the closed fact set, a full `change`, and a refusal's `reason_code` and `next` as a verb call. The pure operations and their boundary are normative in [`schema/verbs.md`](schema/verbs.md).
 
 ---

@@ -8,7 +8,9 @@ import {
   GET_MODES,
   KEEPER_OF,
   KEY_GOES_TO,
+  LOGO_FILE_PATTERN,
   MODES_READ,
+  MOVES_ALONE,
   OWN_RESERVED,
   readGetDeclaration,
   readRunDeclaration,
@@ -17,6 +19,7 @@ import {
   readStatusDeclaration,
   RUN_MODES,
   SIGN_IN_MODES,
+  yesCovers,
   type Finding,
 } from "./connector.js";
 import * as protocol from "./index.js";
@@ -37,6 +40,8 @@ describe("the Connector kind's vectors (conformance/connector)", () => {
     expect(vectors.own_reserved).toEqual(OWN_RESERVED);
     expect(vectors.keeper_of).toEqual(KEEPER_OF);
     expect(vectors.key_goes_to).toBe(KEY_GOES_TO);
+    expect(vectors.moves_alone).toEqual(MOVES_ALONE);
+    expect(vectors.logo_file_pattern).toBe(LOGO_FILE_PATTERN);
   });
 
   for (const v of vectors.vectors) {
@@ -50,10 +55,13 @@ describe("the Connector kind's vectors (conformance/connector)", () => {
         expect(asSet(got.warnings)).toEqual(asSet(v.expected.warnings));
         if ("kind_version" in v.expected) expect(got.kind_version).toEqual(v.expected.kind_version);
         if ("holes" in v.expected) expect(got.holes).toEqual(v.expected.holes);
+        if ("not_read" in v.expected) expect(got.not_read).toEqual(v.expected.not_read);
       } else if (v.operation === "place_to_say") {
         expect(placeToSay(v.input.places, v.input.told)).toBe(v.expected);
       } else if (v.operation === "compare_connector_pins") {
         expect(compareConnectorPins(v.input.before, v.input.after)).toEqual(v.expected);
+      } else if (v.operation === "yes_covers") {
+        expect(yesCovers(v.input.kept, v.input.now)).toEqual(v.expected);
       } else {
         throw new Error(`unknown operation ${v.operation}`);
       }
@@ -74,10 +82,10 @@ describe("what a host acts on: get, sign_in, run", () => {
     expect(readGetDeclaration({ ...decl, lockfile: { ...decl.lockfile, path: "../package-lock.json" } })).toBeNull();
     expect(readGetDeclaration({ ...decl, publisher: { ...decl.publisher, owner_id: "brave" } })).toBeNull();
   });
-  it("types a status answer and refuses a shell, a nested key and an exit of 0 as not connected", () => {
+  it("types a status answer and refuses a shell, a nested key and a field named like a secret", () => {
     expect(readStatusDeclaration({ argv: ["whoami", "--json"], not_connected: { exit: 1, json: { loggedIn: false } }, as: "email" }))
       .toEqual({ argv: ["whoami", "--json"], not_connected: { exit: 1, json: { loggedIn: false } }, as: "email" });
-    for (const bad of [{ argv: ["a b"] }, { argv: [] }, { argv: ["x"], as: "user.email" }, { argv: ["x"], not_connected: { exit: 0, json: { a: 1 } } }, { argv: ["x"], not_connected: { exit: 1, json: { a: { b: 1 } } } }])
+    for (const bad of [{ argv: ["a b"] }, { argv: [] }, { argv: ["x"], as: "user.email" }, { argv: ["x"], as: "access_token" }, { argv: ["x"], as: "apiKey" }, { argv: ["x"], not_connected: { exit: 256, json: { a: 1 } } }, { argv: ["x"], not_connected: { exit: 1, json: { a: { b: 1 } } } }])
       expect(readStatusDeclaration(bad), JSON.stringify(bad)).toBeNull();
   });
   it("offers only plain-flag options of an own login, and keeps only plain host names", () => {
