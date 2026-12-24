@@ -81,7 +81,7 @@ refused: the connector is still read, and `ready` doesn't depend on it. `why` sa
 | `unknown_mode` | The mode isn't one this page names. |
 | `not_as_declared` | The mode is read here, and its fields aren't as below. |
 
-**This page gives fields to `npm`, `own` and `cli`.** `download`, `found`, `key`, `browser`, `mcp_server`
+**This page gives fields to `npm`, `key`, `own` and `cli`.** `download`, `found`, `browser`, `mcp_server`
 and `model` are named so that a connector can say what it needs; their fields come in later changes to this
 page, and until then they read as `not_here_yet`.
 
@@ -101,6 +101,29 @@ The service's program, from its publisher's official npm package.
 | `cooldown_days` | Optional: a whole number ≥ 0. |
 | `run.entry` | The program to run, a path under `node_modules/` with no `..`. |
 | `run.check` | Optional: how a host checks a new copy before switching to it. `version` (the default) runs the program once with `--version` and expects the version back; `none` runs nothing, and a host labels that. A plain word (`[a-z][a-z0-9_]{0,31}`) a host doesn't know reads as `none`, labelled. |
+
+### An entry of `connector.sign_in`, `mode: key`
+
+A key the person has, such as an API key. The person gives it once; the host keeps it and hands it to the
+program each time it starts it. The connector says what to ask for, never a value and never a default.
+
+| Field | Shape |
+|---|---|
+| `label` | What the person is asked for, one line of at most 80 characters. |
+| `env` | The environment variable the program reads: a letter or `_`, then letters, digits or `_`, at most 64. |
+| `help` | Optional: one line of at most 300 characters. |
+| `where_to_get` | Optional: the `https` address where a person gets one. |
+| `shape` | Optional: a regular expression of at most 200 characters, valid by itself, that the **whole** key should match. A key that doesn't is labelled, never refused. |
+
+**A key goes only to a program the host starts itself.** So an entry is usable only when `connector.run` is
+`mcp_server`; beside another `run`, or none, it is `not_here_yet`. It never goes to a program an agent's own
+shell runs, since it would then sit in the agent's environment.
+
+**How a host hands it over.** Never as an argument or in a file. The environment a program starts with is no
+better: on common systems any other program of the same person can read it. So the host sets `env` inside the
+program before the program's own code runs, and doesn't start that code when it can't. For a kind of program
+where it has no way to do that, it says so and asks the person before using the starting environment. Whatever
+the program starts can inherit the variable, so the program, what it starts, and its service can all use the key.
 
 ### An entry of `connector.sign_in`, `mode: own`
 

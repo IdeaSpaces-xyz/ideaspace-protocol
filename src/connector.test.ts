@@ -7,6 +7,7 @@ import {
   placeToSay,
   GET_MODES,
   KEEPER_OF,
+  KEY_GOES_TO,
   MODES_READ,
   OWN_RESERVED,
   readGetDeclaration,
@@ -35,6 +36,7 @@ describe("the Connector kind's vectors (conformance/connector)", () => {
     expect(vectors.modes_read).toEqual(MODES_READ);
     expect(vectors.own_reserved).toEqual(OWN_RESERVED);
     expect(vectors.keeper_of).toEqual(KEEPER_OF);
+    expect(vectors.key_goes_to).toBe(KEY_GOES_TO);
   });
 
   for (const v of vectors.vectors) {
@@ -92,9 +94,16 @@ describe("what a host acts on: get, sign_in, run", () => {
     expect(readSignInDeclaration(own)).not.toBeNull();
     for (const k of OWN_RESERVED) expect(readSignInDeclaration({ ...own, [k]: true }), k).toBeNull();
   });
+  it("reads a key by what to ask for and the variable the program reads, and keeps nothing else", () => {
+    const key = { id: "api_key", mode: "key", label: "Example API key", env: "EXAMPLE_API_KEY" };
+    expect(readSignInDeclaration({ ...key, value: "never", default: "never" })).toEqual(key);
+    expect(readSignInDeclaration({ ...key, help: "In your dashboard.", where_to_get: "https://example.com/keys", shape: "\\S{16,}" })).toEqual({ ...key, help: "In your dashboard.", where_to_get: "https://example.com/keys", shape: "\\S{16,}" });
+    for (const bad of [{ env: "A B" }, { env: "1A" }, { env: undefined }, { label: "" }, { label: "two\nlines" }, { label: "\u001b[2J" }, { label: "x".repeat(81) }, { where_to_get: "http://example.com" }, { where_to_get: "https://a:b@example.com" }, { shape: "a)|(.*" }, { shape: "x".repeat(201) }, { help: 1 }])
+      expect(readSignInDeclaration({ ...key, ...bad }), JSON.stringify(bad)).toBeNull();
+  });
   it("reads the usable sign-ins of a list, the first of two with one id, and a map as none", () => {
     const own = (id: string, login: string) => ({ id, mode: "own", login: [login] });
-    expect(readSignInDeclarations([own("a", "one"), own("a", "two"), { id: "k", mode: "key" }, own("b", "three")]).map((d) => [d.id, d.login[0]])).toEqual([["a", "one"], ["b", "three"]]);
+    expect(readSignInDeclarations([own("a", "one"), own("a", "two"), { id: "k", mode: "key" }, own("b", "three")]).map((d) => [d.id, d.mode === "own" && d.login[0]])).toEqual([["a", "one"], ["b", "three"]]);
     expect(readSignInDeclarations([{ ...own("a", "one"), login: ["/bin/sh"] }, own("a", "two")])).toEqual([]);
     expect(readSignInDeclarations(own("a", "one"))).toEqual([]);
   });

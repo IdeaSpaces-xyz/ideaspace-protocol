@@ -630,6 +630,8 @@ export type {
   NotUsable as ConnectorNotUsable,
   GetDeclaration,
   SignInDeclaration,
+  KeySignInDeclaration,
+  OwnSignInDeclaration,
   RunDeclaration,
   PublisherPolicy,
   StatusDeclaration,

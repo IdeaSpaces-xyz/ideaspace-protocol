@@ -409,7 +409,9 @@ export const GET_MODES = ["npm", "download", "found"] as const;
 export const SIGN_IN_MODES = ["key", "own", "browser"] as const;
 export const RUN_MODES = ["mcp_server", "cli", "model"] as const;
 /** The modes this module reads; the others are named, and have no fields yet. */
-export const MODES_READ = { get: ["npm"], sign_in: ["own"], run: ["cli"] } as const;
+export const MODES_READ = { get: ["npm"], sign_in: ["key", "own"], run: ["cli"] } as const;
+/** The one `connector.run` mode a key goes to: a program the host starts itself. Beside any other, a key is "not usable here yet". */
+export const KEY_GOES_TO = "mcp_server";
 /** Settings of an `own` sign-in that are named and have no shape yet: an entry with one can't be used here yet. */
 export const OWN_RESERVED = ["steps", "code", "terminal"] as const;
 /** The programs `cli` may name in `credential_helper_for`. */
@@ -439,8 +441,29 @@ export interface GetDeclaration {
 /** One option a sign-in offers, by a single plain flag. */
 export interface SignInOption { id: string; flag: string; label: string; default: boolean }
 
+/**
+ * One entry of `connector.sign_in` with `mode: key`: a key the person gives once and the host keeps. The
+ * connector never holds one: it says what to ask for and which variable the program reads it from.
+ */
+export interface KeySignInDeclaration {
+  id: string;
+  mode: "key";
+  /** What the person is asked for, by name. */
+  label: string;
+  /** The environment variable the program reads. A host sets it inside the program, never in what it starts with. */
+  env: string;
+  help?: string;
+  /** Where a person gets one: an https address. */
+  where_to_get?: string;
+  /** A regular expression the whole key should match. One that doesn't is a label, never a refusal. */
+  shape?: string;
+}
+
+/** One usable entry of `connector.sign_in`. */
+export type SignInDeclaration = OwnSignInDeclaration | KeySignInDeclaration;
+
 /** One entry of `connector.sign_in` with `mode: own`: the program's own login and logout. */
-export interface SignInDeclaration {
+export interface OwnSignInDeclaration {
   /** This sign-in's name within the connector. */
   id: string;
   mode: "own";
@@ -480,6 +503,8 @@ const JSON_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const RUN_CHECK = /^[a-z][a-z0-9_]{0,31}$/;
 /** The checks before switching to a new copy that this module names; any other plain word reads as `none`. */
 export const RUN_CHECKS = ["version", "none"] as const;
+/** An environment variable's name. */
+export const ENV_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const HOST_NAME = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const isArgv = (v: unknown, min: number): v is string[] =>
   Array.isArray(v) && v.length >= min && v.length <= 8 && v.every((a) => typeof a === "string" && PLAIN_ARGUMENT.test(a));
@@ -504,12 +529,42 @@ export function readGetDeclaration(v: unknown): GetDeclaration | null {
   return v as unknown as GetDeclaration;
 }
 
+const isLine = (v: unknown, max: number): v is string => isText(v) && v.length <= max && !/\p{Cc}/u.test(v);
+const isHttps = (v: unknown): v is string => {
+  if (!isLine(v, 300)) return false;
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && !u.username && !u.password;
+  } catch { return false; }
+};
+/** A pattern that compiles on its own, so that wrapping it can't change what it means. */
+const isPattern = (v: unknown): v is string => {
+  if (!isLine(v, 200)) return false;
+  try { new RegExp(v); return true; } catch { return false; }
+};
+
+function readKey(v: Obj, id: string): KeySignInDeclaration | null {
+  if (!isLine(v.label, 80) || typeof v.env !== "string" || !ENV_NAME_PATTERN.test(v.env)) return null;
+  if (!absent(v.help) && !isLine(v.help, 300)) return null;
+  if (!absent(v.where_to_get) && !isHttps(v.where_to_get)) return null;
+  if (!absent(v.shape) && !isPattern(v.shape)) return null;
+  return {
+    id, mode: "key", label: v.label, env: v.env,
+    ...(absent(v.help) ? {} : { help: v.help as string }),
+    ...(absent(v.where_to_get) ? {} : { where_to_get: v.where_to_get as string }),
+    ...(absent(v.shape) ? {} : { shape: v.shape as string }),
+  };
+}
+
 /**
- * One entry of `connector.sign_in`, typed; options that aren't one plain flag are skipped by id. Null when
- * it isn't a usable `own` one, and when it has a reserved setting this module can't carry out.
+ * One entry of `connector.sign_in`, typed; an own login's options that aren't one plain flag are skipped by
+ * id. Null when it isn't a usable `key` or `own` one, and when it has a reserved setting this module can't
+ * carry out. Whether a `key` has a program to go to is `holesOf`'s to say.
  */
 export function readSignInDeclaration(v: unknown): SignInDeclaration | null {
-  if (!isObj(v) || v.mode !== "own" || typeof v.id !== "string" || !SIGN_IN_ID_PATTERN.test(v.id) || !isArgv(v.login, 1)) return null;
+  if (!isObj(v) || typeof v.id !== "string" || !SIGN_IN_ID_PATTERN.test(v.id)) return null;
+  if (v.mode === "key") return readKey(v, v.id);
+  if (v.mode !== "own" || !isArgv(v.login, 1)) return null;
   if (OWN_RESERVED.some((k) => !absent(v[k]))) return null;
   if (!absent(v.logout) && !isArgv(v.logout, 1)) return null;
   const options: SignInOption[] = [];
@@ -604,7 +659,9 @@ export function holesOf(fm: Obj | null): Holes {
       const read = id !== null && first ? usable.get(id) : undefined;
       const report = reportOf(entry.mode, SIGN_IN_MODES, MODES_READ.sign_in, read !== undefined);
       if (entry.mode === "own" && OWN_RESERVED.some((k) => !absent(entry[k]))) report.why = "not_here_yet";
-      entries.push({ id, ...report, ...(read?.skipped.length ? { skipped: read.skipped } : {}) });
+      // A key goes only to a program the host starts itself, so it needs one.
+      if (read?.mode === "key" && !(isObj(run) && run.mode === KEY_GOES_TO)) Object.assign(report, { usable: false, why: "not_here_yet" });
+      entries.push({ id, ...report, ...(read?.mode === "own" && read.skipped.length ? { skipped: read.skipped } : {}) });
     }
     if (entries.length) out.sign_in = entries;
   }
