@@ -5,9 +5,16 @@ import {
   compareConnectorPins,
   KIND_VERSION,
   placeToSay,
-  readInstallDeclaration,
-  readOwnLoginDeclaration,
+  GET_MODES,
+  MODES_READ,
+  OWN_RESERVED,
+  readGetDeclaration,
+  readRunDeclaration,
+  readSignInDeclaration,
+  readSignInDeclarations,
   readStatusDeclaration,
+  RUN_MODES,
+  SIGN_IN_MODES,
   type Finding,
 } from "./connector.js";
 import * as protocol from "./index.js";
@@ -23,6 +30,9 @@ describe("the Connector kind's vectors (conformance/connector)", () => {
     expect(manifest.required_coverage.filter((c: string) => !covered.has(c))).toEqual([]);
     expect(manifest.kind_version).toBe(KIND_VERSION);
     expect(vectors.kind_version).toBe(KIND_VERSION);
+    expect(vectors.hole_modes).toEqual({ get: GET_MODES, sign_in: SIGN_IN_MODES, run: RUN_MODES });
+    expect(vectors.modes_read).toEqual(MODES_READ);
+    expect(vectors.own_reserved).toEqual(OWN_RESERVED);
   });
 
   for (const v of vectors.vectors) {
@@ -47,18 +57,18 @@ describe("the Connector kind's vectors (conformance/connector)", () => {
   }
 });
 
-describe("the hole declarations", () => {
+describe("what a host acts on: get, sign_in, run", () => {
   it("reads an npm lockfile as well as pnpm's, and nothing else", () => {
     const decl = {
-      hole: "npm_official", package: "@brave/brave-search-mcp-server",
+      mode: "npm", package: "@brave/brave-search-mcp-server",
       publisher: { repository: "https://github.com/brave/brave-search-mcp-server", owner_id: 1, repository_id: 2, workflow: ".github/workflows/release.yml", ref: "refs/heads/main" },
       lockfile: { path: "package-lock.json", importer: "", format: "npm" },
       run: { entry: "node_modules/@brave/brave-search-mcp-server/dist/index.js" },
     };
-    expect(readInstallDeclaration(decl)).not.toBeNull();
-    expect(readInstallDeclaration({ ...decl, lockfile: { ...decl.lockfile, format: "yarn" } })).toBeNull();
-    expect(readInstallDeclaration({ ...decl, lockfile: { ...decl.lockfile, path: "../package-lock.json" } })).toBeNull();
-    expect(readInstallDeclaration({ ...decl, publisher: { ...decl.publisher, owner_id: "brave" } })).toBeNull();
+    expect(readGetDeclaration(decl)).not.toBeNull();
+    expect(readGetDeclaration({ ...decl, lockfile: { ...decl.lockfile, format: "yarn" } })).toBeNull();
+    expect(readGetDeclaration({ ...decl, lockfile: { ...decl.lockfile, path: "../package-lock.json" } })).toBeNull();
+    expect(readGetDeclaration({ ...decl, publisher: { ...decl.publisher, owner_id: "brave" } })).toBeNull();
   });
   it("types a status answer and refuses a shell, a nested key and an exit of 0 as not connected", () => {
     expect(readStatusDeclaration({ argv: ["whoami", "--json"], not_connected: { exit: 1, json: { loggedIn: false } }, as: "email" }))
@@ -67,8 +77,30 @@ describe("the hole declarations", () => {
       expect(readStatusDeclaration(bad), JSON.stringify(bad)).toBeNull();
   });
   it("offers only plain-flag options of an own login, and keeps only plain host names", () => {
-    const d = readOwnLoginDeclaration({ hole: "own_login", login: ["login"], hosts: ["dash.example.com", "https://x", "a"], options: [{ id: "k", flag: "--k", label: "K" }, { id: "s", flag: "--scopes a b", label: "S" }] });
-    expect(d).toEqual({ login: ["login"], options: [{ id: "k", flag: "--k", label: "K", default: false }], hosts: ["dash.example.com"], skipped: ["s"] });
+    const d = readSignInDeclaration({ id: "account", mode: "own", login: ["login"], hosts: ["dash.example.com", "https://x", "a"], options: [{ id: "k", flag: "--k", label: "K" }, { id: "s", flag: "--scopes a b", label: "S" }] });
+    expect(d).toEqual({ id: "account", mode: "own", login: ["login"], options: [{ id: "k", flag: "--k", label: "K", default: false }], hosts: ["dash.example.com"], skipped: ["s"] });
+  });
+  it("reads no other mode, and none by an earlier name", () => {
+    for (const mode of [...GET_MODES.filter((m) => m !== "npm"), "npm_official", undefined]) expect(readGetDeclaration({ mode, package: "x" })).toBeNull();
+    for (const mode of ["key", "browser", "own_login", undefined]) expect(readSignInDeclaration({ id: "a", mode, login: ["login"] })).toBeNull();
+    for (const mode of ["mcp_server", "model", undefined]) expect(readRunDeclaration({ mode })).toBeNull();
+  });
+  it("never reads an own sign-in as usable without the reserved setting it asks for", () => {
+    const own = { id: "account", mode: "own", login: ["login"] };
+    expect(readSignInDeclaration(own)).not.toBeNull();
+    for (const k of OWN_RESERVED) expect(readSignInDeclaration({ ...own, [k]: true }), k).toBeNull();
+  });
+  it("reads the usable sign-ins of a list, the first of two with one id, and a map as none", () => {
+    const own = (id: string, login: string) => ({ id, mode: "own", login: [login] });
+    expect(readSignInDeclarations([own("a", "one"), own("a", "two"), { id: "k", mode: "key" }, own("b", "three")]).map((d) => [d.id, d.login[0]])).toEqual([["a", "one"], ["b", "three"]]);
+    expect(readSignInDeclarations([{ ...own("a", "one"), login: ["/bin/sh"] }, own("a", "two")])).toEqual([]);
+    expect(readSignInDeclarations(own("a", "one"))).toEqual([]);
+  });
+  it("reads a cli with or without a status, and Git as the only program that signs in through it", () => {
+    expect(readRunDeclaration({ mode: "cli" })).toEqual({ mode: "cli" });
+    expect(readRunDeclaration({ mode: "cli", status: { argv: ["whoami"] }, credential_helper_for: "git" })).toEqual({ mode: "cli", status: { argv: ["whoami"] }, credential_helper_for: "git" });
+    expect(readRunDeclaration({ mode: "cli", status: { argv: ["a b"] } })).toBeNull();
+    expect(readRunDeclaration({ mode: "cli", credential_helper_for: "ssh" })).toBeNull();
   });
   it("is exported from the package root", () => {
     expect(protocol.checkConnector).toBe(checkConnector);

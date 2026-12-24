@@ -1,8 +1,8 @@
 # Connector: what a connector repository declares
 
 > Language-neutral contract for the Connector kind (`connector:repo:n_0f751b3a0d17b9028f87f8f3`):
-> the fields a connector's root Agreement declares, the kind version, the three hole declarations a
-> host can act on, how a connector is checked from its files alone, and how a pin moves. The
+> the fields a connector's root Agreement declares, the kind version, the three declarations a host
+> acts on (`get`, `sign_in`, `run`), how a connector is checked from its files alone, and how a pin moves. The
 > reference implementation is `src/connector.ts`; the vectors are in
 > [`conformance/connector/`](../conformance/connector/manifest.json). **Proposed. Kind version 1.**
 
@@ -36,7 +36,7 @@ still a valid ideaspace.
 | `connector.profile` | no | `maker`, `program_name`, `offer` (text); `logo.permission` one of `granted`, `not needed`, `not asked`, `refused`. |
 | `connector.custom_fields` | no | Questions with an `id` and a `label`, never answers; an `id` must not name a secret. |
 | `connector.line` | no | The one line an agent is given. |
-| `connector.install` | no | A hole declaration (below). |
+| `connector.get`, `connector.sign_in`, `connector.run` | no | What a host acts on (below). |
 
 Any other key under `connector` is kept and belongs to the host.
 
@@ -51,19 +51,42 @@ three things, and refuses nothing on account of them:
 - `newer`: `said` is greater than `reads`. A host shows it as "made for a newer kind".
 
 Every change to this page that changes what a reader reports raises the version and says, here, how a
-connector moves to it.
+connector moves to it. Giving fields to a mode or a setting this page already names is not such a change:
+a reader that doesn't have them yet says `not_here_yet`, and the connector needs no edit.
 
-## Hole declarations
+## What a host acts on: `get`, `sign_in`, `run`
 
-A **hole** is something a host does for any connector that declares it, the same way for every
-connector. This page defines what a declaration looks like; what a host does with it is the host's.
-A reader reports, for each declaration present, its `hole` name and whether it is **usable** as
-declared. A declaration that isn't usable is reported, not refused: the connector is still read.
+Three declarations say what a host does for a connector, the same way for every connector:
+
+| Declaration | What it says | Modes |
+|---|---|---|
+| `connector.get` | where the program comes from | `npm`, `download`, `found` |
+| `connector.sign_in` | how a person signs in: a **list**, one entry or more | `key`, `own`, `browser` |
+| `connector.run` | how agents reach the program, and how its state is asked | `mcp_server`, `cli`, `model` |
+
+`get` and `run` are maps with a `mode`. Each entry of `sign_in` is a map with a `mode` and an `id`: a
+plain lowercase word (`[a-z][a-z0-9_]{0,31}`), its own within the list, so that a host can keep, show and
+remove each sign-in by connector and `id`. All three are optional; one that is there with no `mode`, or an
+entry with no `id`, is reported `missing`.
+
+This page defines what a declaration looks like; what a host does with it is the host's. A reader
+reports each declaration with its `mode` and whether it is **usable**. One that isn't is reported, never
+refused: the connector is still read, and `ready` doesn't depend on it. `why` says which it is:
+
+| `why` | Meaning |
+|---|---|
+| `not_here_yet` | The mode, or a setting the entry needs, is named on this page and this reader can't use it yet. |
+| `unknown_mode` | The mode isn't one this page names. |
+| `not_as_declared` | The mode is read here, and its fields aren't as below. |
+
+**This page gives fields to `npm`, `own` and `cli`.** `download`, `found`, `key`, `browser`, `mcp_server`
+and `model` are named so that a connector can say what it needs; their fields come in later changes to this
+page, and until then they read as `not_here_yet`.
 
 Every argument list below is one to eight **plain arguments**: an optional `-` or `--`, then letters,
 digits, `.`, `_` or `-`, optionally `=` and a plain value. No path, no space, no shell.
 
-### Install: `connector.install`, `hole: npm_official`
+### `connector.get`, `mode: npm`
 
 The service's program, from its publisher's official npm package.
 
@@ -77,20 +100,10 @@ The service's program, from its publisher's official npm package.
 | `run.entry` | The program to run, a path under `node_modules/` with no `..`. |
 | `run.check` | Optional: how a host checks a new copy before switching to it. `version` (the default) runs the program once with `--version` and expects the version back; `none` runs nothing, and a host labels that. A plain word (`[a-z][a-z0-9_]{0,31}`) a host doesn't know reads as `none`, labelled. |
 
-### Status: `connector.credential.valid`, `hole: status`
+### An entry of `connector.sign_in`, `mode: own`
 
-| Field | Shape |
-|---|---|
-| `status.argv` | The arguments that ask the installed program whether it is signed in. |
-| `status.not_connected` | Optional: the program's typed answer for "not signed in": `exit` (1–255) and `json`, one to eight top-level keys with scalar values that one of its output streams holds as a JSON object. |
-| `status.as` | Optional: a top-level key of the signed-in answer that names who. |
-
-A host reads the answer by type only: exit 0 with a JSON object is signed in; the declared exit with
-the declared fields is not signed in; anything else is "couldn't check". Never by prose.
-
-### Sign-in: `connector.credential.sign_in`, `hole: own_login`
-
-The program's own sign-in, run on the person's press; the program keeps what it signs in with.
+The program's own sign-in, run on the person's press; the program keeps what it signs in with. (A `key`
+or a `browser` sign-in is kept by the host.)
 
 | Field | Shape |
 |---|---|
@@ -98,6 +111,44 @@ The program's own sign-in, run on the person's press; the program keeps what it 
 | `logout` | Optional: the arguments that sign out. |
 | `options` | Optional, up to eight: `{ id, flag, label, default }`. An option whose `flag` is not one plain argument starting with `-` is **skipped**: reported by `id`, never offered. |
 | `hosts` | Optional, up to four: host names the sign-in page is on. A host may offer an `https` address on one of them as a link. |
+
+`steps`, `code` and `terminal` are reserved for programs whose sign-in needs more than arguments. They have
+no shape yet, and an entry with any of them is `not_here_yet`, so no host runs a sign-in that would lack
+what it asked for.
+
+### `connector.run`, `mode: cli`
+
+A program that agents run as a command.
+
+| Field | Shape |
+|---|---|
+| `status` | Optional: how a host asks the program whether it is signed in (below). Without it, the state is never asked. |
+| `credential_helper_for` | Optional: `git`, when Git signs in through this program. It is named here and nothing acts on it yet; a reader reports it in `not_yet`. |
+
+| `status` field | Shape |
+|---|---|
+| `argv` | The arguments that ask. |
+| `not_connected` | Optional: the program's typed answer for "not signed in": `exit` (1–255) and `json`, one to eight top-level keys with scalar values that one of its output streams holds as a JSON object. |
+| `as` | Optional: a top-level key of the signed-in answer that names who. |
+
+A host reads the answer by type only: exit 0 with a JSON object is signed in; the declared exit with
+the declared fields is not signed in; anything else is "couldn't check". Never by prose.
+
+### `connector.credential` beside them
+
+`connector.credential` is what the person is told, and a host runs nothing from it. Each step says in words
+what a declaration does:
+
+| Step | Says in words | What a host acts on |
+|---|---|---|
+| `find` | how the program and its sign-in are found | `get` |
+| `valid` | how its state is known, and when it is asked | `run.status` |
+| `sign_in` | what happens when the person signs in | the entries of `connector.sign_in` |
+| `held` | who keeps the sign-in: `own` for an `own` entry, `host` for `key` and `browser` | the entry's `mode` |
+| `narrower` | what each level allows, and what holds it | `narrower.levels`, which stays here |
+
+A connector with no declaration is still a connector: a host shows what it says, and can get, sign in to
+and run nothing for it.
 
 ## The check
 
@@ -111,7 +162,7 @@ A check reads a connector from its files' text and reports:
 | `problems` | What is present but wrong, and secrets: `{ field?, file?, line?, code, detail? }`. A secret is named by its file, line and shape id, **never its value**. |
 | `warnings` | What the person should see: `{ field, code }`. |
 | `kind_version` | For a connector: `{ said, reads, newer }`. |
-| `holes` | For a connector: `{ install?, status?, sign_in? }`, each `{ hole, usable, skipped? }`. |
+| `holes` | For a connector: `{ get?, sign_in?, run? }`. `get` and `run` are `{ mode, usable, why?, not_yet? }`; `sign_in` is a list of `{ id, mode, usable, why?, skipped? }` in the connector's order, `id` `null` when it isn't one. |
 
 The codes, the secret shapes, the levels' words and every list a check uses are data in
 [`conformance/connector/check.json`](../conformance/connector/check.json). A check runs no program,
@@ -133,7 +184,8 @@ person's choice.
 - **Every changed field is listed** before the pin moves (`compare_connector_pins`), each with whether
   it waits for the person's yes. **Only the logo moves on its own:** the README's `image`, files under
   `_assets/`, and `connector.profile.logo`. Every other change waits, whichever way it goes, because
-  agents act on what a connector says.
+  agents act on what a connector says. A change of `mode`, or of anything in `get`, `sign_in` or `run`, is
+  one of them.
 
 Sharing a connector shares the folder. Nothing of anyone's connection travels with it: no token, no
 answer to a custom field, no per-agent level.

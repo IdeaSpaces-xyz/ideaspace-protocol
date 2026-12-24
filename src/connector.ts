@@ -5,10 +5,10 @@
  * A connector is a repository whose root Agreement declares the Connector kind
  * (`connector:repo:n_0f751b3a0d17b9028f87f8f3`). This module reads the text of its files and says
  * what is missing, what is wrong, and any value shaped like a secret, without repeating it. It also
- * reads the three hole declarations a host can act on (install, status, sign-in) and says whether
- * each is usable as declared. It is pure: it runs no program, opens no sign-in, sends nothing,
- * reads no disk and writes nothing; a host reads the folder within the bounds below and passes the
- * text in. It never throws: what it can't read is "could not check".
+ * reads the three declarations a host acts on (`get`, `sign_in`, `run`), each with a mode, and says
+ * whether each is usable. It is pure: it runs no program, opens no sign-in, sends nothing, reads no
+ * disk and writes nothing; a host reads the folder within the bounds below and passes the text in.
+ * It never throws: what it can't read is "could not check".
  *
  * Moved from the kind repository's `check/connector-check.mjs` at 29adba4, with the same constants,
  * so the same vectors pass.
@@ -68,7 +68,7 @@ export interface Check {
   warnings: Finding[];
   /** For a connector: the kind version it was made for, and the one this module reads. */
   kind_version?: KindVersion;
-  /** For a connector: each hole it declares, and whether a host can use it as declared. */
+  /** For a connector: each of `get`, `sign_in` and `run` it declares, and whether a host can use it. */
   holes?: Holes;
 }
 export interface FileText { path: string; text: string }
@@ -228,6 +228,7 @@ function checkFiles(input: ConnectorFiles): Check {
       else checkCustomFields(block.custom_fields, problems);
     }
     optionalText(block.line, "connector.line");
+    checkHoles(block, missing, problems);
     if (!absent(block.kind_version) && !(Number.isInteger(block.kind_version) && (block.kind_version as number) >= 1)) wrong("connector.kind_version");
   }
 
@@ -253,6 +254,33 @@ function checkHeld(held: Obj, field: string, missing: string[], problems: Findin
   else if (!isObj(held.told_by)) problems.push({ field: `${field}.told_by`, code: "invalid_type" });
   else if (absent(held.told_by.plain)) missing.push(`${field}.told_by.plain`);
   else if (!isText(held.told_by.plain)) problems.push({ field: `${field}.told_by.plain`, code: "invalid_type" });
+}
+
+/**
+ * The three declarations' own shape: `get` and `run` are maps with a `mode`, `sign_in` is a list of maps,
+ * each with an `id` of its own and a `mode`. Whether a mode can be used is `holesOf`'s to say, not a problem.
+ */
+function checkHoles(block: Obj, missing: string[], problems: Finding[]): void {
+  const mode = (v: Obj, field: string): void => {
+    if (absent(v.mode)) missing.push(`${field}.mode`);
+    else if (!isText(v.mode)) problems.push({ field: `${field}.mode`, code: "invalid_type" });
+  };
+  for (const hole of ["get", "run"] as const) {
+    if (absent(block[hole])) continue;
+    if (isObj(block[hole])) mode(block[hole], `connector.${hole}`);
+    else problems.push({ field: `connector.${hole}`, code: "invalid_type" });
+  }
+  if (absent(block.sign_in)) return;
+  if (!Array.isArray(block.sign_in)) { problems.push({ field: "connector.sign_in", code: "invalid_type" }); return; }
+  const seen = new Set<string>();
+  block.sign_in.forEach((entry: unknown, i: number) => {
+    const field = `connector.sign_in[${i}]`;
+    if (!isObj(entry)) { problems.push({ field, code: "invalid_type" }); return; }
+    if (absent(entry.id)) missing.push(`${field}.id`);
+    else if (typeof entry.id !== "string" || !SIGN_IN_ID_PATTERN.test(entry.id) || seen.has(entry.id)) problems.push({ field: `${field}.id`, code: "invalid_sign_in_id" });
+    else seen.add(entry.id);
+    mode(entry, field);
+  });
 }
 
 /** What a host may say about where an own-kept token is: a known declared kind, or "can't tell". */
@@ -340,8 +368,6 @@ export function compareConnectorPins(before: Snapshot, after: Snapshot): PinComp
   return { same_connector, changed, needs_yes: !same_connector || changed.some((c) => c.needs_yes) };
 }
 
-
-
 // --- The kind's version --------------------------------------------------------
 
 /**
@@ -360,14 +386,25 @@ export function kindVersionOf(fm: Obj | null): KindVersion {
   return { said, reads: KIND_VERSION, newer: said !== null && said > KIND_VERSION };
 }
 
-// --- The hole declarations -------------------------------------------------------
+// --- What a host acts on: get, sign_in, run ---------------------------------------
+
+/** The modes each declaration has. A mode with no reader in this module is "not usable here yet". */
+export const GET_MODES = ["npm", "download", "found"] as const;
+export const SIGN_IN_MODES = ["key", "own", "browser"] as const;
+export const RUN_MODES = ["mcp_server", "cli", "model"] as const;
+/** The modes this module reads; the others are named, and have no fields yet. */
+export const MODES_READ = { get: ["npm"], sign_in: ["own"], run: ["cli"] } as const;
+/** Settings of an `own` sign-in that are named and have no shape yet: an entry with one can't be used here yet. */
+export const OWN_RESERVED = ["steps", "code", "terminal"] as const;
+/** The programs `cli` may name in `credential_helper_for`. */
+export const CREDENTIAL_HELPER_FOR = ["git"] as const;
 
 /** A publisher's build identity for npm provenance: the repository by numeric ids, its workflow and ref. */
 export interface PublisherPolicy { repository: string; owner_id: string | number; repository_id: string | number; workflow: string; ref: string }
 
-/** `connector.install` with `hole: npm_official`: a tool from its publisher's official npm package. */
-export interface InstallDeclaration {
-  hole: "npm_official";
+/** `connector.get` with `mode: npm`: the program from its publisher's official npm package. */
+export interface GetDeclaration {
+  mode: "npm";
   package: string;
   publisher: PublisherPolicy;
   other_publishers?: Array<PublisherPolicy & { packages: string[] }>;
@@ -383,20 +420,14 @@ export interface InstallDeclaration {
   run: { entry: string; check?: string };
 }
 
-/** `connector.credential.valid.status`: a command whose exit code and JSON answer say whether the tool is signed in. */
-export interface StatusDeclaration {
-  argv: string[];
-  /** The tool's own typed answer for "not signed in": an exit code, and top-level JSON fields one of its streams holds. */
-  not_connected?: { exit: number; json: Record<string, string | number | boolean | null> };
-  /** A top-level string field of the connected answer that names who is signed in. */
-  as?: string;
-}
-
 /** One option a sign-in offers, by a single plain flag. */
 export interface SignInOption { id: string; flag: string; label: string; default: boolean }
 
-/** `connector.credential.sign_in` with `hole: own_login`: the tool's own login and logout. */
-export interface OwnLoginDeclaration {
+/** One entry of `connector.sign_in` with `mode: own`: the program's own login and logout. */
+export interface SignInDeclaration {
+  /** This sign-in's name within the connector. */
+  id: string;
+  mode: "own";
   login: string[];
   logout?: string[];
   options: SignInOption[];
@@ -406,12 +437,30 @@ export interface OwnLoginDeclaration {
   skipped: string[];
 }
 
+/** `connector.run.status`: a command whose exit code and JSON answer say whether the program is signed in. */
+export interface StatusDeclaration {
+  argv: string[];
+  /** The program's own typed answer for "not signed in": an exit code, and top-level JSON fields one of its streams holds. */
+  not_connected?: { exit: number; json: Record<string, string | number | boolean | null> };
+  /** A top-level string field of the connected answer that names who is signed in. */
+  as?: string;
+}
+
+/** `connector.run` with `mode: cli`: a program an agent runs as a command. */
+export interface RunDeclaration {
+  mode: "cli";
+  status?: StatusDeclaration;
+  /** Another program that signs in through this one. Named here; no host acts on it yet. */
+  credential_helper_for?: (typeof CREDENTIAL_HELPER_FOR)[number];
+}
+
 /** One plain argument: no path, no shell, no space. */
 export const PLAIN_ARGUMENT = /^(--?)?[A-Za-z0-9][A-Za-z0-9._-]{0,63}(=[A-Za-z0-9._-]{1,64})?$/;
+/** A sign-in's id, and an option's: a plain lowercase word. */
+export const SIGN_IN_ID_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
 const PACKAGE_NAME = /^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/;
 const GITHUB_REPOSITORY = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/;
 const JSON_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
-const OPTION_ID = /^[a-z][a-z0-9_]{0,31}$/;
 const RUN_CHECK = /^[a-z][a-z0-9_]{0,31}$/;
 /** The checks before switching to a new copy that this module names; any other plain word reads as `none`. */
 export const RUN_CHECKS = ["version", "none"] as const;
@@ -424,9 +473,9 @@ const isPolicy = (p: unknown): p is PublisherPolicy => isObj(p) && typeof p.repo
   && ["string", "number"].includes(typeof p.repository_id) && /^\d+$/.test(String(p.repository_id))
   && isText(p.workflow) && isText(p.ref);
 
-/** The install declaration, typed, or null when it isn't a usable npm_official one. */
-export function readInstallDeclaration(v: unknown): InstallDeclaration | null {
-  if (!isObj(v) || v.hole !== "npm_official" || typeof v.package !== "string" || !PACKAGE_NAME.test(v.package) || !isPolicy(v.publisher)) return null;
+/** `connector.get`, typed, or null when it isn't a usable `npm` one. */
+export function readGetDeclaration(v: unknown): GetDeclaration | null {
+  if (!isObj(v) || v.mode !== "npm" || typeof v.package !== "string" || !PACKAGE_NAME.test(v.package) || !isPolicy(v.publisher)) return null;
   if (!absent(v.other_publishers) && !(Array.isArray(v.other_publishers)
     && v.other_publishers.every((o: unknown) => isPolicy(o) && Array.isArray((o as unknown as Obj).packages) && ((o as unknown as Obj).packages as unknown[]).every((p) => typeof p === "string")))) return null;
   const lock = v.lockfile;
@@ -436,10 +485,43 @@ export function readInstallDeclaration(v: unknown): InstallDeclaration | null {
   const run = v.run;
   if (!isObj(run) || typeof run.entry !== "string" || !/^node_modules\/.+/.test(run.entry) || run.entry.split("/").includes("..")) return null;
   if (!absent(run.check) && !(typeof run.check === "string" && RUN_CHECK.test(run.check))) return null;
-  return v as unknown as InstallDeclaration;
+  return v as unknown as GetDeclaration;
 }
 
-/** The status declaration, typed, or null when it isn't one a host can run. */
+/**
+ * One entry of `connector.sign_in`, typed; options that aren't one plain flag are skipped by id. Null when
+ * it isn't a usable `own` one, and when it has a reserved setting this module can't carry out.
+ */
+export function readSignInDeclaration(v: unknown): SignInDeclaration | null {
+  if (!isObj(v) || v.mode !== "own" || typeof v.id !== "string" || !SIGN_IN_ID_PATTERN.test(v.id) || !isArgv(v.login, 1)) return null;
+  if (OWN_RESERVED.some((k) => !absent(v[k]))) return null;
+  if (!absent(v.logout) && !isArgv(v.logout, 1)) return null;
+  const options: SignInOption[] = [];
+  const skipped: string[] = [];
+  for (const o of Array.isArray(v.options) ? v.options.slice(0, 8) : []) {
+    if (!isObj(o) || typeof o.id !== "string" || !SIGN_IN_ID_PATTERN.test(o.id)) continue;
+    if (typeof o.flag === "string" && PLAIN_ARGUMENT.test(o.flag) && o.flag.startsWith("-") && typeof o.label === "string" && o.label.length <= 80) {
+      options.push({ id: o.id, flag: o.flag, label: o.label, default: o.default === true });
+    } else skipped.push(o.id);
+  }
+  const hosts = Array.isArray(v.hosts) ? v.hosts.filter((h): h is string => typeof h === "string" && HOST_NAME.test(h)).slice(0, 4) : [];
+  return { id: v.id, mode: "own", login: v.login as string[], ...(isArgv(v.logout, 1) ? { logout: v.logout } : {}), options, hosts, skipped };
+}
+
+/** The usable entries of `connector.sign_in`, in order. Of two with one id, only the first is read. */
+export function readSignInDeclarations(v: unknown): SignInDeclaration[] {
+  const out: SignInDeclaration[] = [];
+  const seen = new Set<unknown>();
+  for (const entry of Array.isArray(v) ? v : []) {
+    const id = isObj(entry) ? entry.id : undefined;
+    const read = seen.has(id) ? null : readSignInDeclaration(entry);
+    seen.add(id);
+    if (read) out.push(read);
+  }
+  return out;
+}
+
+/** `connector.run.status`, typed, or null when it isn't one a host can run. */
 export function readStatusDeclaration(v: unknown): StatusDeclaration | null {
   if (!isObj(v) || !isArgv(v.argv, 1)) return null;
   if (!absent(v.as) && !(typeof v.as === "string" && JSON_KEY.test(v.as))) return null;
@@ -456,40 +538,63 @@ export function readStatusDeclaration(v: unknown): StatusDeclaration | null {
   return out;
 }
 
-/** The own_login declaration, typed; options that aren't one plain flag are skipped by id. Null when it isn't this hole. */
-export function readOwnLoginDeclaration(v: unknown): OwnLoginDeclaration | null {
-  if (!isObj(v) || v.hole !== "own_login" || !isArgv(v.login, 1)) return null;
-  if (!absent(v.logout) && !isArgv(v.logout, 1)) return null;
-  const options: SignInOption[] = [];
-  const skipped: string[] = [];
-  for (const o of Array.isArray(v.options) ? v.options.slice(0, 8) : []) {
-    if (!isObj(o) || typeof o.id !== "string" || !OPTION_ID.test(o.id)) continue;
-    if (typeof o.flag === "string" && PLAIN_ARGUMENT.test(o.flag) && o.flag.startsWith("-") && typeof o.label === "string" && o.label.length <= 80) {
-      options.push({ id: o.id, flag: o.flag, label: o.label, default: o.default === true });
-    } else skipped.push(o.id);
-  }
-  const hosts = Array.isArray(v.hosts) ? v.hosts.filter((h): h is string => typeof h === "string" && HOST_NAME.test(h)).slice(0, 4) : [];
-  return { login: v.login as string[], ...(isArgv(v.logout, 1) ? { logout: v.logout } : {}), options, hosts, skipped };
+/** `connector.run`, typed, or null when it isn't a usable `cli` one. A `cli` with no `status` is usable: its state is never asked. */
+export function readRunDeclaration(v: unknown): RunDeclaration | null {
+  if (!isObj(v) || v.mode !== "cli") return null;
+  const status = absent(v.status) ? undefined : readStatusDeclaration(v.status);
+  if (status === null) return null;
+  if (!absent(v.credential_helper_for) && !oneOf(CREDENTIAL_HELPER_FOR, v.credential_helper_for)) return null;
+  return { mode: "cli", ...(status ? { status } : {}), ...(absent(v.credential_helper_for) ? {} : { credential_helper_for: v.credential_helper_for as "git" }) };
 }
 
-/** For each hole a connector declares, whether a host can use it as declared. */
-export interface HoleReport { hole: string; usable: boolean; skipped?: string[] }
-export interface Holes { install?: HoleReport; status?: HoleReport; sign_in?: HoleReport }
+/** Why a declaration can't be used: its mode has no reader here yet, its mode isn't one the kind names, or its fields don't read. */
+export type NotUsable = "not_here_yet" | "unknown_mode" | "not_as_declared";
+export interface HoleReport {
+  mode: string;
+  usable: boolean;
+  /** Only when it isn't usable. */
+  why?: NotUsable;
+  /** `sign_in`: the options never offered, by id. */
+  skipped?: string[];
+  /** Settings that are named and that nothing acts on yet; the declaration is usable without them. */
+  not_yet?: string[];
+}
+export interface SignInReport extends HoleReport { id: string | null }
+/** Each declaration present, with a mode; `sign_in` in the connector's order. */
+export interface Holes { get?: HoleReport; sign_in?: SignInReport[]; run?: HoleReport }
 
+function reportOf(mode: string, modes: readonly string[], read: readonly string[], usable: boolean): HoleReport {
+  if (usable) return { mode, usable: true };
+  return { mode, usable: false, why: !modes.includes(mode) ? "unknown_mode" : !read.includes(mode) ? "not_here_yet" : "not_as_declared" };
+}
+
+/** For each declaration a connector makes, whether a host can use it. One without a mode is `missing`, and not here. */
 export function holesOf(fm: Obj | null): Holes {
   const block = fm && isObj(fm.connector) ? fm.connector : null;
   if (!block) return {};
   const out: Holes = {};
-  if (isObj(block.install) && typeof block.install.hole === "string") {
-    out.install = { hole: block.install.hole, usable: readInstallDeclaration(block.install) !== null };
+  const { get, run } = block;
+  if (isObj(get) && isText(get.mode)) out.get = reportOf(get.mode, GET_MODES, MODES_READ.get, readGetDeclaration(get) !== null);
+  if (Array.isArray(block.sign_in)) {
+    const usable = new Map(readSignInDeclarations(block.sign_in).map((d) => [d.id, d]));
+    const seen = new Set<unknown>();
+    const entries: SignInReport[] = [];
+    for (const entry of block.sign_in) {
+      if (!isObj(entry)) continue;
+      const first = !seen.has(entry.id);
+      seen.add(entry.id);
+      if (!isText(entry.mode)) continue;
+      const id = typeof entry.id === "string" && SIGN_IN_ID_PATTERN.test(entry.id) ? entry.id : null;
+      const read = id !== null && first ? usable.get(id) : undefined;
+      const report = reportOf(entry.mode, SIGN_IN_MODES, MODES_READ.sign_in, read !== undefined);
+      if (entry.mode === "own" && OWN_RESERVED.some((k) => !absent(entry[k]))) report.why = "not_here_yet";
+      entries.push({ id, ...report, ...(read?.skipped.length ? { skipped: read.skipped } : {}) });
+    }
+    if (entries.length) out.sign_in = entries;
   }
-  const cred = isObj(block.credential) ? block.credential : null;
-  if (cred && isObj(cred.valid) && typeof cred.valid.hole === "string") {
-    out.status = { hole: cred.valid.hole, usable: cred.valid.hole === "status" && readStatusDeclaration(cred.valid.status) !== null };
-  }
-  if (cred && isObj(cred.sign_in) && typeof cred.sign_in.hole === "string") {
-    const login = readOwnLoginDeclaration(cred.sign_in);
-    out.sign_in = { hole: cred.sign_in.hole, usable: login !== null, ...(login && login.skipped.length ? { skipped: login.skipped } : {}) };
+  if (isObj(run) && isText(run.mode)) {
+    const read = readRunDeclaration(run);
+    out.run = { ...reportOf(run.mode, RUN_MODES, MODES_READ.run, read !== null), ...(read?.credential_helper_for ? { not_yet: ["credential_helper_for"] } : {}) };
   }
   return out;
 }
