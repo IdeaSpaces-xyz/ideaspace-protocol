@@ -100,8 +100,9 @@ self-referencing), the Agent kind (`agent:repo:n_0935a5df1f883eeb60bcdfbb`), the
 (`connector:repo:n_0f751b3a0d17b9028f87f8f3`, Proposed).
 
 A **connector** is a repository whose root Agreement declares the Connector kind. It describes one
-outside service a person's agents reach and the sign-in that service needs. Its fields, check and
-vectors live in the kind's own repository. Wherever a connector is read, two promises hold. **A
+outside service a person's agents reach and the sign-in that service needs. Its shape, the kind
+version and the three declarations a host acts on (`get`, `sign_in`, `run`) are in [`schema/connector.md`](schema/connector.md),
+with vectors in `conformance/connector/`; the kind's own repository explains them to builders. Wherever a connector is read, two promises hold. **A
 connector never holds a credential:** it declares the sign-in it needs, and nothing in the
 repository is the secret. **Its custom fields hold questions, never answers:** one person's values
 stay with that person's connection and never travel with the repository. A connector is pinned by
@@ -505,6 +506,8 @@ A tool that claims **time conformance** (a Thread reader or writer, or a reader 
 A tool that claims provisional **Map parsing compatibility** additionally MUST pass every required coverage vector in [`conformance/maps/manifest.json`](conformance/maps/manifest.json), including optional absence, canonical HTTPS and loopback-development repo URLs, matching root identities, unpinned and mixed Space Maps, pinned moment validation (including rootless address-only moments), optional exact pins, ordered members, optional depths from the five-rung vocabulary, open external addresses, thread addresses with optional opaque revisions, a member `cursor` kept as written, observed disclosure versus annotations, root names and position addresses, root-index safety, retired `space`-field refusal, and graceful invalid-block handling. Parse-only readers parse the input of build vectors; construction implementations also build them and parse successful output back equal. This adds no base repository-conformance requirement.
 
 A tool that claims **assets conformance** additionally MUST pass every required coverage vector in [`conformance/assets/manifest.json`](conformance/assets/manifest.json), including exact recognition, relative resolution from the containing Markdown file, explicit authored selection when root and nested folders coexist, root escape, and repository-validator skipping. The pure language-neutral operation and its boundary are normative in [`schema/assets.md`](schema/assets.md). A tool that reads identity images also passes [`conformance/assets/repository-image.json`](conformance/assets/repository-image.json).
+
+A tool that claims **connector conformance** additionally MUST pass every required coverage vector in [`conformance/connector/manifest.json`](conformance/connector/manifest.json); reading connectors is optional, and a tool that doesn't is still conformant.
 
 A tool that claims **verbs conformance** (a host that offers `map`, `look`, `post` and `write` on any route) additionally MUST pass every required coverage vector in [`conformance/verbs/manifest.json`](conformance/verbs/manifest.json), including the spelling per route, aliases and retired names, each verb's and each `post` kind's fields, an unknown request refused, `write` refusing an entry and a service address, the three guards on the acts that reach other people (not from the person, person only, and no slot for a credential), and the answer shape: `said` first and free of Git words, hashes and commands, the closed fact set, a full `change`, and a refusal's `reason_code` and `next` as a verb call. The pure operations and their boundary are normative in [`schema/verbs.md`](schema/verbs.md).
 

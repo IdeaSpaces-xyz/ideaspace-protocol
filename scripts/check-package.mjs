@@ -30,6 +30,8 @@ const expected = [
   "conformance/threads/addressees.json",
   "conformance/threads/written-by.json",
   "conformance/threads/asks.json",
+  "conformance/connector/manifest.json",
+  "conformance/connector/check.json",
   "conformance/time/manifest.json",
   "conformance/time/state.json",
   "conformance/time/memory.json",
@@ -196,6 +198,10 @@ const expected = [
   "dist/threads.d.ts.map",
   "dist/threads.js",
   "dist/threads.js.map",
+  "dist/connector.d.ts",
+  "dist/connector.d.ts.map",
+  "dist/connector.js",
+  "dist/connector.js.map",
   "dist/time.d.ts",
   "dist/time.d.ts.map",
   "dist/time.js",
@@ -215,6 +221,7 @@ const expected = [
   "schema/assets.md",
   "schema/threads.md",
   "schema/time.md",
+  "schema/connector.md",
   "schema/content-awareness.md",
   "schema/content-look.md",
   "schema/extensions.md",
@@ -297,6 +304,9 @@ try {
     "./conformance/time",
     "./schema/verbs",
     "./conformance/verbs",
+    "./connector",
+    "./schema/connector",
+    "./conformance/connector",
   ];
   if (JSON.stringify(exportKeys) !== JSON.stringify(expectedExports)) {
     throw new Error(`Unexpected package exports: ${exportKeys.join(", ")}`);
