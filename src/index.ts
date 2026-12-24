@@ -598,6 +598,7 @@ export {
   couldNotCheck as connectorCouldNotCheck,
   placeToSay as connectorPlaceToSay,
   movesAlone as connectorMovesAlone,
+  buildRefMatches as connectorBuildRefMatches,
   kindVersionOf as connectorKindVersionOf,
   holesOf as connectorHolesOf,
   notRead as connectorNotRead,

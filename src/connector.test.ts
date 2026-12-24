@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  buildRefMatches,
   checkConnector,
   compareConnectorPins,
   KIND_VERSION,
@@ -38,6 +39,7 @@ describe("the Connector kind's vectors (conformance/connector)", () => {
     expect(vectors.kind_version).toBe(KIND_VERSION);
     expect(vectors.hole_modes).toEqual({ get: GET_MODES, sign_in: SIGN_IN_MODES, run: RUN_MODES });
     expect(vectors.modes_read).toEqual(MODES_READ);
+    expect(manifest.operations).toEqual([...new Set(vectors.vectors.map((v: { operation: string }) => v.operation))].sort());
     expect(vectors.own_reserved).toEqual(OWN_RESERVED);
     expect(vectors.mcp_server_reserved).toEqual(MCP_SERVER_RESERVED);
     expect(vectors.keeper_of).toEqual(KEEPER_OF);
@@ -62,6 +64,8 @@ describe("the Connector kind's vectors (conformance/connector)", () => {
         expect(placeToSay(v.input.places, v.input.told)).toBe(v.expected);
       } else if (v.operation === "compare_connector_pins") {
         expect(compareConnectorPins(v.input.before, v.input.after)).toEqual(v.expected);
+      } else if (v.operation === "build_ref_matches") {
+        expect(buildRefMatches(v.input.declared, v.input.ref, v.input.version)).toBe(v.expected);
       } else if (v.operation === "yes_covers") {
         expect(yesCovers(v.input.kept, v.input.now)).toEqual(v.expected);
       } else {

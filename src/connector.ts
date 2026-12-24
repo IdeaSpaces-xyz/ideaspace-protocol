@@ -54,12 +54,13 @@ export const MAX_FILE_BYTES = 256 * 1024;
 export const MAX_TOTAL_BYTES = 1024 * 1024;
 
 /**
- * The only changes that move a pin without a yes: the logo. That is the README's `image`, the block that
- * says who allowed it, and the file the README names, when it is an image under `_assets/`. Any other
- * file there may be text a skill points to.
+ * The only fields that move a pin without a yes: the README's `image` and who allowed the logo. Each does so
+ * only when its new value is one the page gives (a logo's plain file name, a word of `LOGO_PERMISSIONS`) or
+ * is gone, so neither can carry other text to an agent. The file the README names moves with them. Any other
+ * file under `_assets/` may be text a skill points to.
  */
-export const MOVES_ALONE: readonly string[] = ["README.md#image", "connector.profile.logo"];
-export const LOGO_FILE_PATTERN = "^_assets/[^/]+\\.(?:png|jpe?g|webp)$";
+export const MOVES_ALONE: readonly string[] = ["README.md#image", "connector.profile.logo.permission"];
+export const LOGO_FILE_PATTERN = "^_assets/[A-Za-z0-9._-]{1,100}\\.(?:png|jpe?g|webp)$";
 
 export const AGREEMENT = "_agent/agreement.md";
 export const README = "README.md";
@@ -358,9 +359,11 @@ const PLAIN_KEY = /^[A-Za-z0-9_-]+$/;
 /** A key path as text: `a.b`, and any key that isn't a plain word in brackets, so that two paths never read the same. */
 const pathText = (path: Path): string => path.reduce((t, k) => (PLAIN_KEY.test(k) ? (t ? `${t}.${k}` : k) : `${t}[${JSON.stringify(k)}]`), "");
 
-/** Whether a changed field moves a pin with no yes. A file does only when it is the README's image (`compareConnectorPins`). */
-export function movesAlone(field: string): boolean {
-  return MOVES_ALONE.some((p) => field === p || field.startsWith(`${p}.`));
+const isLogoFile = (v: unknown): v is string => typeof v === "string" && new RegExp(LOGO_FILE_PATTERN, "i").test(v);
+/** Whether a changed field moves a pin with no yes, by its new value; `undefined` when it's gone. A file does only when it is the README's image (`compareConnectorPins`). */
+export function movesAlone(field: string, now: unknown): boolean {
+  if (!MOVES_ALONE.includes(field)) return false;
+  return now === undefined || (field === "README.md#image" ? isLogoFile(now) : oneOf(LOGO_PERMISSIONS, now));
 }
 
 function flatten(value: unknown, path: Path, out: Array<{ path: Path; value: string }>): void {
@@ -413,7 +416,7 @@ function differsBeyond(a: string, b: string, paths: readonly Path[]): boolean {
 /** The image files a README names, as the only files that move alone. */
 function logoFile(readme: string | null | undefined): string[] {
   const image = typeof readme === "string" ? parseFrontmatter(readme)?.image : undefined;
-  return typeof image === "string" && new RegExp(LOGO_FILE_PATTERN, "i").test(image) ? [image] : [];
+  return isLogoFile(image) ? [image] : [];
 }
 
 /** One Markdown file's changes: each frontmatter key by its path, anything else in that text, and the body. */
@@ -441,10 +444,15 @@ export function compareConnectorPins(before: Snapshot, after: Snapshot): PinComp
   };
   const same_connector = isConnector(before) && isConnector(after) && before.pin.root_node_id === after.pin.root_node_id;
   const logos = [...logoFile(before.readme_text), ...logoFile(after.readme_text)];
+  const valueNow = (field: string): unknown => {
+    if (field === "README.md#image") return parseFrontmatter(after.readme_text ?? "")?.image;
+    const at = (v: unknown, k: string): unknown => (isObj(v) ? v[k] : undefined);
+    return ["connector", "profile", "logo", "permission"].reduce(at, parseFrontmatter(after.agreement_text ?? ""));
+  };
   const changed: Change[] = [
     ...compareDocument(before.agreement_text ?? "", after.agreement_text ?? "", "", AGREEMENT),
     ...compareDocument(before.readme_text ?? "", after.readme_text ?? "", `${README}#`, README),
-  ].map((field) => ({ field, needs_yes: !movesAlone(field) }));
+  ].map((field) => ({ field, needs_yes: !movesAlone(field, valueNow(field)) }));
   if ((typeof before.readme_text === "string") !== (typeof after.readme_text === "string") && !changed.some((c) => c.field.startsWith(README))) changed.push({ field: README, needs_yes: true });
   // Files are compared as files: one named like a field never stands in for it.
   const files = (s: Snapshot) => new Map((s.files ?? []).map((f) => [f.path, f.text]));
@@ -508,7 +516,7 @@ export const SIGN_IN_MODES = ["key", "own", "browser"] as const;
 export const RUN_MODES = ["mcp_server", "cli", "model"] as const;
 /** The modes this module reads; the others are named, and have no fields yet. */
 export const MODES_READ = { get: ["npm"], sign_in: ["key", "own"], run: ["mcp_server", "cli"] } as const;
-/** The one `connector.run` mode a key goes to: a program the host starts itself. Beside any other, a key is "not usable here yet". */
+/** The one `connector.run` mode a key goes to: a program the host starts itself. Without a usable one, a key "needs another". */
 export const KEY_GOES_TO = "mcp_server";
 /** Settings of an `own` sign-in that are named and have no shape yet: an entry with one can't be used here yet. */
 export const OWN_RESERVED = ["steps", "code", "terminal"] as const;
@@ -517,8 +525,22 @@ export const MCP_SERVER_RESERVED = ["url"] as const;
 /** The programs `cli` may name in `credential_helper_for`. */
 export const CREDENTIAL_HELPER_FOR = ["git"] as const;
 
-/** A publisher's build identity for npm provenance: the repository by numeric ids, its workflow and ref. */
+/** A publisher's build identity for npm provenance: the repository by numeric ids, its workflow and ref. `ref` is one ref, or `refs/tags/<start>*` (`buildRefMatches`). */
 export interface PublisherPolicy { repository: string; owner_id: string | number; repository_id: string | number; workflow: string; ref: string }
+
+/** A `ref` that stands for any release tag: `refs/tags/`, a fixed start or none, and one `*` at its end. */
+export const TAG_REF_PATTERN = /^refs\/tags\/[^*]*\*$/;
+
+/**
+ * Whether a build made from `ref` is one a publisher's declared `ref` covers. Without a `*`, only that very ref. With
+ * one, a tag with that start which ends in the version being installed, the whole of it: `v11.2.3` isn't `1.2.3`.
+ */
+export function buildRefMatches(declared: string, ref: string, version: string): boolean {
+  if (!declared.includes("*")) return ref === declared;
+  if (!TAG_REF_PATTERN.test(declared) || !version || !ref.startsWith(declared.slice(0, -1)) || !ref.endsWith(version)) return false;
+  const tag = ref.slice("refs/tags/".length);
+  return ref.startsWith("refs/tags/") && tag.length >= version.length && !/[0-9.]$/.test(tag.slice(0, -version.length));
+}
 
 /** `connector.get` with `mode: npm`: the program from its publisher's official npm package. */
 export interface GetDeclaration {
@@ -555,7 +577,7 @@ export interface KeySignInDeclaration {
   help?: string;
   /** Where a person gets one: an https address. */
   where_to_get?: string;
-  /** A regular expression the whole key should match. One that doesn't is a label, never a refusal. */
+  /** An ECMAScript regular expression, with no flags, the whole key should match. One that doesn't is a label, never a refusal. */
   shape?: string;
 }
 
@@ -626,7 +648,7 @@ const isScalar = (v: unknown): boolean => v === null || ["string", "number", "bo
 const isPolicy = (p: unknown): p is PublisherPolicy => isObj(p) && typeof p.repository === "string" && GITHUB_REPOSITORY.test(p.repository)
   && ["string", "number"].includes(typeof p.owner_id) && /^\d+$/.test(String(p.owner_id))
   && ["string", "number"].includes(typeof p.repository_id) && /^\d+$/.test(String(p.repository_id))
-  && isText(p.workflow) && isText(p.ref);
+  && isText(p.workflow) && isText(p.ref) && (!p.ref.includes("*") || TAG_REF_PATTERN.test(p.ref));
 
 /** `connector.get`, typed, or null when it isn't a usable `npm` one. */
 export function readGetDeclaration(v: unknown): GetDeclaration | null {
@@ -736,8 +758,8 @@ export function readRunDeclaration(v: unknown): RunDeclaration | null {
   return { mode: "cli", ...(status ? { status } : {}), ...(absent(v.credential_helper_for) ? {} : { credential_helper_for: v.credential_helper_for as "git" }) };
 }
 
-/** Why a declaration can't be used: its mode has no reader here yet, its mode isn't one the kind names, or its fields don't read. */
-export type NotUsable = "not_here_yet" | "unknown_mode" | "not_as_declared";
+/** Why a declaration can't be used: its mode has no reader here yet, its mode isn't one the kind names, its fields don't read, or another declaration it needs isn't there or can't be used. */
+export type NotUsable = "not_here_yet" | "unknown_mode" | "not_as_declared" | "needs_another";
 export interface HoleReport {
   mode: string;
   usable: boolean;
@@ -769,6 +791,13 @@ export function holesOf(fm: Obj | null): Holes {
     const unknown = read?.run.check !== undefined && !oneOf(RUN_CHECKS, read.run.check);
     out.get = { ...reportOf(get.mode, GET_MODES, MODES_READ.get, read !== null), ...(unknown ? { not_yet: ["run.check"] } : {}) };
   }
+  if (isObj(run) && isText(run.mode)) {
+    const read = readRunDeclaration(run);
+    out.run = { ...reportOf(run.mode, RUN_MODES, MODES_READ.run, read !== null), ...(read?.mode === "cli" && read.credential_helper_for ? { not_yet: ["credential_helper_for"] } : {}) };
+    if (run.mode === "mcp_server" && MCP_SERVER_RESERVED.some((k) => !absent(run[k]))) out.run.why = "not_here_yet";
+    // A server the host starts is the program `get` names.
+    if (read?.mode === "mcp_server" && !out.get?.usable) out.run = { mode: run.mode, usable: false, why: "needs_another" };
+  }
   if (Array.isArray(block.sign_in)) {
     const usable = new Map(readSignInDeclarations(block.sign_in).map((d) => [d.id, d]));
     const seen = new Set<unknown>();
@@ -783,15 +812,10 @@ export function holesOf(fm: Obj | null): Holes {
       const report = reportOf(entry.mode, SIGN_IN_MODES, MODES_READ.sign_in, read !== undefined);
       if (entry.mode === "own" && OWN_RESERVED.some((k) => !absent(entry[k]))) report.why = "not_here_yet";
       // A key goes only to a program the host starts itself, so it needs one that can be started.
-      if (read?.mode === "key" && readRunDeclaration(run)?.mode !== KEY_GOES_TO) Object.assign(report, { usable: false, why: "not_here_yet" });
+      if (read?.mode === "key" && !(out.run?.usable && out.run.mode === KEY_GOES_TO)) Object.assign(report, { usable: false, why: "needs_another" });
       entries.push({ id, ...report, ...(read?.mode === "own" && read.skipped.length ? { skipped: read.skipped } : {}) });
     }
     if (entries.length) out.sign_in = entries;
-  }
-  if (isObj(run) && isText(run.mode)) {
-    const read = readRunDeclaration(run);
-    out.run = { ...reportOf(run.mode, RUN_MODES, MODES_READ.run, read !== null), ...(read?.mode === "cli" && read.credential_helper_for ? { not_yet: ["credential_helper_for"] } : {}) };
-    if (run.mode === "mcp_server" && MCP_SERVER_RESERVED.some((k) => !absent(run[k]))) out.run.why = "not_here_yet";
   }
   return out;
 }
@@ -814,13 +838,12 @@ const KNOWN_RUN: Record<string, { [key: string]: Known }> = {
   cli: { status: { argv: null, not_connected: { exit: null, json: null }, as: null }, credential_helper_for: null },
 };
 const KNOWN_BLOCK: { [key: string]: Known } = { kind_version: null, credential: null, profile: null, custom_fields: null, line: null, get: null, sign_in: null, run: null };
-/** At most this many are named; a connector with more has said enough. */
-export const MAX_NOT_READ = 100;
 
 /**
  * Keys a connector declares under `connector`, or inside `get`, `sign_in` and `run`, that this module doesn't
  * know, and a `hole` in a credential step. A builder's typo reads like this, and so does a field a later host
- * acts on. By path, in the connector's order, and never with a value.
+ * acts on. By path, in the connector's order, and never with a value. All of them: `yesCovers` sees a key that is
+ * read later only when it was named here. The bound on a file's size bounds the list.
  */
 export function notRead(fm: Obj | null): string[] {
   const block = fm && isObj(fm.connector) ? fm.connector : null;
@@ -845,5 +868,5 @@ export function notRead(fm: Obj | null): string[] {
   inside(block.get, KNOWN_GET, "connector.get");
   if (Array.isArray(block.sign_in)) block.sign_in.forEach((e: unknown, i: number) => inside(e, KNOWN_SIGN_IN, `connector.sign_in[${i}]`, { id: null }));
   inside(block.run, KNOWN_RUN, "connector.run");
-  return out.slice(0, MAX_NOT_READ);
+  return out;
 }

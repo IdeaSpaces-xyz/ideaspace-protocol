@@ -54,9 +54,11 @@ three things, and refuses nothing on account of them:
 
 Every change to this page that changes what a reader reports raises the version and says, here, how a
 connector moves to it. **One change doesn't:** giving first fields to a mode, or a shape to a setting, that this page
-names and has given none. An older reader still says `not_here_yet`. A newer one says `not_as_declared` until
-the builder adds the fields. A new field on a mode that already has some raises the version, and if ignoring it
-would be unsafe, it comes as a new mode.
+names and has given none. An older reader still says `not_here_yet`. A newer one reads the fields, and says
+`not_as_declared` while a required one is missing. A new field on a mode that already has some raises the version,
+and if ignoring it would be unsafe, it comes as a new mode.
+
+Until this page is first released, changes stay in version 1.
 
 ## What a host acts on: `get`, `sign_in`, `run`
 
@@ -73,7 +75,8 @@ plain lowercase word (`[a-z][a-z0-9_]{0,31}`), its own within the list, so that 
 remove each sign-in by connector and `id`. All three are optional; one that is there with no `mode`, or an
 entry with no `id`, is reported `missing`.
 
-This page defines what a declaration looks like; what a host does with it is the host's. A reader
+This page defines what a declaration looks like. Where it says what a host does, that is a promise to the person,
+and no vector checks it. A reader
 reports each declaration with its `mode` and whether it is **usable**. One that isn't is reported, never
 refused: the connector is still read, and `ready` doesn't depend on it. `why` says which it is:
 
@@ -82,6 +85,7 @@ refused: the connector is still read, and `ready` doesn't depend on it. `why` sa
 | `not_here_yet` | The mode, or a setting the entry needs, is named on this page and this reader can't use it yet. |
 | `unknown_mode` | The mode isn't one this page names. |
 | `not_as_declared` | The mode is read here, and its fields aren't as below. |
+| `needs_another` | It needs another declaration that isn't there or can't be used: a `key` needs a usable `mcp_server`, and an `mcp_server` needs a usable `get`. |
 
 **This page gives fields to `npm`, `key`, `own`, `mcp_server` and `cli`.** `download`, `found`, `browser`
 and `model` are named so that a connector can say what it needs; their fields come in later changes to this
@@ -97,12 +101,18 @@ The service's program, from its publisher's official npm package.
 | Field | Shape |
 |---|---|
 | `package` | An npm package name. |
-| `publisher` | The publisher's build identity: `repository` (`https://github.com/<owner>/<repo>`), `owner_id` and `repository_id` (decimal digits), `workflow`, `ref`. |
+| `publisher` | The publisher's build identity: `repository` (`https://github.com/<owner>/<repo>`), `owner_id` and `repository_id` (decimal digits), `workflow`, `ref` (one ref, or any release tag: below). |
 | `other_publishers` | Optional: the same, each with the `packages` it covers. |
 | `lockfile` | The publisher's own lockfile at the commit its provenance names: `path` (a plain path), `importer`, and `format` `pnpm` (`pnpm-lock.yaml`, the default) or `npm` (`package-lock.json`). |
 | `cooldown_days` | Optional: a whole number ≥ 0. |
 | `run.entry` | The program to run, a plain path under `node_modules/`. |
 | `run.check` | Optional: how a host checks a new copy before switching to it. `version` (the default) runs the program once with `--version` and expects the version back; `none` runs nothing, and a host labels that. A plain word (`[a-z][a-z0-9_]{0,31}`) a host doesn't know reads as `none`, labelled, and a reader reports it as `run.check` in `not_yet`. |
+
+**`ref` names one ref, or any release tag.** `refs/heads/main` or `refs/tags/v1.2.3` is that very ref. `refs/tags/*`, or
+a fixed start such as `refs/tags/v*`, stands for a release tag: one `*`, at the end, and only for tags. The build's tag
+then has that start and **ends in the version being installed**, with no digit or dot right before it, so `v11.2.3` isn't
+`1.2.3`. The repository, its owner and the workflow stay exact. A `*` anywhere else makes the declaration
+`not_as_declared`. A host labels it: "Built from a release tag: anyone who can push a tag to {repository} can release."
 
 A **plain path** is names joined by `/`, each of letters, digits, `@`, `.`, `_`, `+` or `-`, and never `.` or `..`.
 No other separator and no percent sign, because a host puts the path in an address or on a disk, where those can
@@ -118,12 +128,13 @@ program each time it starts it. The connector says what to ask for, never a valu
 | `label` | What the person is asked for, one line of at most 80 characters. |
 | `env` | The environment variable the program reads: a letter or `_`, then letters, digits or `_`, at most 64. |
 | `help` | Optional: one line of at most 300 characters. |
-| `where_to_get` | Optional: the `https` address where a person gets one. |
-| `shape` | Optional: a regular expression of at most 200 characters, valid by itself, that the **whole** key should match. A key that doesn't is labelled, never refused. |
+| `where_to_get` | Optional: the `https` address where a person gets one, of at most 300 characters, with no name or password in it. |
+| `shape` | Optional: an ECMAScript regular expression, with no flags, of at most 200 characters, valid by itself, that the **whole** key should match. (`\A` and `\Z` mean the letters there; none is needed.) A key that doesn't match is labelled, never refused. |
 
 **A key goes only to a program the host starts itself.** So an entry is usable only when `connector.run` is
-a usable `mcp_server`; beside another `run`, or none, it is `not_here_yet`. It never goes to a program an agent's own
-shell runs, since it would then sit in the agent's environment.
+a usable `mcp_server`; beside another `run`, or none, it is `needs_another`. It never goes to a program an agent's own
+shell runs, since it would then sit in the agent's environment. **A program never starts with some of its keys missing
+and nobody told:** where a connector has more than one, a host hands over each, or says which it can't.
 
 **How a host hands it over.** Never as an argument or in a file. The environment a program starts with is no
 better: on common systems any other program of the same person can read it. So the host sets `env` inside the
@@ -150,7 +161,8 @@ what it asked for.
 ### `connector.run`, `mode: mcp_server`
 
 A server of the [Model Context Protocol](https://modelcontextprotocol.io) that the host starts itself: the program
-`get` names, speaking the protocol on its standard input and output. Agents reach it only through the host.
+`get` names, speaking the protocol on its standard input and output. Without a usable `get` it is `needs_another`.
+Agents reach it only through the host.
 
 | Field | Shape |
 |---|---|
@@ -231,7 +243,7 @@ A check reads a connector from its files' text and reports:
 | `warnings` | What the person should see: `{ field, code }`. |
 | `kind_version` | For a connector: `{ said, reads, newer }`. |
 | `holes` | For a connector: `{ get?, sign_in?, run? }`. `get` and `run` are `{ mode, usable, why?, not_yet? }`; `sign_in` is a list of `{ id, mode, usable, why?, skipped? }` in the connector's order, `id` `null` when it isn't one. |
-| `not_read` | For a connector: each key it declares that this page doesn't name, by path, at most 100. Not a warning, and `ready` doesn't depend on it. |
+| `not_read` | For a connector: each key it declares that this page doesn't name, by path. All of them, since `yes_covers` needs each one; a host shortens the list only where it shows it. Not a warning, and `ready` doesn't depend on it. |
 
 The codes, the secret shapes, the levels' words and every list a check uses are data in
 [`conformance/connector/check.json`](../conformance/connector/check.json). A check runs no program,
@@ -251,9 +263,10 @@ person's choice.
 - **A pin** is a `root_node_id` and a full commit id. An installed connector is read at its pin.
 - **Updating** moves the pin to a later commit of the same `root_node_id`.
 - **Every changed field is listed** before the pin moves (`compare_connector_pins`), each with whether
-  it waits for the person's yes. **Only the logo moves on its own:** the README's `image`, the file it
-  names when that is a PNG, JPEG or WebP directly under `_assets/`, and `connector.profile.logo`. Any other file under
-  `_assets/` waits, since a skill can point to it. Every other change waits, whichever way it goes, because
+  it waits for the person's yes. **Only the logo moves on its own:** the README's `image`, when its new
+  value is a PNG, JPEG or WebP directly under `_assets/` with a plain name (letters, digits, `.`, `_` or `-`); the file it
+  names; and `connector.profile.logo.permission`, when its new value is one of its four words. Removing either does too.
+  Any other value or key there waits, and so does any other file under `_assets/`, since a skill can point to it. Every other change waits, whichever way it goes, because
   agents act on what a connector says. A change of `mode`, or of anything in `get`, `sign_in` or `run`, is
   one of them.
 - **Nothing is left out of the list.** A field is compared by its key path, never by joined text, and a key that isn't
