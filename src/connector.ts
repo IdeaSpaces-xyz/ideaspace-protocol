@@ -507,11 +507,13 @@ export const GET_MODES = ["npm", "download", "found"] as const;
 export const SIGN_IN_MODES = ["key", "own", "browser"] as const;
 export const RUN_MODES = ["mcp_server", "cli", "model"] as const;
 /** The modes this module reads; the others are named, and have no fields yet. */
-export const MODES_READ = { get: ["npm"], sign_in: ["key", "own"], run: ["cli"] } as const;
+export const MODES_READ = { get: ["npm"], sign_in: ["key", "own"], run: ["mcp_server", "cli"] } as const;
 /** The one `connector.run` mode a key goes to: a program the host starts itself. Beside any other, a key is "not usable here yet". */
 export const KEY_GOES_TO = "mcp_server";
 /** Settings of an `own` sign-in that are named and have no shape yet: an entry with one can't be used here yet. */
 export const OWN_RESERVED = ["steps", "code", "terminal"] as const;
+/** The same for an `mcp_server`: `url`, for a server its service runs rather than the host. */
+export const MCP_SERVER_RESERVED = ["url"] as const;
 /** The programs `cli` may name in `credential_helper_for`. */
 export const CREDENTIAL_HELPER_FOR = ["git"] as const;
 
@@ -583,8 +585,18 @@ export interface StatusDeclaration {
   as?: string;
 }
 
+/** One usable `connector.run`. */
+export type RunDeclaration = CliRunDeclaration | McpServerRunDeclaration;
+
+/** `connector.run` with `mode: mcp_server`: the program `get` names, started by the host, which speaks the Model Context Protocol on its standard input and output. */
+export interface McpServerRunDeclaration {
+  mode: "mcp_server";
+  /** What it is started with. */
+  args: string[];
+}
+
 /** `connector.run` with `mode: cli`: a program an agent runs as a command. */
-export interface RunDeclaration {
+export interface CliRunDeclaration {
   mode: "cli";
   status?: StatusDeclaration;
   /** Another program that signs in through this one. Named here; no host acts on it yet. */
@@ -710,9 +722,14 @@ export function readStatusDeclaration(v: unknown): StatusDeclaration | null {
   return out;
 }
 
-/** `connector.run`, typed, or null when it isn't a usable `cli` one. A `cli` with no `status` is usable: its state is never asked. */
+/** `connector.run`, typed, or null when it isn't a usable `mcp_server` or `cli` one. A `cli` with no `status` is usable: its state is never asked. */
 export function readRunDeclaration(v: unknown): RunDeclaration | null {
-  if (!isObj(v) || v.mode !== "cli") return null;
+  if (!isObj(v)) return null;
+  if (v.mode === "mcp_server") {
+    if (MCP_SERVER_RESERVED.some((k) => !absent(v[k])) || !(absent(v.args) || isArgv(v.args, 1))) return null;
+    return { mode: "mcp_server", args: absent(v.args) ? [] : (v.args as string[]) };
+  }
+  if (v.mode !== "cli") return null;
   const status = absent(v.status) ? undefined : readStatusDeclaration(v.status);
   if (status === null) return null;
   if (!absent(v.credential_helper_for) && !oneOf(CREDENTIAL_HELPER_FOR, v.credential_helper_for)) return null;
@@ -765,15 +782,16 @@ export function holesOf(fm: Obj | null): Holes {
       const read = id !== null && first ? usable.get(id) : undefined;
       const report = reportOf(entry.mode, SIGN_IN_MODES, MODES_READ.sign_in, read !== undefined);
       if (entry.mode === "own" && OWN_RESERVED.some((k) => !absent(entry[k]))) report.why = "not_here_yet";
-      // A key goes only to a program the host starts itself, so it needs one.
-      if (read?.mode === "key" && !(isObj(run) && run.mode === KEY_GOES_TO)) Object.assign(report, { usable: false, why: "not_here_yet" });
+      // A key goes only to a program the host starts itself, so it needs one that can be started.
+      if (read?.mode === "key" && readRunDeclaration(run)?.mode !== KEY_GOES_TO) Object.assign(report, { usable: false, why: "not_here_yet" });
       entries.push({ id, ...report, ...(read?.mode === "own" && read.skipped.length ? { skipped: read.skipped } : {}) });
     }
     if (entries.length) out.sign_in = entries;
   }
   if (isObj(run) && isText(run.mode)) {
     const read = readRunDeclaration(run);
-    out.run = { ...reportOf(run.mode, RUN_MODES, MODES_READ.run, read !== null), ...(read?.credential_helper_for ? { not_yet: ["credential_helper_for"] } : {}) };
+    out.run = { ...reportOf(run.mode, RUN_MODES, MODES_READ.run, read !== null), ...(read?.mode === "cli" && read.credential_helper_for ? { not_yet: ["credential_helper_for"] } : {}) };
+    if (run.mode === "mcp_server" && MCP_SERVER_RESERVED.some((k) => !absent(run[k]))) out.run.why = "not_here_yet";
   }
   return out;
 }
@@ -792,6 +810,7 @@ const KNOWN_SIGN_IN: Record<string, { [key: string]: Known }> = {
   own: { login: null, logout: null, options: [{ id: null, flag: null, label: null, default: null }], hosts: null, ...Object.fromEntries(OWN_RESERVED.map((k) => [k, null])) },
 };
 const KNOWN_RUN: Record<string, { [key: string]: Known }> = {
+  mcp_server: { args: null, ...Object.fromEntries(MCP_SERVER_RESERVED.map((k) => [k, null])) },
   cli: { status: { argv: null, not_connected: { exit: null, json: null }, as: null }, credential_helper_for: null },
 };
 const KNOWN_BLOCK: { [key: string]: Known } = { kind_version: null, credential: null, profile: null, custom_fields: null, line: null, get: null, sign_in: null, run: null };

@@ -617,6 +617,7 @@ export {
   GET_MODES as CONNECTOR_GET_MODES,
   SIGN_IN_MODES as CONNECTOR_SIGN_IN_MODES,
   RUN_MODES as CONNECTOR_RUN_MODES,
+  MCP_SERVER_RESERVED as CONNECTOR_MCP_SERVER_RESERVED,
   MODES_READ as CONNECTOR_MODES_READ,
 } from "./connector.js";
 export type {
@@ -637,6 +638,8 @@ export type {
   KeySignInDeclaration,
   OwnSignInDeclaration,
   RunDeclaration,
+  CliRunDeclaration,
+  McpServerRunDeclaration,
   PublisherPolicy,
   StatusDeclaration,
   SignInOption as ConnectorSignInOption,

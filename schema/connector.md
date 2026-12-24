@@ -83,7 +83,7 @@ refused: the connector is still read, and `ready` doesn't depend on it. `why` sa
 | `unknown_mode` | The mode isn't one this page names. |
 | `not_as_declared` | The mode is read here, and its fields aren't as below. |
 
-**This page gives fields to `npm`, `key`, `own` and `cli`.** `download`, `found`, `browser`, `mcp_server`
+**This page gives fields to `npm`, `key`, `own`, `mcp_server` and `cli`.** `download`, `found`, `browser`
 and `model` are named so that a connector can say what it needs; their fields come in later changes to this
 page, and until then they read as `not_here_yet`.
 
@@ -122,7 +122,7 @@ program each time it starts it. The connector says what to ask for, never a valu
 | `shape` | Optional: a regular expression of at most 200 characters, valid by itself, that the **whole** key should match. A key that doesn't is labelled, never refused. |
 
 **A key goes only to a program the host starts itself.** So an entry is usable only when `connector.run` is
-`mcp_server`; beside another `run`, or none, it is `not_here_yet`. It never goes to a program an agent's own
+a usable `mcp_server`; beside another `run`, or none, it is `not_here_yet`. It never goes to a program an agent's own
 shell runs, since it would then sit in the agent's environment.
 
 **How a host hands it over.** Never as an argument or in a file. The environment a program starts with is no
@@ -146,6 +146,31 @@ or a `browser` sign-in is kept by the host.)
 `steps`, `code` and `terminal` are reserved for programs whose sign-in needs more than arguments. They have
 no shape yet, and an entry with any of them is `not_here_yet`, so no host runs a sign-in that would lack
 what it asked for.
+
+### `connector.run`, `mode: mcp_server`
+
+A server of the [Model Context Protocol](https://modelcontextprotocol.io) that the host starts itself: the program
+`get` names, speaking the protocol on its standard input and output. Agents reach it only through the host.
+
+| Field | Shape |
+|---|---|
+| `args` | Optional: the arguments it is started with. |
+
+`url` is reserved for a server its service runs. It has no shape yet, and a declaration with it is `not_here_yet`.
+
+**What each level lets an agent do, by tool.** The host decides which tools an agent sees and which calls it sends on:
+
+- **`none`**: no tool, and the server isn't started for that agent.
+- **`read_only`**: the tools the person allows for reading. They start as the ones the server marks
+  `readOnlyHint: true`. A tool with no such mark counts as changing something.
+- **`read_and_change`**: every tool the person accepted, but those they switched off.
+
+A tool that is off is never listed, and a call to it is refused before the server hears of it. **A choice belongs to
+the tool as it was accepted:** its name and everything an agent reads about it. When any of that changes, the tool is
+off until the person says yes again, and so is a new tool. A mark is the server's word: a host shows it as that,
+and can't check what a tool does or what its arguments let it do.
+
+A server that starts and lists its tools hasn't shown that its service accepts the key. Only a call shows that.
 
 ### `connector.run`, `mode: cli`
 
@@ -177,7 +202,7 @@ what a declaration does:
 | `valid` | how its state is known, and when it is asked | `run.status` |
 | `sign_in` | what happens when the person signs in | the entries of `connector.sign_in` |
 | `held` | who keeps the sign-in | the entry's `mode` |
-| `narrower` | what each level allows, and what holds it | `narrower.levels`, which stays here |
+| `narrower` | what each level allows, and what holds it | `narrower.levels`, which stays here; for an `mcp_server`, by tool (above) |
 
 **Where `connector.sign_in` has entries, each entry's `mode` says who keeps it, and a host shows that:** the
 program for `own`, usable or not, and the host for `key` and `browser` **once that mode is usable there**, and only for

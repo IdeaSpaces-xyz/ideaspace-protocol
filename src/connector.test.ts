@@ -9,6 +9,7 @@ import {
   KEEPER_OF,
   KEY_GOES_TO,
   LOGO_FILE_PATTERN,
+  MCP_SERVER_RESERVED,
   MODES_READ,
   MOVES_ALONE,
   OWN_RESERVED,
@@ -38,6 +39,7 @@ describe("the Connector kind's vectors (conformance/connector)", () => {
     expect(vectors.hole_modes).toEqual({ get: GET_MODES, sign_in: SIGN_IN_MODES, run: RUN_MODES });
     expect(vectors.modes_read).toEqual(MODES_READ);
     expect(vectors.own_reserved).toEqual(OWN_RESERVED);
+    expect(vectors.mcp_server_reserved).toEqual(MCP_SERVER_RESERVED);
     expect(vectors.keeper_of).toEqual(KEEPER_OF);
     expect(vectors.key_goes_to).toBe(KEY_GOES_TO);
     expect(vectors.moves_alone).toEqual(MOVES_ALONE);
@@ -95,7 +97,7 @@ describe("what a host acts on: get, sign_in, run", () => {
   it("reads no other mode, and none by an earlier name", () => {
     for (const mode of [...GET_MODES.filter((m) => m !== "npm"), "npm_official", undefined]) expect(readGetDeclaration({ mode, package: "x" })).toBeNull();
     for (const mode of ["key", "browser", "own_login", undefined]) expect(readSignInDeclaration({ id: "a", mode, login: ["login"] })).toBeNull();
-    for (const mode of ["mcp_server", "model", undefined]) expect(readRunDeclaration({ mode })).toBeNull();
+    for (const mode of ["serve", "model", undefined]) expect(readRunDeclaration({ mode })).toBeNull();
   });
   it("never reads an own sign-in as usable without the reserved setting it asks for", () => {
     const own = { id: "account", mode: "own", login: ["login"] };
@@ -114,6 +116,11 @@ describe("what a host acts on: get, sign_in, run", () => {
     expect(readSignInDeclarations([own("a", "one"), own("a", "two"), { id: "k", mode: "key" }, own("b", "three")]).map((d) => [d.id, d.mode === "own" && d.login[0]])).toEqual([["a", "one"], ["b", "three"]]);
     expect(readSignInDeclarations([{ ...own("a", "one"), login: ["/bin/sh"] }, own("a", "two")])).toEqual([]);
     expect(readSignInDeclarations(own("a", "one"))).toEqual([]);
+  });
+  it("reads an mcp_server with plain arguments or none, and not one its service runs", () => {
+    expect(readRunDeclaration({ mode: "mcp_server" })).toEqual({ mode: "mcp_server", args: [] });
+    expect(readRunDeclaration({ mode: "mcp_server", args: ["--transport", "stdio"], status: { argv: ["x"] } })).toEqual({ mode: "mcp_server", args: ["--transport", "stdio"] });
+    for (const bad of [{ args: [] }, { args: "stdio" }, { args: ["../x"] }, { args: ["a b"] }, { url: "https://mcp.example.com/" }]) expect(readRunDeclaration({ mode: "mcp_server", ...bad }), JSON.stringify(bad)).toBeNull();
   });
   it("reads a cli with or without a status, and Git as the only program that signs in through it", () => {
     expect(readRunDeclaration({ mode: "cli" })).toEqual({ mode: "cli" });

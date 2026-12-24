@@ -3,7 +3,7 @@
   "status": "Proposed",
   "kind": "connector:repo:n_0f751b3a0d17b9028f87f8f3",
   "rules": "../../schema/connector.md",
-  "notes": "check_connector: compare `connector`, `ready`, and these as sets; `kind_version` and `holes` only where a vector gives them. `missing`, `problems` and `warnings` compare as sets; a finding's keys are exactly those given. `files` is every file other than the root Agreement and README, outside .git/. place_to_say: what a host may say about where a token its program keeps is, `cant_tell` unless the told place is declared and known. compare_connector_pins: `changed` in code-unit order of `field`. A README's `image` that matches `logo_file_pattern`, ignoring case, is the one file that moves alone. yes_covers: `kept` is what a check reported when the person said yes, `now` what it reports today for the same files; `waits` in the order get, sign_in, run, then keys. `not_read` compares in order, where a vector gives it. `hole_modes` are the modes the page names, `modes_read` the ones it gives fields to, `own_reserved` the settings of an `own` sign-in that make it not usable here yet. `key_goes_to` is the one `connector.run` mode a key is usable beside. A reader that has fields for a mode or setting listed here as unread skips `usable` and `why` for that entry. `keeper_of` says who keeps what each sign-in mode ends with. Nothing here runs a program, opens a sign-in or sends anything. The secret values are fake (zeros, and AWS's documentation example key).",
+  "notes": "check_connector: compare `connector`, `ready`, and these as sets; `kind_version` and `holes` only where a vector gives them. `missing`, `problems` and `warnings` compare as sets; a finding's keys are exactly those given. `files` is every file other than the root Agreement and README, outside .git/. place_to_say: what a host may say about where a token its program keeps is, `cant_tell` unless the told place is declared and known. compare_connector_pins: `changed` in code-unit order of `field`. A README's `image` that matches `logo_file_pattern`, ignoring case, is the one file that moves alone. yes_covers: `kept` is what a check reported when the person said yes, `now` what it reports today for the same files; `waits` in the order get, sign_in, run, then keys. `not_read` compares in order, where a vector gives it. `hole_modes` are the modes the page names, `modes_read` the ones it gives fields to, `own_reserved` the settings of an `own` sign-in, and `mcp_server_reserved` those of an `mcp_server`, that make it not usable here yet. `key_goes_to` is the one `connector.run` mode a key is usable beside, when that `run` is usable. A reader that has fields for a mode or setting listed here as unread skips `usable` and `why` for that entry. `keeper_of` says who keeps what each sign-in mode ends with. Nothing here runs a program, opens a sign-in or sends anything. The secret values are fake (zeros, and AWS's documentation example key).",
   "credential_steps": [
     "find",
     "valid",
@@ -147,6 +147,9 @@
     "run_cli_not_yet",
     "run_cli_unusable",
     "run_cli_usable",
+    "run_mcp_server",
+    "run_mcp_server_reserved",
+    "run_mcp_server_unusable",
     "sign_in_ids",
     "sign_in_key",
     "sign_in_key_goes_to",
@@ -191,6 +194,7 @@
       "own"
     ],
     "run": [
+      "mcp_server",
       "cli"
     ]
   },
@@ -198,6 +202,9 @@
     "steps",
     "code",
     "terminal"
+  ],
+  "mcp_server_reserved": [
+    "url"
   ],
   "vectors": [
     {
@@ -2585,8 +2592,7 @@
           },
           "run": {
             "mode": "mcp_server",
-            "usable": false,
-            "why": "not_here_yet"
+            "usable": true
           }
         }
       }
@@ -3077,8 +3083,7 @@
           ],
           "run": {
             "mode": "mcp_server",
-            "usable": false,
-            "why": "not_here_yet"
+            "usable": true
           }
         }
       }
@@ -3117,8 +3122,7 @@
           ],
           "run": {
             "mode": "mcp_server",
-            "usable": false,
-            "why": "not_here_yet"
+            "usable": true
           }
         }
       }
@@ -3154,8 +3158,7 @@
           ],
           "run": {
             "mode": "mcp_server",
-            "usable": false,
-            "why": "not_here_yet"
+            "usable": true
           }
         }
       }
@@ -3244,8 +3247,7 @@
           ],
           "run": {
             "mode": "mcp_server",
-            "usable": false,
-            "why": "not_here_yet"
+            "usable": true
           }
         }
       }
@@ -3276,8 +3278,7 @@
           ],
           "run": {
             "mode": "mcp_server",
-            "usable": false,
-            "why": "not_here_yet"
+            "usable": true
           }
         }
       }
@@ -3308,8 +3309,7 @@
           ],
           "run": {
             "mode": "mcp_server",
-            "usable": false,
-            "why": "not_here_yet"
+            "usable": true
           }
         }
       }
@@ -3340,8 +3340,7 @@
           ],
           "run": {
             "mode": "mcp_server",
-            "usable": false,
-            "why": "not_here_yet"
+            "usable": true
           }
         }
       }
@@ -3406,6 +3405,167 @@
             }
           ]
         }
+      }
+    },
+    {
+      "id": "run-mcp-server-with-arguments",
+      "operation": "check_connector",
+      "covers": [
+        "run_mcp_server"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  sign_in:\n    - id: api_key\n      mode: key\n      label: Example API key\n      env: EXAMPLE_API_KEY\n      help: Make one in your dashboard.\n      where_to_get: https://dash.example.com/keys\n      shape: \"[A-Za-z0-9]{16,}\"\n  run:\n    mode: mcp_server\n    args: [--transport, stdio]\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n"
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "holes": {
+          "sign_in": [
+            {
+              "id": "api_key",
+              "mode": "key",
+              "usable": true
+            }
+          ],
+          "run": {
+            "mode": "mcp_server",
+            "usable": true
+          }
+        },
+        "not_read": []
+      }
+    },
+    {
+      "id": "run-mcp-server-with-a-path-is-unusable",
+      "operation": "check_connector",
+      "covers": [
+        "run_mcp_server_unusable"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  sign_in:\n    - id: api_key\n      mode: key\n      label: Example API key\n      env: EXAMPLE_API_KEY\n      help: Make one in your dashboard.\n      where_to_get: https://dash.example.com/keys\n      shape: \"[A-Za-z0-9]{16,}\"\n  run:\n    mode: mcp_server\n    args: [/etc/hosts]\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n"
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "holes": {
+          "sign_in": [
+            {
+              "id": "api_key",
+              "mode": "key",
+              "usable": false,
+              "why": "not_here_yet"
+            }
+          ],
+          "run": {
+            "mode": "mcp_server",
+            "usable": false,
+            "why": "not_as_declared"
+          }
+        }
+      }
+    },
+    {
+      "id": "run-mcp-server-with-no-arguments-in-its-list-is-unusable",
+      "operation": "check_connector",
+      "covers": [
+        "run_mcp_server_unusable"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  sign_in:\n    - id: api_key\n      mode: key\n      label: Example API key\n      env: EXAMPLE_API_KEY\n      help: Make one in your dashboard.\n      where_to_get: https://dash.example.com/keys\n      shape: \"[A-Za-z0-9]{16,}\"\n  run:\n    mode: mcp_server\n    args: []\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n"
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "holes": {
+          "sign_in": [
+            {
+              "id": "api_key",
+              "mode": "key",
+              "usable": false,
+              "why": "not_here_yet"
+            }
+          ],
+          "run": {
+            "mode": "mcp_server",
+            "usable": false,
+            "why": "not_as_declared"
+          }
+        }
+      }
+    },
+    {
+      "id": "run-mcp-server-run-by-its-service-is-not-here-yet",
+      "operation": "check_connector",
+      "covers": [
+        "run_mcp_server_reserved"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  sign_in:\n    - id: api_key\n      mode: key\n      label: Example API key\n      env: EXAMPLE_API_KEY\n      help: Make one in your dashboard.\n      where_to_get: https://dash.example.com/keys\n      shape: \"[A-Za-z0-9]{16,}\"\n  run:\n    mode: mcp_server\n    url: https://mcp.example.com/\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n"
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "holes": {
+          "sign_in": [
+            {
+              "id": "api_key",
+              "mode": "key",
+              "usable": false,
+              "why": "not_here_yet"
+            }
+          ],
+          "run": {
+            "mode": "mcp_server",
+            "usable": false,
+            "why": "not_here_yet"
+          }
+        },
+        "not_read": []
+      }
+    },
+    {
+      "id": "run-mcp-server-key-not-read-is-named",
+      "operation": "check_connector",
+      "covers": [
+        "run_mcp_server"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  sign_in:\n    - id: api_key\n      mode: key\n      label: Example API key\n      env: EXAMPLE_API_KEY\n      help: Make one in your dashboard.\n      where_to_get: https://dash.example.com/keys\n      shape: \"[A-Za-z0-9]{16,}\"\n  run:\n    mode: mcp_server\n    arguments: [stdio]\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n"
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [],
+        "holes": {
+          "sign_in": [
+            {
+              "id": "api_key",
+              "mode": "key",
+              "usable": true
+            }
+          ],
+          "run": {
+            "mode": "mcp_server",
+            "usable": true
+          }
+        },
+        "not_read": [
+          "connector.run.arguments"
+        ]
       }
     },
     {
