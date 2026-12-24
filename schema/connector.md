@@ -180,11 +180,15 @@ what a declaration does:
 | `narrower` | what each level allows, and what holds it | `narrower.levels`, which stays here |
 
 **Where `connector.sign_in` has entries, each entry's `mode` says who keeps it, and a host shows that:** the
-program for `own`, the host for `key` and `browser`, whether or not the mode is usable yet, and "can't tell" for a
-mode this page doesn't name. `held.kept_by` is one value and a list can hold more than it can say, so it may be left
-out; one that disagrees with any entry is a warning (`kept_by_disagrees`). Any `own` entry gives the label
-`kept_outside_the_host` and needs `program`, `places` and `told_by`, whatever `kept_by` says; those three then
-speak only for the `own` entries.
+program for `own`, usable or not, and the host for `key` and `browser` **once that mode is usable there**, and only for
+a sign-in made through it. Until then a host shows "not usable here yet" and never that it keeps anything; a
+`kept_by: own` is then what the builder says of today, and is shown as the builder's word, with the program and the
+place. A mode this page doesn't name is "can't tell".
+
+`held.kept_by` is one value and a list can hold more than it can say, so it may be left out when there are entries. It
+is a warning (`kept_by_disagrees`) when it says `host` beside an `own` entry, or `own` beside a usable `key` or
+`browser` one. An `own` entry, or `kept_by: own`, gives the label `kept_outside_the_host` and needs `program`, `places`
+and `told_by`.
 
 A connector with no declaration is still a connector: a host shows what it says, and can get, sign in to
 and run nothing for it.

@@ -134,6 +134,7 @@
     "get_npm_usable",
     "kept_by_disagrees",
     "kept_by_optional",
+    "kept_by_today",
     "kind_version_invalid",
     "kind_version_newer",
     "kind_version_not_said",
@@ -3089,7 +3090,7 @@
         "kept_by_disagrees"
       ],
       "input": {
-        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  sign_in:\n    - id: api_key\n      mode: key\n      label: Example API key\n      env: EXAMPLE_API_KEY\n      help: Make one in your dashboard.\n      where_to_get: https://dash.example.com/keys\n      shape: \"[A-Za-z0-9]{16,}\"\n  run:\n    mode: mcp_server\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: own\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n"
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  sign_in:\n    - id: api_key\n      mode: key\n      label: Example API key\n      env: EXAMPLE_API_KEY\n      help: Make one in your dashboard.\n      where_to_get: https://dash.example.com/keys\n      shape: \"[A-Za-z0-9]{16,}\"\n  run:\n    mode: mcp_server\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: own\n      program: deploy\n      places:\n        - file\n      told_by:\n        plain: The tool's documentation says where.\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n"
       },
       "expected": {
         "connector": true,
@@ -3100,6 +3101,10 @@
           {
             "field": "connector.credential.held.kept_by",
             "code": "kept_by_disagrees"
+          },
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "kept_outside_the_host"
           }
         ],
         "holes": {
@@ -3108,6 +3113,43 @@
               "id": "api_key",
               "mode": "key",
               "usable": true
+            }
+          ],
+          "run": {
+            "mode": "mcp_server",
+            "usable": false,
+            "why": "not_here_yet"
+          }
+        }
+      }
+    },
+    {
+      "id": "sign-in-browser-not-usable-yet-kept-by-the-program-today",
+      "operation": "check_connector",
+      "covers": [
+        "kept_by_today"
+      ],
+      "input": {
+        "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  sign_in:\n    - id: web\n      mode: browser\n  run:\n    mode: mcp_server\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: own\n      program: deploy\n      places:\n        - file\n      told_by:\n        plain: The tool's documentation says where.\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n"
+      },
+      "expected": {
+        "connector": true,
+        "ready": true,
+        "missing": [],
+        "problems": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "kept_outside_the_host"
+          }
+        ],
+        "holes": {
+          "sign_in": [
+            {
+              "id": "web",
+              "mode": "browser",
+              "usable": false,
+              "why": "not_here_yet"
             }
           ],
           "run": {

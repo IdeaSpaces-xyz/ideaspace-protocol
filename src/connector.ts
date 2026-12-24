@@ -253,18 +253,20 @@ function checkFiles(input: ConnectorFiles): Check {
 export const KEEPER_OF = { key: "host", own: "own", browser: "host" } as const;
 
 /**
- * Who keeps the sign-ins. Where `sign_in` has entries, each one's mode says it, usable here or not, and
- * `kept_by` may be left out; one that disagrees with any entry is a warning. Without an entry whose mode is
- * known, `kept_by` is all there is. The fields about the program that keeps one are needed whenever one does.
+ * Who keeps the sign-ins. An `own` entry's program does, usable here or not. A host keeps a `key` or `browser`
+ * one only once that mode is usable here, so until then `kept_by` is what the builder says of today, and no
+ * disagreement. It may be left out when `sign_in` has entries. The fields about the program that keeps one are
+ * needed whenever one does, by an entry or by `kept_by`.
  */
 function checkHeld(held: Obj, block: Obj, field: string, missing: string[], problems: Finding[], warnings: Finding[]): void {
   const entries: unknown[] = Array.isArray(block.sign_in) ? block.sign_in : [];
-  const keepers = entries.flatMap((e): Array<"host" | "own"> => (isObj(e) && typeof e.mode === "string" && Object.hasOwn(KEEPER_OF, e.mode) ? [KEEPER_OF[e.mode as keyof typeof KEEPER_OF]] : []));
+  const reports = holesOf({ connector: block }).sign_in ?? [];
+  const keepers = reports.flatMap((r): Array<"host" | "own"> => (r.mode === "own" || (r.usable && Object.hasOwn(KEEPER_OF, r.mode)) ? [KEEPER_OF[r.mode as keyof typeof KEEPER_OF]] : []));
   const said = held.kept_by;
   if (absent(said)) { if (!entries.length) missing.push(`${field}.kept_by`); }
   else if (!oneOf(KEPT_BY, said)) problems.push({ field: `${field}.kept_by`, code: "invalid_kept_by" });
   else if (keepers.some((k) => k !== said)) warnings.push({ field: `${field}.kept_by`, code: "kept_by_disagrees" });
-  if (!(keepers.length ? keepers.includes("own") : said === "own")) return;
+  if (!keepers.includes("own") && said !== "own") return;
   warnings.push({ field: `${field}.kept_by`, code: "kept_outside_the_host" });
   if (absent(held.program)) missing.push(`${field}.program`);
   else if (!isText(held.program)) problems.push({ field: `${field}.program`, code: "invalid_type" });

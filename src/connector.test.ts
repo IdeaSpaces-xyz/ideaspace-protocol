@@ -72,15 +72,15 @@ describe("the Connector kind's vectors (conformance/connector)", () => {
 describe("what a host acts on: get, sign_in, run", () => {
   it("reads an npm lockfile as well as pnpm's, and nothing else", () => {
     const decl = {
-      mode: "npm", package: "@brave/brave-search-mcp-server",
-      publisher: { repository: "https://github.com/brave/brave-search-mcp-server", owner_id: 1, repository_id: 2, workflow: ".github/workflows/release.yml", ref: "refs/heads/main" },
+      mode: "npm", package: "@example/notes-server",
+      publisher: { repository: "https://github.com/example/notes-server", owner_id: 1, repository_id: 2, workflow: ".github/workflows/release.yml", ref: "refs/heads/main" },
       lockfile: { path: "package-lock.json", importer: "", format: "npm" },
-      run: { entry: "node_modules/@brave/brave-search-mcp-server/dist/index.js" },
+      run: { entry: "node_modules/@example/notes-server/dist/index.js" },
     };
     expect(readGetDeclaration(decl)).not.toBeNull();
     expect(readGetDeclaration({ ...decl, lockfile: { ...decl.lockfile, format: "yarn" } })).toBeNull();
     expect(readGetDeclaration({ ...decl, lockfile: { ...decl.lockfile, path: "../package-lock.json" } })).toBeNull();
-    expect(readGetDeclaration({ ...decl, publisher: { ...decl.publisher, owner_id: "brave" } })).toBeNull();
+    expect(readGetDeclaration({ ...decl, publisher: { ...decl.publisher, owner_id: "example" } })).toBeNull();
   });
   it("types a status answer and refuses a shell, a nested key and a field named like a secret", () => {
     expect(readStatusDeclaration({ argv: ["whoami", "--json"], not_connected: { exit: 1, json: { loggedIn: false } }, as: "email" }))

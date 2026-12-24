@@ -44,6 +44,7 @@
     "get_npm_usable",
     "kept_by_disagrees",
     "kept_by_optional",
+    "kept_by_today",
     "kind_version_invalid",
     "kind_version_newer",
     "kind_version_not_said",
