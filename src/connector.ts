@@ -229,6 +229,7 @@ function checkFiles(input: ConnectorFiles): Check {
     }
     optionalText(block.line, "connector.line");
     checkHoles(block, missing, problems);
+    checkKeeper(block, warnings);
     if (!absent(block.kind_version) && !(Number.isInteger(block.kind_version) && (block.kind_version as number) >= 1)) wrong("connector.kind_version");
   }
 
@@ -281,6 +282,21 @@ function checkHoles(block: Obj, missing: string[], problems: Finding[]): void {
     else seen.add(entry.id);
     mode(entry, field);
   });
+}
+
+/** Who keeps what a sign-in ends with, by its mode. */
+export const KEEPER_OF = { key: "host", own: "own", browser: "host" } as const;
+
+/**
+ * Where `sign_in` has entries, their modes say who keeps each one, and a host shows that. The one
+ * `held.kept_by` in words can't speak for a mixed list, so only a keeper that no entry has is a warning.
+ */
+function checkKeeper(block: Obj, warnings: Finding[]): void {
+  const cred = isObj(block.credential) ? block.credential : null;
+  const said = cred && isObj(cred.held) ? cred.held.kept_by : undefined;
+  if (!oneOf(KEPT_BY, said) || !Array.isArray(block.sign_in)) return;
+  const keepers = block.sign_in.flatMap((e: unknown) => (isObj(e) && typeof e.mode === "string" && Object.hasOwn(KEEPER_OF, e.mode) ? [KEEPER_OF[e.mode as keyof typeof KEEPER_OF]] : []));
+  if (keepers.length && !keepers.includes(said as "host" | "own")) warnings.push({ field: "connector.credential.held.kept_by", code: "kept_by_disagrees" });
 }
 
 /** What a host may say about where an own-kept token is: a known declared kind, or "can't tell". */

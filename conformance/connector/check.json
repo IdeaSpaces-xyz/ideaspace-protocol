@@ -3,7 +3,7 @@
   "status": "Proposed",
   "kind": "connector:repo:n_0f751b3a0d17b9028f87f8f3",
   "rules": "../../schema/connector.md",
-  "notes": "check_connector: compare `connector`, `ready`, and these as sets; `kind_version` and `holes` only where a vector gives them. `missing`, `problems` and `warnings` compare as sets; a finding's keys are exactly those given. `files` is every file other than the root Agreement and README, outside .git/. place_to_say: what a host may say about where a token its program keeps is, `cant_tell` unless the told place is declared and known. compare_connector_pins: `changed` in code-unit order of `field`. `hole_modes` are the modes the page names, `modes_read` the ones it gives fields to, `own_reserved` the settings of an `own` sign-in that make it not usable here yet. Nothing here runs a program, opens a sign-in or sends anything. The secret values are fake (zeros, and AWS's documentation example key).",
+  "notes": "check_connector: compare `connector`, `ready`, and these as sets; `kind_version` and `holes` only where a vector gives them. `missing`, `problems` and `warnings` compare as sets; a finding's keys are exactly those given. `files` is every file other than the root Agreement and README, outside .git/. place_to_say: what a host may say about where a token its program keeps is, `cant_tell` unless the told place is declared and known. compare_connector_pins: `changed` in code-unit order of `field`. `hole_modes` are the modes the page names, `modes_read` the ones it gives fields to, `own_reserved` the settings of an `own` sign-in that make it not usable here yet. A reader that has fields for a mode or setting listed here as unread skips `usable` and `why` for that entry. `keeper_of` says who keeps what each sign-in mode ends with. Nothing here runs a program, opens a sign-in or sends anything. The secret values are fake (zeros, and AWS's documentation example key).",
   "credential_steps": [
     "find",
     "valid",
@@ -128,6 +128,7 @@
     "get_npm_run_check",
     "get_npm_unusable",
     "get_npm_usable",
+    "kept_by_disagrees",
     "kind_version_invalid",
     "kind_version_newer",
     "kind_version_not_said",
@@ -2258,7 +2259,8 @@
       "covers": [
         "sign_in_own_usable",
         "sign_in_option_skipped",
-        "run_cli_usable"
+        "run_cli_usable",
+        "kept_by_disagrees"
       ],
       "input": {
         "agreement_text": "---\nname: Example Deploy\nsummary: Deploy and run sites with the deploy tool, signed in as you.\nroot_node_id: n_0123456789abcdef01234567\nagreement: connector:repo:n_0f751b3a0d17b9028f87f8f3\nconnector:\n  sign_in:\n    - id: account\n      mode: own\n      login: [login, --device]\n      logout: [logout]\n      hosts: [dash.example.com]\n      options:\n        - id: keyring\n          flag: --use-keyring\n          label: Keep the sign-in in the Keychain\n          default: false\n        - id: no_billing\n          flag: --scopes <every scope but billing>\n          label: Leave out billing\n  run:\n    mode: cli\n    status:\n      argv: [whoami, --json]\n      not_connected:\n        exit: 1\n        json:\n          loggedIn: false\n      as: email\n  credential:\n    kind: the OAuth token of the deploy tool's own browser sign-in\n    find:\n      plain: The host looks for the tool's sign-in and never opens it.\n    valid:\n      plain: The tool's status command says; it runs when the person presses.\n    sign_in:\n      plain: Connect runs the tool's own sign-in; the person approves once in the browser.\n    held:\n      plain: The host keeps the token where only it reads it.\n      kept_by: host\n    narrower:\n      plain: Each agent gets the level the person chose.\n      levels:\n        default: read_and_change\n        enforced_by:\n          none:\n            held: full\n            by: the host refuses every call\n          read_only:\n            held: full\n            by: the host refuses every write\n          read_and_change:\n            held: full\n            by: the service, by the sign-in's scopes\n---\n\n# Example Deploy\n\nHow agents use it.\n",
@@ -2270,7 +2272,12 @@
         "ready": true,
         "missing": [],
         "problems": [],
-        "warnings": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "kept_by_disagrees"
+          }
+        ],
         "holes": {
           "sign_in": [
             {
@@ -2305,7 +2312,12 @@
         "ready": true,
         "missing": [],
         "problems": [],
-        "warnings": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "kept_by_disagrees"
+          }
+        ],
         "holes": {
           "sign_in": [
             {
@@ -2334,7 +2346,12 @@
         "ready": true,
         "missing": [],
         "problems": [],
-        "warnings": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "kept_by_disagrees"
+          }
+        ],
         "holes": {
           "sign_in": [
             {
@@ -2415,7 +2432,12 @@
             "code": "invalid_sign_in_id"
           }
         ],
-        "warnings": [],
+        "warnings": [
+          {
+            "field": "connector.credential.held.kept_by",
+            "code": "kept_by_disagrees"
+          }
+        ],
         "holes": {
           "sign_in": [
             {
@@ -2524,5 +2546,10 @@
         }
       }
     }
-  ]
+  ],
+  "keeper_of": {
+    "key": "host",
+    "own": "own",
+    "browser": "host"
+  }
 }

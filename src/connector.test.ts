@@ -6,6 +6,7 @@ import {
   KIND_VERSION,
   placeToSay,
   GET_MODES,
+  KEEPER_OF,
   MODES_READ,
   OWN_RESERVED,
   readGetDeclaration,
@@ -33,6 +34,7 @@ describe("the Connector kind's vectors (conformance/connector)", () => {
     expect(vectors.hole_modes).toEqual({ get: GET_MODES, sign_in: SIGN_IN_MODES, run: RUN_MODES });
     expect(vectors.modes_read).toEqual(MODES_READ);
     expect(vectors.own_reserved).toEqual(OWN_RESERVED);
+    expect(vectors.keeper_of).toEqual(KEEPER_OF);
   });
 
   for (const v of vectors.vectors) {

@@ -32,7 +32,7 @@ still a valid ideaspace.
 | `summary` | no | Non-empty text when present. |
 | `root_node_id` | yes | `n_` and 12 or 24 lowercase hex digits. |
 | `connector.kind_version` | no | A whole number ≥ 1: the kind version the connector was made for. |
-| `connector.credential` | yes | `kind` (text) and five steps, `find`, `valid`, `sign_in`, `held`, `narrower`, each with a `plain` sentence. `held.kept_by` is `host` or `own`; `narrower.levels` has `enforced_by` for `none`, `read_only` and `read_and_change`, each `{ held: full\|partly\|nothing, by }`, and a `default` among them. |
+| `connector.credential` | yes | `kind` (text) and five steps, `find`, `valid`, `sign_in`, `held`, `narrower`, each with a `plain` sentence. `held.kept_by` is `host` or `own`, and with `own` three more are reported missing: `held.program` (text: the program that keeps it), `held.places` (a list of words for where; the check knows `keychain`, `file`, `encrypted_file` and `environment`, and reads any other as "can't tell") and `held.told_by`, with a `plain` sentence (how the host knows where); `narrower.levels` has `enforced_by` for `none`, `read_only` and `read_and_change`, each `{ held: full\|partly\|nothing, by }`, and a `default` among them. |
 | `connector.profile` | no | `maker`, `program_name`, `offer` (text); `logo.permission` one of `granted`, `not needed`, `not asked`, `refused`. |
 | `connector.custom_fields` | no | Questions with an `id` and a `label`, never answers; an `id` must not name a secret. |
 | `connector.line` | no | The one line an agent is given. |
@@ -51,8 +51,10 @@ three things, and refuses nothing on account of them:
 - `newer`: `said` is greater than `reads`. A host shows it as "made for a newer kind".
 
 Every change to this page that changes what a reader reports raises the version and says, here, how a
-connector moves to it. Giving fields to a mode or a setting this page already names is not such a change:
-a reader that doesn't have them yet says `not_here_yet`, and the connector needs no edit.
+connector moves to it. **One change doesn't:** giving first fields to a mode, or a shape to a setting, that this page
+names and has given none. An older reader still says `not_here_yet`. A newer one says `not_as_declared` until
+the builder adds the fields. A new field on a mode that already has some raises the version, and if ignoring it
+would be unsafe, it comes as a new mode.
 
 ## What a host acts on: `get`, `sign_in`, `run`
 
@@ -144,8 +146,13 @@ what a declaration does:
 | `find` | how the program and its sign-in are found | `get` |
 | `valid` | how its state is known, and when it is asked | `run.status` |
 | `sign_in` | what happens when the person signs in | the entries of `connector.sign_in` |
-| `held` | who keeps the sign-in: `own` for an `own` entry, `host` for `key` and `browser` | the entry's `mode` |
+| `held` | who keeps the sign-in, for a connector with no entries in `connector.sign_in` | the entry's `mode` |
 | `narrower` | what each level allows, and what holds it | `narrower.levels`, which stays here |
+
+**Where `connector.sign_in` has entries, each entry's `mode` says who keeps it, and a host shows that:** the
+program for `own`, the host for `key` and `browser`. `held.kept_by` is one value for the whole connector, so a
+list may hold more than it can say. When it names a keeper that no entry has, the check warns
+(`kept_by_disagrees`).
 
 A connector with no declaration is still a connector: a host shows what it says, and can get, sign in to
 and run nothing for it.
