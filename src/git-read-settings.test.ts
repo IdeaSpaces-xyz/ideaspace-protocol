@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitState, lastCommitTime, pathStatus, recentActivity, stagedIdeaspacePaths } from "./git.js";
 
 const usable = process.platform !== "win32" && spawnSync("git", ["--version"]).status === 0;
@@ -84,6 +84,43 @@ describe.skipIf(!usable)("a folder with settings of its own", () => {
     marked();
     expect(await stagedIdeaspacePaths(dir)).toEqual(["note.md"]);
     expect(marked()).toBe(false);
+  });
+});
+
+/** From 2.54 a folder's settings can name a step themselves. Older Git doesn't know them, so the rows would show nothing. */
+const named = usable && (() => {
+  const [major, minor] = (spawnSync("git", ["--version"], { encoding: "utf8" }).stdout.match(/\d+/g) ?? []).map(Number);
+  return major > 2 || (major === 2 && minor >= 54);
+})();
+
+describe.skipIf(!named)("a folder whose settings name a step", () => {
+  beforeEach(() => {
+    git(dir, "config", "hook.own=one.command", program);
+    git(dir, "config", "hook.own=one.event", "post-index-change");
+    git(dir, "config", "--add", "hook.own=one.event", "reference-transaction");
+    stale();
+  });
+
+  it("the control: plain Git runs it", () => {
+    git(dir, "status", "--porcelain");
+    expect(marked()).toBe(true);
+  });
+  it("one file and the folder are read without it, beside the caller's own settings", async () => {
+    vi.stubEnv("GIT_CONFIG_COUNT", "1");
+    vi.stubEnv("GIT_CONFIG_KEY_0", "core.quotePath");
+    vi.stubEnv("GIT_CONFIG_VALUE_0", "false");
+    try {
+      expect(await pathStatus("note.md", dir)).toMatchObject(unchanged);
+      expect(marked()).toBe(false);
+      stale();
+      expect(await gitState(dir)).toMatchObject({ dirty: false });
+      expect(marked()).toBe(false);
+      stale();
+      expect(await stagedIdeaspacePaths(dir)).toEqual([]);
+      expect(marked()).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 
