@@ -73,18 +73,22 @@ export interface RecentActivity {
 /**
  * Settings every read here starts with, put before the verb, so a read goes the
  * same way in every folder. Only for a read, never for a commit: there the
- * person's own steps run.
+ * person's own steps run. From Git 2.54 a setting can name a step too; the two
+ * `hook.` lines are for those, and {@link namedStepsOff} for the names.
  */
 const READ_SETTINGS: readonly string[] = [
   "-c", "core.fsmonitor=false",
   "-c", "core.hooksPath=/dev/null",
+  "-c", "hook.post-index-change.enabled=false",
+  "-c", "hook.reference-transaction.enabled=false",
   "-c", "log.showSignature=false",
 ];
 
 /**
- * Git answers a read from what the folder holds, without the network, and writes
- * nothing back. Git before 2.44 doesn't know `GIT_NO_LAZY_FETCH`; there, no
- * transport being allowed has the same effect.
+ * Git answers a read from what the folder holds, without the network. Only a
+ * comparison of one file may note its time again in the index. Git before 2.44
+ * doesn't know `GIT_NO_LAZY_FETCH`; there, no transport being allowed has the
+ * same effect.
  */
 const READ_ENVIRONMENT: Readonly<Record<string, string>> = {
   GIT_OPTIONAL_LOCKS: "0",
@@ -98,10 +102,11 @@ const READ_ENVIRONMENT: Readonly<Record<string, string>> = {
 export function runGit(
   repoRoot: string,
   args: string[],
+  settings: Readonly<Record<string, string>> = {},
 ): Promise<{ ok: boolean; out: string; code: number | null }> {
   return new Promise((resolve) => {
     const proc = spawn("git", ["-C", repoRoot, ...READ_SETTINGS, ...args], {
-      env: { ...process.env, ...READ_ENVIRONMENT },
+      env: { ...process.env, ...READ_ENVIRONMENT, ...settings },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let out = "";
@@ -109,6 +114,25 @@ export function runGit(
     proc.on("close", (code) => resolve({ ok: code === 0, out, code }));
     proc.on("error", () => resolve({ ok: false, out: "", code: null }));
   });
+}
+
+/**
+ * The environment for a read that compares with the files on disk: each step
+ * named in the settings is off, by its name, after the settings the caller
+ * already has. Git 2.54 has only the names; later ones also have the events.
+ */
+async function namedStepsOff(repoRoot: string): Promise<Record<string, string>> {
+  const found = await runGit(repoRoot, ["config", "-z", "--name-only", "--get-regexp", "^hook\\..*\\.(command|event)$"]);
+  const names = new Set(found.out.split("\0").filter(Boolean).map((key) => key.slice("hook.".length, key.lastIndexOf("."))));
+  const before = process.env.GIT_CONFIG_COUNT ?? "";
+  let count = /^\d+$/.test(before) ? Number(before) : 0;
+  const settings: Record<string, string> = {};
+  for (const name of names) {
+    settings[`GIT_CONFIG_KEY_${count}`] = `hook.${name}.enabled`;
+    settings[`GIT_CONFIG_VALUE_${count}`] = "false";
+    count += 1;
+  }
+  return names.size ? { ...settings, GIT_CONFIG_COUNT: String(count) } : {};
 }
 
 /**
@@ -144,10 +168,11 @@ export interface PathStatus {
  * git's `-C` context.
  */
 export async function pathStatus(path: string, repoRoot: string): Promise<PathStatus> {
+  const settings = await namedStepsOff(repoRoot);
   const [hash, staged, modified, tracked] = await Promise.all([
     runGit(repoRoot, ["hash-object", "--", path]),
-    runGit(repoRoot, ["diff", "--cached", "--quiet", "--", path]),
-    runGit(repoRoot, ["diff", "--quiet", "--", path]),
+    runGit(repoRoot, ["diff", "--cached", "--quiet", "--", path], settings),
+    runGit(repoRoot, ["diff", "--quiet", "--", path], settings),
     runGit(repoRoot, ["ls-files", "--error-unmatch", "--", path]),
   ]);
   const sha = hash.ok ? hash.out.trim() || null : null;
@@ -489,7 +514,7 @@ export function isIdeaspacePath(path: string): boolean {
 
 /** Staged shared protocol paths, repo-relative, in git's deterministic output order. */
 export async function stagedIdeaspacePaths(repoRoot: string): Promise<string[]> {
-  const result = await runGit(repoRoot, ["diff", "--cached", "--name-only"]);
+  const result = await runGit(repoRoot, ["diff", "--cached", "--name-only"], await namedStepsOff(repoRoot));
   if (!result.ok) return [];
   return result.out.split("\n").map((path) => path.trim()).filter(Boolean).filter(isIdeaspacePath);
 }
@@ -551,7 +576,7 @@ export async function gitState(repoRoot: string): Promise<GitState> {
     }
   }
 
-  const status = await runGit(root, ["status", "--porcelain"]);
+  const status = await runGit(root, ["status", "--porcelain"], await namedStepsOff(root));
   let dirty = false;
   const untrackedInTrackedDirs: string[] = [];
   if (status.ok) {
