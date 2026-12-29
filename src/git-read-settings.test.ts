@@ -2,7 +2,7 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gitState, lastCommitTime, pathStatus, recentActivity, stagedIdeaspacePaths } from "./git.js";
 
@@ -166,6 +166,24 @@ describe.skipIf(!usable)("a copy made without the files' content", () => {
     const { commits, changedFiles } = await recentActivity(copy);
     expect(commits.map((commit) => commit.subject)).toEqual(["moved", "longer", "initial"]);
     expect(changedFiles).toEqual([{ status: "A", path: "moved.md" }, { status: "D", path: "note.md" }]);
+    expect(marked()).toBe(false);
+  });
+  it("an older Git, which doesn't know the setting, reads it the same way", async () => {
+    const real = spawnSync("/bin/sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+    const older = join(tmp, "older");
+    mkdirSync(older);
+    writeFileSync(join(older, "git"), `#!/bin/sh\nunset GIT_NO_LAZY_FETCH\nexec "${real}" "$@"\n`);
+    chmodSync(join(older, "git"), 0o755);
+    git(copy, "config", "protocol.ssh.allow", "always");
+    const path = process.env.PATH;
+    process.env.PATH = [older, path].join(delimiter);
+    try {
+      run(copy, "show", "HEAD:moved.md");
+      expect(marked()).toBe(true); // the control
+      expect((await recentActivity(copy)).commits).toHaveLength(3);
+    } finally {
+      process.env.PATH = path;
+    }
     expect(marked()).toBe(false);
   });
 });
