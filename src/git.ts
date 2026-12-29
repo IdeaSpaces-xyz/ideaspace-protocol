@@ -70,14 +70,33 @@ export interface RecentActivity {
   changedFiles: ChangedFile[];
 }
 
-/** Run a git subcommand; resolves `{ ok, out }`. Never rejects. Shared read
- * primitive — `surface-state.ts` reuses it rather than hand-rolling a copy. */
+/**
+ * Settings every read here starts with, put before the verb, so a read goes the
+ * same way in every folder. Only for a read, never for a commit: there the
+ * person's own steps run.
+ */
+const READ_SETTINGS: readonly string[] = [
+  "-c", "core.fsmonitor=false",
+  "-c", "core.hooksPath=/dev/null",
+  "-c", "log.showSignature=false",
+];
+
+/** Git answers a read from what the folder holds, without the network, and writes nothing back. */
+const READ_ENVIRONMENT: Readonly<Record<string, string>> = {
+  GIT_OPTIONAL_LOCKS: "0",
+  GIT_NO_LAZY_FETCH: "1",
+};
+
+/** Run a git subcommand that only reads; resolves `{ ok, out }`. Never rejects.
+ * Shared read primitive — `surface-state.ts` reuses it rather than hand-rolling
+ * a copy. Never for a commit or any other write (see {@link READ_SETTINGS}). */
 export function runGit(
   repoRoot: string,
   args: string[],
 ): Promise<{ ok: boolean; out: string; code: number | null }> {
   return new Promise((resolve) => {
-    const proc = spawn("git", ["-C", repoRoot, ...args], {
+    const proc = spawn("git", ["-C", repoRoot, ...READ_SETTINGS, ...args], {
+      env: { ...process.env, ...READ_ENVIRONMENT },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let out = "";
@@ -564,12 +583,17 @@ export async function recentActivity(
   limit = DEFAULT_COMMIT_LIMIT,
 ): Promise<RecentActivity> {
   const selector = sinceSha ? [`${sinceSha}..HEAD`] : [`-n`, String(limit)];
-  const res = await runGit(repoRoot, [
+  const log = (...options: string[]) => runGit(repoRoot, [
     "log",
     ...selector,
     "--name-status",
+    ...options,
     `--format=${REC}%H${FS}%s${FS}%cI${FS}%an`,
   ]);
+  let res = await log();
+  // Pairing a rename compares contents, which a copy made without them doesn't
+  // hold. Asked without that, the log needs none: a rename is then D and A.
+  if (!res.ok) res = await log("--no-renames");
   if (!res.ok) return { commits: [], changedFiles: [] };
 
   const commits: CommitInfo[] = [];
