@@ -1,0 +1,5 @@
+State:
+  branch: main
+  remote: no upstream
+  working tree: couldn't tell for 1 file with a filter of this repository
+  captures awaiting commit: 0

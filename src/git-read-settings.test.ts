@@ -4,7 +4,9 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { gitState, lastCommitTime, pathStatus, recentActivity, stagedIdeaspacePaths } from "./git.js";
+import { gitState, lastCommitTime, pathRevision, pathStatus, recentActivity, stagedIdeaspacePaths } from "./git.js";
+import { commitPaths, nodeLocalEffectFileSystem } from "./local-effects-runtime.js";
+import type { LocalGitRunner } from "./local-effects.js";
 
 const usable = process.platform !== "win32" && spawnSync("git", ["--version"]).status === 0;
 
@@ -19,6 +21,11 @@ function git(cwd: string, ...args: string[]): string {
   if (result.status !== 0) throw new Error(result.stderr || `git ${args.join(" ")} failed`);
   return result.stdout.trim();
 }
+/** What a surface gives for its writes: plain Git. */
+const commitRunner: LocalGitRunner = async (root, args) => {
+  const result = run(root, ...args);
+  return { ok: result.status === 0, stdout: result.stdout, stderr: result.stderr, code: result.status };
+};
 /** Whether the folder's own program ran since this was last asked. */
 function marked(): boolean {
   const was = existsSync(marker);
@@ -121,6 +128,181 @@ describe.skipIf(!named)("a folder whose settings name a step", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+});
+
+describe.skipIf(!usable).each(["clean", "process"] as const)("a folder whose own settings name a filter (%s)", (kind) => {
+  let own: string;
+  let before: string | undefined;
+  beforeEach(() => {
+    before = process.env.GIT_CONFIG_GLOBAL;
+    process.env.GIT_CONFIG_GLOBAL = join(tmp, "global");
+    writeFileSync(join(tmp, "global"), "");
+    // A filter that keeps the file in another form, as one that encrypts does.
+    own = join(tmp, "own.sh");
+    writeFileSync(own, `#!/bin/sh\necho ran >> "${marker}"\n${kind === "clean" ? "sed s/plain/kept/" : "exit 1"}\n`);
+    chmodSync(own, 0o755);
+    writeFileSync(join(dir, "other.md"), "# Other\n");
+    writeFileSync(join(dir, "with.md"), "plain 1\n");
+    git(dir, "add", ".");
+    git(dir, "commit", "-q", "-m", "more");
+    writeFileSync(join(dir, ".git", "info", "attributes"), "with.md filter=own=one\n");
+    git(dir, "config", `filter.own=one.${kind}`, own);
+    stale();
+  });
+  afterEach(() => {
+    if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = before;
+  });
+
+  // The same size, so Git has to compare what the file holds.
+  it("the control: plain Git runs it, for one file and for the folder", () => {
+    run(dir, "diff", "--quiet", "--", "with.md");
+    expect(marked()).toBe(true);
+    stale();
+    run(dir, "status", "--porcelain");
+    expect(marked()).toBe(true);
+  });
+  it("the folder's state is read without it, and a file with it is never called changed or unchanged", async () => {
+    writeFileSync(join(dir, "with.md"), "plain 2\n");
+    marked();
+    const index = readFileSync(join(dir, ".git", "index"));
+    const state = await gitState(dir);
+    expect(marked()).toBe(false);
+    expect(state).toMatchObject({ dirty: false, undetermined: ["with.md"] });
+    writeFileSync(join(dir, "other.md"), "# Changed\n");
+    expect(await gitState(dir)).toMatchObject({ dirty: true, undetermined: ["with.md"] });
+    expect(await stagedIdeaspacePaths(dir)).toEqual([]);
+    expect(marked()).toBe(false);
+    expect(readFileSync(join(dir, ".git", "index")).equals(index)).toBe(true);
+  });
+  it("what is staged or gone is still said, and a folder with nothing to tell says nothing", async () => {
+    expect(await gitState(dir)).not.toHaveProperty("undetermined");
+    rmSync(join(dir, "with.md"));
+    const state = await gitState(dir);
+    expect(state.dirty).toBe(true);
+    expect(state).not.toHaveProperty("undetermined");
+    git(dir, "add", "-A");
+    expect((await gitState(dir)).dirty).toBe(true);
+    expect(marked()).toBe(false);
+  });
+  it("one file's comparison is made without it, and its index entry stays as it was", async () => {
+    writeFileSync(join(dir, "with.md"), "plain 2\n");
+    const index = readFileSync(join(dir, ".git", "index"));
+    marked();
+    expect(await pathStatus("with.md", dir)).toMatchObject({
+      inIndex: false, modified: false, undetermined: true, inTracked: true,
+      // Some Git gives no id at all when a process stops before it answers.
+      ...(kind === "clean" ? { exists: true } : {}),
+    });
+    // Once, for the id a commit would give the file; the comparison doesn't run it.
+    const runs = existsSync(marker) ? readFileSync(marker, "utf8").trim().split("\n").length : 0;
+    expect(runs).toBe(1);
+    marked();
+    expect(await pathStatus("note.md", dir)).toEqual({ path: "note.md", ...unchanged, sha: git(dir, "rev-parse", "HEAD:note.md") });
+    writeFileSync(join(dir, "note.md"), "# Changed\n");
+    expect(await pathStatus("note.md", dir)).toMatchObject({ ...unchanged, modified: true });
+    expect(marked()).toBe(false);
+    expect(readFileSync(join(dir, ".git", "index")).equals(index)).toBe(true);
+  });
+  it("a filter from the person's own settings still runs, and its answer counts", async () => {
+    git(dir, "config", "--unset-all", `filter.own=one.${kind}`);
+    git(dir, "config", "--global", "filter.own=one.clean", own);
+    stale();
+    const state = await gitState(dir);
+    expect(marked()).toBe(true);
+    expect(state).not.toHaveProperty("undetermined");
+    writeFileSync(join(dir, "with.md"), "plain 2\n");
+    expect(await gitState(dir)).toMatchObject({ dirty: true });
+  });
+  it("a filter named in a file that the folder's settings include isn't run either", async () => {
+    git(dir, "config", "--unset-all", `filter.own=one.${kind}`);
+    writeFileSync(join(dir, ".git", "more"), `[filter "own=one"]\n\t${kind} = ${own}\n`);
+    git(dir, "config", "include.path", "more");
+    writeFileSync(join(dir, "with.md"), "plain 2\n");
+    marked();
+    expect(await gitState(dir)).toMatchObject({ dirty: false, undetermined: ["with.md"] });
+    expect(marked()).toBe(false);
+  });
+
+  it.each(["extension", "Extension"])("the person's own filter isn't run where the folder names steps for it (%s)", async (word) => {
+    git(dir, "config", "--unset-all", `filter.own=one.${kind}`);
+    git(dir, "config", "--global", "filter.own=one.clean", own);
+    git(dir, "config", `lfs.${word}.one.clean`, "true");
+    writeFileSync(join(dir, "with.md"), "plain 2\n");
+    marked();
+    expect(await gitState(dir)).toMatchObject({ dirty: false, undetermined: ["with.md"] });
+    expect(marked()).toBe(false);
+  });
+
+  it("a Git that can't say where a setting comes from leaves every filter out", async () => {
+    const real = spawnSync("/bin/sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+    const older = join(tmp, "older");
+    mkdirSync(older);
+    writeFileSync(join(older, "git"), `#!/bin/sh\nfor a in "$@"; do [ "$a" = --show-scope ] && exit 129; done\nexec "${real}" "$@"\n`);
+    chmodSync(join(older, "git"), 0o755);
+    writeFileSync(join(dir, "with.md"), "plain 2\n");
+    const path = process.env.PATH;
+    process.env.PATH = [older, path].join(delimiter);
+    try {
+      expect(await gitState(dir)).toMatchObject({ dirty: false, undetermined: ["with.md"] });
+    } finally {
+      process.env.PATH = path;
+    }
+    expect(marked()).toBe(false);
+  });
+  it.runIf(kind === "clean")("a commit still runs it, also right after a read", async () => {
+    writeFileSync(join(dir, "with.md"), "plain 2\n");
+    await gitState(dir);
+    await pathStatus("with.md", dir);
+    const capabilities = { git: commitRunner, filesystem: nodeLocalEffectFileSystem };
+    const read = await pathRevision(dir, "with.md", commitRunner);
+    if (read.status !== "ok") throw new Error(read.message);
+    marked();
+    const made = await commitPaths({
+      operation: "commit_paths", trailers: {}, root: dir, message: "with the filter", paths: [{ path: "with.md", expected_revision: read.revision }],
+      author: { name: "Test", email: "test@example.com" }, committer: { name: "Test", email: "test@example.com" },
+    }, capabilities);
+    expect(made).toMatchObject({ status: "ok" });
+    expect(marked()).toBe(true);
+    expect(git(dir, "show", "HEAD:with.md")).toBe("kept 2");
+  });
+});
+
+describe.skipIf(!usable)("a folder with a submodule", () => {
+  let inner: string;
+  beforeEach(() => {
+    inner = join(dir, "inner");
+    git(tmp, "init", "-q", "-b", "main", inner);
+    git(inner, "config", "user.name", "Test");
+    git(inner, "config", "user.email", "test@example.com");
+    writeFileSync(join(inner, "with.md"), "plain\n");
+    git(inner, "add", ".");
+    git(inner, "commit", "-q", "-m", "inner");
+    spawnSync("git", ["-C", dir, "-c", "advice.addEmbeddedRepo=false", "add", "inner"]);
+    writeFileSync(join(dir, ".gitmodules"), '[submodule "inner"]\n\tpath = inner\n\turl = ./inner\n');
+    git(dir, "add", ".gitmodules");
+    git(dir, "commit", "-q", "-m", "with inner");
+    git(dir, "config", "submodule.inner.ignore", "none");
+    git(dir, "config", "diff.ignoreSubmodules", "none");
+    writeFileSync(join(inner, ".git", "info", "attributes"), "* filter=own\n");
+    git(inner, "config", "filter.own.clean", program);
+    writeFileSync(join(inner, "with.md"), "other\n");
+    marked();
+  });
+
+  it("the control: plain Git looks at the files inside", () => {
+    expect(git(dir, "status", "--porcelain")).toContain("inner");
+    expect(marked()).toBe(true);
+  });
+  it("the commit it is at is read, not the files inside", async () => {
+    expect(await gitState(dir)).toMatchObject({ dirty: false });
+    expect(await pathStatus("inner", dir)).toMatchObject({ modified: false });
+    expect(marked()).toBe(false);
+    git(inner, "config", "--unset", "filter.own.clean");
+    git(inner, "commit", "-q", "-am", "moved on");
+    expect(await gitState(dir)).toMatchObject({ dirty: true });
+    expect(await pathStatus("inner", dir)).toMatchObject({ modified: true });
   });
 });
 
