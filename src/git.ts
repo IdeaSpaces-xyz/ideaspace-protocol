@@ -81,10 +81,15 @@ const READ_SETTINGS: readonly string[] = [
   "-c", "log.showSignature=false",
 ];
 
-/** Git answers a read from what the folder holds, without the network, and writes nothing back. */
+/**
+ * Git answers a read from what the folder holds, without the network, and writes
+ * nothing back. Git before 2.44 doesn't know `GIT_NO_LAZY_FETCH`; there, no
+ * transport being allowed has the same effect.
+ */
 const READ_ENVIRONMENT: Readonly<Record<string, string>> = {
   GIT_OPTIONAL_LOCKS: "0",
   GIT_NO_LAZY_FETCH: "1",
+  GIT_ALLOW_PROTOCOL: "none",
 };
 
 /** Run a git subcommand that only reads; resolves `{ ok, out }`. Never rejects.
