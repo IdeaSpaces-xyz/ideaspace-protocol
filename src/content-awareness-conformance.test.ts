@@ -35,6 +35,10 @@ interface VectorFiles {
   git_staged?: Record<string, string>;
   /** Directories, relative to the vector root ("" is the root), made empty Git roots in order. */
   git_roots?: string[];
+  /** Settings of the repository's own, made after the last commit. */
+  git_settings?: Record<string, string>;
+  /** Files written after that, neither staged nor committed. */
+  git_edited?: Record<string, string>;
   last_sha_commit?: number;
   covers: string[];
 }
@@ -66,6 +70,7 @@ interface Vector extends VectorFiles {
       head: string;
       tail: string;
     };
+    state?: { dirty: boolean; undetermined: string[]; render_fixture: string };
     tail_composition?: {
       handles: string[];
       change: string;
@@ -169,6 +174,8 @@ async function materialize(
       await writeVectorFiles(created, vector.git_staged);
       git(created, ["add", "--", ...Object.keys(vector.git_staged)]);
     }
+    for (const [key, value] of Object.entries(vector.git_settings ?? {})) git(created, ["config", key, value]);
+    if (vector.git_edited) await writeVectorFiles(created, vector.git_edited);
   }
 
   const root = await fs.realpath(created);
@@ -269,6 +276,12 @@ describe("Content awareness conformance manifest", () => {
           await readRenderFixture(vector.expected.placement_render_fixtures.tail, root),
         );
         expect(renderContentAwareness(result)).toBe(`${head}\n\n${tail}`);
+      }
+      if (vector.expected.state) {
+        const { dirty, undetermined, render_fixture } = vector.expected.state;
+        const state = await assembleContentState(root);
+        expect(state.git).toMatchObject({ dirty, undetermined });
+        expect(renderContentState(state)).toBe(await readRenderFixture(render_fixture, root));
       }
       if (vector.expected.tail_composition) {
         const spec = vector.expected.tail_composition;

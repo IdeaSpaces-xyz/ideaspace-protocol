@@ -81,6 +81,12 @@ describe("renderContentState", () => {
     );
   });
 
+  it("says it couldn't tell, never clean, and beside dirty when other files changed", () => {
+    const line = (overrides: Parameters<typeof state>[0]) => renderContentState(state(overrides)).split("\n")[3];
+    expect(line({ undetermined: ["a.md"] })).toBe("  working tree: couldn't tell for 1 file with a filter of this repository");
+    expect(line({ undetermined: ["a.md", "b.md"], dirty: true })).toBe("  working tree: dirty; couldn't tell for 2 files with a filter of this repository");
+  });
+
   it("renders upstream counts, dirtiness, captures, and untracked knowledge", () => {
     expect(
       renderContentState(
