@@ -142,7 +142,7 @@ An `ok` manifest carries:
 | `contract` | Selected agent-context entries with source path, source position, summary, `summary | full` representation, exact-byte revision, head placement, and exact content when full. Legacy `level` remains a deprecated alias for the composition source position. |
 | `skills` | Composed skill handles with name, source path/position, description-first summary, exact-byte revision when readable, summary representation, and head placement. |
 | `activity` | Bounded changed-path facts at tail placement. |
-| `git` | Local branch/head/upstream/dirty/untracked facts at tail placement; absent outside Git. |
+| `git` | Local branch/head/upstream/dirty/undetermined/untracked facts at tail placement; absent outside Git. |
 | `staleDocs` | Raw stale/broken signals at tail placement. |
 | `missingDirection` | Foundation-only ordered subset of `purpose`, `now`. |
 
@@ -182,10 +182,17 @@ one deterministic block:
 State:
   branch: main                     # or: (detached)
   remote: ahead 1, behind 0        # or: no upstream
-  working tree: dirty
+  working tree: dirty              # or: clean, or couldn't tell (below)
   captures awaiting commit: 2
   untracked knowledge files: 1     # only when present
 ```
+
+A read never runs a filter (`clean` or `process`) that the repository's own settings name; one from the
+person's own settings still runs. A tracked file with such a filter that looks different from the index
+is `undetermined`: it is reported as neither changed nor unchanged, and doesn't make the tree dirty.
+`git.undetermined` lists those files and is absent when there are none. The line then says
+`couldn't tell for 2 files with a filter of this repository`, after `dirty; ` when other files changed,
+and never `clean`. Changes inside a submodule aren't part of these facts; the commit it is at is.
 
 `renderContentTail(manifest, { state, handles, change, sections, maxDrift })` composes the volatile
 register every local harness renders after the head, in fixed order: State, caller-owned handles in

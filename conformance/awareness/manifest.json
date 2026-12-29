@@ -32,6 +32,7 @@
     "agreement_reference",
     "tail_composition",
     "state_supersedes_git",
+    "tail_undetermined",
     "change_line_last"
   ],
   "focus_required_coverage": [
@@ -143,6 +144,34 @@
           "change": "Change open: chg_example (this session)",
           "state_render_fixture": "tail-composition-state.txt",
           "render_fixture": "tail-composition-render.txt"
+        }
+      }
+    },
+    {
+      "id": "tail-undetermined-with-the-repository-s-own-filter",
+      "files": {
+        "_agent/agreement.md": "---\nsummary: Agreement summary.\n---\nAGREEMENT_BODY"
+      },
+      "git_commits": [
+        {
+          "message": "seed",
+          "files": {
+            ".gitattributes": "notes/kept.md filter=own\n",
+            "notes/kept.md": "as it was",
+            "notes/plain.md": "as it was"
+          }
+        }
+      ],
+      "git_settings": { "filter.own.clean": "exit 1", "filter.own.required": "true" },
+      "git_edited": { "notes/kept.md": "looks different" },
+      "covers": ["tail_undetermined"],
+      "expected": {
+        "status": "ok",
+        "contract_source": "agreement",
+        "state": {
+          "dirty": false,
+          "undetermined": ["notes/kept.md"],
+          "render_fixture": "tail-undetermined-state.txt"
         }
       }
     },
