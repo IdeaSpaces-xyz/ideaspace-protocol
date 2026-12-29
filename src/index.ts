@@ -124,6 +124,7 @@ export {
   pathRevision,
   isIdeaspacePath,
   stagedIdeaspacePaths,
+  undeterminedNote,
 } from "./git.js";
 export type {
   GitState,

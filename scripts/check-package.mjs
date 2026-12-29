@@ -34,6 +34,7 @@ const expected = [
   "conformance/awareness/placement-tail-render.txt",
   "conformance/awareness/tail-composition-render.txt",
   "conformance/awareness/tail-composition-state.txt",
+  "conformance/awareness/tail-undetermined-state.txt",
   "conformance/content-look/manifest.json",
   "conformance/content-look/paging.json",
   "conformance/content-look/note-full-render.txt",
