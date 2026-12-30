@@ -269,6 +269,59 @@ describe.skipIf(!usable).each(["clean", "process"] as const)("a folder whose own
   });
 });
 
+describe.skipIf(!usable).each(["clean", "process"] as const)("a folder whose settings have names that are hard to read (%s)", (kind) => {
+  beforeEach(() => { vi.stubEnv("GIT_CONFIG_GLOBAL", join(tmp, "global")); writeFileSync(join(tmp, "global"), ""); });
+  afterEach(() => { vi.unstubAllEnvs(); });
+  const config = () => join(dir, ".git", "config");
+  const attributes = () => join(dir, ".git", "info", "attributes");
+
+  it("a name that isn't UTF-8: no file is compared, and of none is said that it's unchanged", async () => {
+    const name = Buffer.from([0x6f, 0xff, 0x6e]);
+    writeFileSync(join(dir, "gone.md"), "# Gone\n");
+    git(dir, "add", ".");
+    git(dir, "commit", "-q", "-m", "more");
+    writeFileSync(config(), Buffer.concat([readFileSync(config()), Buffer.from('[filter "'), name, Buffer.from(`"]\n\t${kind} = ${program}\n`)]));
+    writeFileSync(attributes(), Buffer.concat([Buffer.from("*.md filter="), name, Buffer.from("\n")]));
+    stale();
+    run(dir, "status", "--porcelain");
+    expect(marked()).toBe(true); // the control
+    stale();
+    writeFileSync(join(dir, "new.md"), "# New\n");
+    expect(await gitState(dir)).toMatchObject({ repoRoot: dir, branch: "main", dirty: false, undetermined: ["gone.md", "note.md"], untrackedInTrackedDirs: ["new.md"] });
+    expect(marked()).toBe(false);
+    expect(await pathStatus("note.md", dir)).toMatchObject({ inIndex: false, modified: false, undetermined: true, inTracked: true });
+    expect(await pathStatus("new.md", dir)).not.toHaveProperty("undetermined");
+    marked(); // the file's id is made with it
+    rmSync(join(dir, "gone.md"));
+    expect(await gitState(dir)).toMatchObject({ dirty: true, undetermined: ["note.md"] });
+    expect(await pathStatus("gone.md", dir)).toMatchObject({ modified: true });
+    git(dir, "rm", "-q", "--cached", "gone.md");
+    expect(await gitState(dir)).toMatchObject({ dirty: true, undetermined: ["note.md"] });
+    expect(marked()).toBe(false);
+  });
+
+  it("a long list of names with letters outside ASCII: each is read whole", async () => {
+    const names = Array.from({ length: 600 }, (_, i) => `${"ć".repeat(100)}${1000 + i}`);
+    names.forEach((_, i) => writeFileSync(join(dir, `f${i}.md`), "# F\n"));
+    git(dir, "add", ".");
+    git(dir, "commit", "-q", "-m", "more");
+    const plain = readFileSync(config(), "utf8");
+    // A piece of Git's answer ends where it ends: one byte more or less before it, and it ends inside a letter.
+    for (const first of ["a", "ab"]) {
+      writeFileSync(config(), [plain, ...[first, ...names].map((name) => `[filter "${name}"]\n\t${kind} = ${program}\n`)].join(""));
+      writeFileSync(attributes(), names.map((name, i) => `f${i}.md filter=${name}\n`).join(""));
+      stale();
+      const state = await gitState(dir);
+      expect(marked()).toBe(false);
+      expect(state).toMatchObject({ dirty: false });
+      expect(state).not.toHaveProperty("undetermined");
+    }
+    writeFileSync(join(dir, "f1.md"), "# G\n");
+    expect(await gitState(dir)).toMatchObject({ dirty: false, undetermined: ["f1.md"] });
+    expect(marked()).toBe(false);
+  }, 30_000);
+});
+
 describe.skipIf(!usable)("a folder with a submodule", () => {
   let inner: string;
   beforeEach(() => {

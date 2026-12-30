@@ -46,7 +46,8 @@ export interface GitState {
    * Tracked files whose state isn't known, repo-relative; absent when there are
    * none. They look different from the index, but the repository's own settings
    * name a filter for them, and a read doesn't run it. Neither changed nor
-   * unchanged may be said of them, and they never make the tree `dirty`.
+   * unchanged may be said of them, and they never make the tree `dirty`. Where
+   * such a filter can't be told by its name, these are all tracked files.
    */
   undetermined?: string[];
   /**
@@ -125,9 +126,10 @@ export function runGit(
     });
     proc.stdin?.on("error", () => {}); // Git may stop before it has read it all.
     proc.stdin?.end(input);
-    let out = "";
-    proc.stdout?.on("data", (d: Buffer) => (out += d));
-    proc.on("close", (code) => resolve({ ok: code === 0, out, code }));
+    const out: Buffer[] = [];
+    proc.stdout?.on("data", (d: Buffer) => out.push(d));
+    // Read as text once it's whole: a piece can end inside a letter.
+    proc.on("close", (code) => resolve({ ok: code === 0, out: Buffer.concat(out).toString("utf8"), code }));
     proc.on("error", () => resolve({ ok: false, out: "", code: null }));
   });
 }
@@ -165,16 +167,21 @@ function withSettings(
  * person's own settings isn't among them and still runs, unless the repository
  * names extensions for Git LFS: those are steps that the person's own filter
  * would take, so there every filter counts. It does too with Git before 2.26,
- * which doesn't say where a setting comes from.
+ * which doesn't say where a setting comes from. `null` when they can't all be
+ * told: the settings can't be read, or a name isn't UTF-8 and so can't be given
+ * back to Git. Then nothing on disk may be compared, see {@link notCompared}.
  */
-async function ownFilters(repoRoot: string): Promise<Set<string>> {
+async function ownFilters(repoRoot: string): Promise<Set<string> | null> {
   const pattern = "^(filter\\..*\\.(clean|process)|lfs\\..*)$";
   const isFilter = (key: string) => key.startsWith("filter.");
-  const name = (key: string) => key.slice("filter.".length, key.lastIndexOf("."));
+  const named = (keys: string[]) => {
+    const names = keys.filter(isFilter).map((key) => key.slice("filter.".length, key.lastIndexOf(".")));
+    return names.some((name) => name.includes("\uFFFD")) ? null : new Set(names);
+  };
   const found = await runGit(repoRoot, ["config", "-z", "--show-scope", "--name-only", "--get-regexp", pattern]);
   if (!found.ok && found.code !== 1) {
     const every = await runGit(repoRoot, ["config", "-z", "--name-only", "--get-regexp", pattern]);
-    return new Set(every.out.split("\0").filter(isFilter).map(name));
+    return every.ok || every.code === 1 ? named(every.out.split("\0")) : null;
   }
   const parts = found.out.split("\0");
   const others: string[] = [];
@@ -182,7 +189,7 @@ async function ownFilters(repoRoot: string): Promise<Set<string>> {
   for (let i = 0; i + 1 < parts.length; i += 2) (parts[i] === "local" || parts[i] === "worktree" ? own : others).push(parts[i + 1]);
   // Git LFS reads its settings without regard to case.
   const counted = own.some((key) => /^lfs\.extension\./i.test(key)) ? [...own, ...others] : own;
-  return new Set(counted.filter(isFilter).map(name));
+  return named(counted);
 }
 
 /** Each of these filters off. For a read only: with one off, a commit would keep the file as it is on disk. */
@@ -221,6 +228,24 @@ async function comparedWithout(
     changed: entries.some((entry) => (path === undefined && entry.staged) || (entry.disk !== " " && (entry.disk !== "M" || known.has(entry.path)))),
     undetermined: different.filter((file) => !known.has(file)),
   };
+}
+
+/**
+ * What can be said where a filter can't be switched off by its name: which files
+ * are gone, and what is staged. No file's content is read, so of every other
+ * tracked file it isn't known whether it changed.
+ */
+async function notCompared(repoRoot: string, path?: string): Promise<{ changed: boolean; undetermined: string[] }> {
+  const at = path === undefined ? [] : ["--", path];
+  const files = async (...options: string[]) => (await runGit(repoRoot, ["ls-files", "-z", ...options, ...at])).out.split("\0").filter(Boolean);
+  const [tracked, gone, staged] = await Promise.all([
+    files(),
+    files("--deleted"),
+    // For one path the index's own changes are asked for on their own.
+    path === undefined ? runGit(repoRoot, ["diff", "--cached", "--quiet", "--ignore-submodules=dirty"]) : undefined,
+  ]);
+  const missing = new Set(gone);
+  return { changed: missing.size > 0 || staged?.code === 1, undetermined: tracked.filter((file) => !missing.has(file)) };
 }
 
 /**
@@ -263,10 +288,11 @@ export interface PathStatus {
  */
 export async function pathStatus(path: string, repoRoot: string): Promise<PathStatus> {
   const [steps, filters] = await Promise.all([namedStepsOff(repoRoot), ownFilters(repoRoot)]);
-  const settings = filtersOff(steps, filters);
+  const settings = filters ? filtersOff(steps, filters) : steps;
   // `diff` notes file times again in the index. With a filter off it would note
   // a comparison that wasn't made in full, so there `status` answers instead.
   const onDisk = async () => {
+    if (!filters) return notCompared(repoRoot, path);
     if (filters.size) return comparedWithout(repoRoot, filters, settings, path);
     const compared = await runGit(repoRoot, ["diff", "--quiet", "--ignore-submodules=dirty", "--", path], settings);
     return { changed: compared.code === 1, undetermined: [] };
@@ -680,6 +706,17 @@ export async function gitState(repoRoot: string): Promise<GitState> {
   }
 
   const [steps, filters] = await Promise.all([namedStepsOff(root), ownFilters(root)]);
+  if (!filters) {
+    const [{ changed, undetermined }, untracked] = await Promise.all([
+      notCompared(root),
+      runGit(root, ["ls-files", "--others", "--exclude-standard", "--directory", "--no-empty-directory"]),
+    ]);
+    return {
+      repoRoot: root, headSha, branch, ahead, behind, dirty: changed,
+      ...(undetermined.length ? { undetermined } : {}),
+      untrackedInTrackedDirs: untracked.out.split("\n").filter((path) => path && !path.endsWith("/")),
+    };
+  }
   const settings = filtersOff(steps, filters);
   // Passed on the command, because a setting of the folder can undo a setting.
   const status = await runGit(root, ["status", "--porcelain", "--ignore-submodules=dirty"], settings);
