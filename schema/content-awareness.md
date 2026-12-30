@@ -217,6 +217,8 @@ State:
 A read never runs a filter (`clean` or `process`) that the repository's own settings name; one from the
 person's own settings still runs. A tracked file with such a filter that looks different from the index
 is `undetermined`: it is reported as neither changed nor unchanged, and doesn't make the tree dirty.
+Where such a filter's name can't be given back to Git, because it isn't UTF-8 or the settings can't be
+read, no file is compared and every tracked file that is still there is `undetermined`.
 `git.undetermined` lists those files and is absent when there are none. The line then says
 `couldn't tell for 2 files with a filter of this repository`, after `dirty; ` when other files changed,
 and never `clean`. Changes inside a submodule aren't part of these facts; the commit it is at is.
