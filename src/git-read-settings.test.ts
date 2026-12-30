@@ -57,6 +57,10 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
+/** Git goes by the language it runs in, so these rows set it themselves. Where a machine doesn't have one, Git takes `C`. */
+const LANGUAGES = process.platform === "darwin" ? ["C", "en_US.UTF-8", "ja_JP.SJIS"] : ["C", "C.UTF-8", "en_US.UTF-8"];
+const inEach = <T extends string>(kinds: readonly T[]) => LANGUAGES.flatMap((language) => kinds.map((kind) => [language, kind] as const));
+
 const unchanged = { exists: true, inIndex: false, modified: false, inTracked: true };
 
 describe.skipIf(!usable)("a folder with settings of its own", () => {
@@ -269,8 +273,12 @@ describe.skipIf(!usable).each(["clean", "process"] as const)("a folder whose own
   });
 });
 
-describe.skipIf(!usable).each(["clean", "process"] as const)("a folder whose settings have names that are hard to read (%s)", (kind) => {
-  beforeEach(() => { vi.stubEnv("GIT_CONFIG_GLOBAL", join(tmp, "global")); writeFileSync(join(tmp, "global"), ""); });
+describe.skipIf(!usable).each(inEach(["clean", "process"]))("a folder whose settings have names that are hard to read (%s, %s)", (language, kind) => {
+  beforeEach(() => {
+    vi.stubEnv("LC_ALL", language);
+    vi.stubEnv("GIT_CONFIG_GLOBAL", join(tmp, "global"));
+    writeFileSync(join(tmp, "global"), "");
+  });
   afterEach(() => { vi.unstubAllEnvs(); });
   const config = () => join(dir, ".git", "config");
   const attributes = () => join(dir, ".git", "info", "attributes");
@@ -320,6 +328,103 @@ describe.skipIf(!usable).each(["clean", "process"] as const)("a folder whose set
     expect(await gitState(dir)).toMatchObject({ dirty: false, undetermined: ["f1.md"] });
     expect(marked()).toBe(false);
   }, 30_000);
+});
+
+/** `filter` keeps every file from being compared, `ours` leaves one out, and with neither all are compared as Git does. */
+const SITUATIONS = ["plain", "with a filter of its own", "with a filter whose name isn't UTF-8"] as const;
+function inSituation(situation: (typeof SITUATIONS)[number], attributes: string): void {
+  const name = situation === SITUATIONS[1] ? Buffer.from("own") : situation === SITUATIONS[2] ? Buffer.from([0x6f, 0xff, 0x6e]) : undefined;
+  const config = join(dir, ".git", "config");
+  const filter = join(tmp, "filter.sh");
+  writeFileSync(filter, `#!/bin/sh\necho ran >> "${filtered}"\ncat\n`);
+  chmodSync(filter, 0o755);
+  if (name) writeFileSync(config, Buffer.concat([readFileSync(config), Buffer.from('[filter "'), name, Buffer.from(`"]\n\tclean = ${filter}\n`)]));
+  writeFileSync(join(dir, ".git", "info", "attributes"), Buffer.concat([Buffer.from("*.md "), Buffer.from(attributes), ...(name ? [Buffer.from(" filter="), name] : []), Buffer.from("\n")]));
+}
+/** Where that filter says that it ran, apart from every other program. */
+let filtered: string;
+beforeEach(() => { filtered = join(tmp, "filtered"); });
+/** One file staged, one changed on disk, one that only looks older. */
+function someChanges(): void {
+  for (const file of ["staged.md", "changed.md"]) writeFileSync(join(dir, file), "# One\n");
+  git(dir, "add", ".");
+  git(dir, "commit", "-q", "-m", "more");
+  writeFileSync(join(dir, "staged.md"), "# Two\n");
+  git(dir, "add", "staged.md");
+  writeFileSync(join(dir, "changed.md"), "# Two\n");
+}
+
+describe.skipIf(!usable).each(inEach(SITUATIONS))("a folder that names a program for its diffs (%s, %s)", (language, situation) => {
+  beforeEach(() => {
+    vi.stubEnv("LC_ALL", language);
+    vi.stubEnv("GIT_CONFIG_GLOBAL", join(tmp, "global"));
+    writeFileSync(join(tmp, "global"), "");
+    someChanges();
+  });
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it.each([
+    ["external", ["diff.external"], "-diff"],
+    ["command", ["diff.own.command"], "diff=own"],
+    ["textconv", ["diff.own.textconv"], "diff=own"],
+  ] as const)("%s", async (_, [key], attributes) => {
+    git(dir, "config", key, program);
+    git(dir, "config", "diff.trustExitCode", "true");
+    git(dir, "config", "diff.own.trustExitCode", "true");
+    inSituation(situation, attributes);
+    run(dir, "diff", "--cached", "--quiet");
+    expect(marked()).toBe(true); // the control
+    stale();
+    rmSync(filtered, { force: true });
+    expect(await gitState(dir)).toMatchObject({ dirty: true });
+    expect(await stagedIdeaspacePaths(dir)).toEqual(["staged.md"]);
+    expect(existsSync(filtered)).toBe(false);
+    const [staged, changed] = [await pathStatus("staged.md", dir), await pathStatus("changed.md", dir)];
+    // A file's id is made with its filter, and with nothing else.
+    expect(existsSync(filtered)).toBe(situation !== SITUATIONS[0]);
+    expect(marked()).toBe(false);
+    expect(staged).toMatchObject({ inIndex: true });
+    expect(changed).toMatchObject(situation === SITUATIONS[0] ? { inIndex: false, modified: true } : { inIndex: false, undetermined: true });
+  });
+});
+
+describe.skipIf(!usable).each(inEach(SITUATIONS))("a folder that names a program wherever a setting can (%s, %s)", (language, situation) => {
+  it("is read without any of them", async () => {
+    vi.stubEnv("LC_ALL", language);
+    vi.stubEnv("GIT_CONFIG_GLOBAL", join(tmp, "global"));
+    writeFileSync(join(tmp, "global"), "");
+    try {
+      someChanges();
+      const named = ["core.fsmonitor", "core.editor", "sequence.editor", "core.pager", "pager.log", "pager.diff", "pager.status", "core.askPass", "core.sshCommand", "core.gitProxy", "core.alternateRefsCommand", "credential.helper",
+        "diff.external", "diff.own.command", "diff.own.textconv", "difftool.own.cmd", "mergetool.own.cmd", "merge.own.driver", "gpg.program", "gpg.ssh.program", "gpg.x509.program", "gpg.ssh.defaultKeyCommand",
+        "interactive.diffFilter", "trailer.own.command", "trailer.own.cmd", "uploadpack.packObjectsHook", "remote.origin.uploadpack", "remote.origin.vcs", "browser.own.cmd", "tar.own.command"];
+      for (const key of named) git(dir, "config", key, program);
+      for (const [key, value] of [["diff.trustExitCode", "true"], ["diff.own.trustExitCode", "true"], ["diff.tool", "own"], ["merge.tool", "own"], ["web.browser", "own"], ["log.showSignature", "true"], ["commit.gpgSign", "true"],
+        ["alias.status", `!${program}`], ["alias.diff", `!${program}`], ["remote.origin.url", `ext::${program}`], ["protocol.ext.allow", "always"], ["status.submoduleSummary", "true"], ["core.untrackedCache", "true"]] as const) git(dir, "config", key, value);
+      mkdirSync(join(dir, "steps"));
+      git(dir, "config", "core.hooksPath", join(dir, "steps"));
+      for (const step of ["post-index-change", "reference-transaction", "pre-auto-gc", "post-checkout"]) {
+        writeFileSync(join(dir, "steps", step), `#!/bin/sh\nexec "${program}"\n`);
+        chmodSync(join(dir, "steps", step), 0o755);
+        git(dir, "config", `hook.ć-${step}.command`, program);
+        git(dir, "config", `hook.ć-${step}.event`, step);
+      }
+      inSituation(situation, "diff=own merge=own");
+      stale();
+      run(dir, "status", "--porcelain");
+      expect(marked()).toBe(true); // the control
+      stale();
+      rmSync(filtered, { force: true });
+      expect(await gitState(dir)).toMatchObject({ dirty: true });
+      expect(await stagedIdeaspacePaths(dir)).toEqual(["staged.md"]);
+      expect((await recentActivity(dir)).commits).toHaveLength(2);
+      expect(await lastCommitTime(dir, "note.md")).toBeGreaterThan(0);
+      expect(marked()).toBe(false);
+      expect(existsSync(filtered)).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe.skipIf(!usable)("a folder with a submodule", () => {

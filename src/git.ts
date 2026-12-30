@@ -135,13 +135,29 @@ export function runGit(
 }
 
 /**
+ * The names of all settings Git reads here, and with `--show-scope` where each
+ * is from. They are picked by our own patterns: a search by Git goes by the
+ * language it runs in, and there it passes over a name it can't read.
+ */
+function listSettings(repoRoot: string, ...options: string[]): ReturnType<typeof runGit> {
+  return runGit(repoRoot, ["config", "-z", ...options, "--list", "--name-only"]);
+}
+const NAMES_STEP = /^hook\..*\.(command|event)$/s;
+const NAMES_FILTER = /^filter\..*\.(clean|process)$/s;
+/** Git LFS reads its settings without regard to case. */
+const NAMES_LFS_STEP = /^lfs\.extension\./i;
+
+/** Before the paths of a `diff` that only says whether something differs: Git compares the contents itself, and starts no program that a setting names for it. */
+const PLAIN_DIFF: readonly string[] = ["--no-ext-diff", "--no-textconv"];
+
+/**
  * The environment for a read that compares with the files on disk: each step
  * named in the settings is off, by its name, after the settings the caller
  * already has. Git 2.54 has only the names; later ones also have the events.
  */
 async function namedStepsOff(repoRoot: string): Promise<Record<string, string>> {
-  const found = await runGit(repoRoot, ["config", "-z", "--name-only", "--get-regexp", "^hook\\..*\\.(command|event)$"]);
-  const names = new Set(found.out.split("\0").filter(Boolean).map((key) => key.slice("hook.".length, key.lastIndexOf("."))));
+  const found = await listSettings(repoRoot);
+  const names = new Set(found.out.split("\0").filter((key) => NAMES_STEP.test(key)).map((key) => key.slice("hook.".length, key.lastIndexOf("."))));
   return withSettings({}, [...names].map((name) => [`hook.${name}.enabled`, "false"]));
 }
 
@@ -172,23 +188,20 @@ function withSettings(
  * back to Git. Then nothing on disk may be compared, see {@link notCompared}.
  */
 async function ownFilters(repoRoot: string): Promise<Set<string> | null> {
-  const pattern = "^(filter\\..*\\.(clean|process)|lfs\\..*)$";
-  const isFilter = (key: string) => key.startsWith("filter.");
   const named = (keys: string[]) => {
-    const names = keys.filter(isFilter).map((key) => key.slice("filter.".length, key.lastIndexOf(".")));
+    const names = keys.filter((key) => NAMES_FILTER.test(key)).map((key) => key.slice("filter.".length, key.lastIndexOf(".")));
     return names.some((name) => name.includes("\uFFFD")) ? null : new Set(names);
   };
-  const found = await runGit(repoRoot, ["config", "-z", "--show-scope", "--name-only", "--get-regexp", pattern]);
-  if (!found.ok && found.code !== 1) {
-    const every = await runGit(repoRoot, ["config", "-z", "--name-only", "--get-regexp", pattern]);
-    return every.ok || every.code === 1 ? named(every.out.split("\0")) : null;
+  const found = await listSettings(repoRoot, "--show-scope");
+  if (!found.ok) {
+    const every = await listSettings(repoRoot);
+    return every.ok ? named(every.out.split("\0")) : null;
   }
   const parts = found.out.split("\0");
   const others: string[] = [];
   const own: string[] = [];
   for (let i = 0; i + 1 < parts.length; i += 2) (parts[i] === "local" || parts[i] === "worktree" ? own : others).push(parts[i + 1]);
-  // Git LFS reads its settings without regard to case.
-  const counted = own.some((key) => /^lfs\.extension\./i.test(key)) ? [...own, ...others] : own;
+  const counted = own.some((key) => NAMES_LFS_STEP.test(key)) ? [...own, ...others] : own;
   return named(counted);
 }
 
@@ -242,7 +255,7 @@ async function notCompared(repoRoot: string, path?: string): Promise<{ changed: 
     files(),
     files("--deleted"),
     // For one path the index's own changes are asked for on their own.
-    path === undefined ? runGit(repoRoot, ["diff", "--cached", "--quiet", "--ignore-submodules=dirty"]) : undefined,
+    path === undefined ? runGit(repoRoot, ["diff", "--cached", "--quiet", ...PLAIN_DIFF, "--ignore-submodules=dirty"]) : undefined,
   ]);
   const missing = new Set(gone);
   return { changed: missing.size > 0 || staged?.code === 1, undetermined: tracked.filter((file) => !missing.has(file)) };
@@ -294,12 +307,12 @@ export async function pathStatus(path: string, repoRoot: string): Promise<PathSt
   const onDisk = async () => {
     if (!filters) return notCompared(repoRoot, path);
     if (filters.size) return comparedWithout(repoRoot, filters, settings, path);
-    const compared = await runGit(repoRoot, ["diff", "--quiet", "--ignore-submodules=dirty", "--", path], settings);
+    const compared = await runGit(repoRoot, ["diff", "--quiet", ...PLAIN_DIFF, "--ignore-submodules=dirty", "--", path], settings);
     return { changed: compared.code === 1, undetermined: [] };
   };
   const [hash, staged, disk, tracked] = await Promise.all([
     runGit(repoRoot, ["hash-object", "--", path]),
-    runGit(repoRoot, ["diff", "--cached", "--quiet", "--ignore-submodules=dirty", "--", path], settings),
+    runGit(repoRoot, ["diff", "--cached", "--quiet", ...PLAIN_DIFF, "--ignore-submodules=dirty", "--", path], settings),
     onDisk(),
     runGit(repoRoot, ["ls-files", "--error-unmatch", "--", path]),
   ]);
