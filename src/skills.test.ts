@@ -11,6 +11,7 @@ const EXPECTED = [
   "guide-jobs",
   "guide-story",
   "guide-working",
+  "make-a-page",
   "migrate-to-agreement",
   "purpose-elicitation",
   "repo-context",
@@ -18,7 +19,7 @@ const EXPECTED = [
 ].sort();
 
 describe("listSkills", () => {
-  it("returns the 13 catalog entries, each with a description", async () => {
+  it("returns the 14 catalog entries, each with a description", async () => {
     const skills = await listSkills();
     expect(skills.map((s) => s.name)).toEqual(EXPECTED);
     for (const s of skills) {

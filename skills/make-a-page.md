@@ -73,7 +73,7 @@ map:
 - Everything a page loads is in this folder, by relative path: no fonts, scripts or pictures from the web, no `fetch`, no cookies or browser storage.
 - Every page links to all the others by full file name (`costs.html`, `index.html`) and marks the one you're on. A page links to nothing else on this computer: the sources are linked from the text.
 - A link to a part of a page (`costs.html#paid`) needs that `id` there. Keep the `id` when its heading changes.
-- Show the "as of" date and the keeper on the first page.
+- Show the "as of" date and who keeps it on the first page.
 - It works on a phone and a computer, light and dark, and with a keyboard.
 - Keep every file under 200,000 bytes, since one larger file stops the whole sync to IdeaSpaces. Make pictures smaller, or split the page.
 
