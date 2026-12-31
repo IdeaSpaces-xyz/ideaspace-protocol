@@ -273,6 +273,33 @@ describe("Content look", () => {
     expect(copied(renderContentAwareness(ambient))).toEqual([]);
   });
 
+  // Windows does not allow these characters in a name.
+  it.skipIf(process.platform === "win32")("prints the name of a file or a folder on one line too", async () => {
+    const root = join(tmp, "named");
+    const breaks = ["\n", "\r", "\u0085", "\u2028", "\u2029", "\u000b", "\u000c"];
+    const named = (word: string): string => word + breaks.map((lineBreak) => `${lineBreak}  COPIED`).join("");
+    const folder = join(root, named("beds"));
+    await write(join(root, "_agent", "agreement.md"), "---\nname: Terms\nsummary: The terms.\n---\n# Terms");
+    await write(join(root, "_agent", `${named("plan")}.md`), "---\nname: Plan\nsummary: A plan.\n---\n# Plan");
+    await write(join(folder, "_agent", `${named("rota")}.md`), "---\nname: Rota\nsummary: A rota.\n---\n# Rota");
+    await write(join(folder, `${named("a")}.md`), "---\nname: A\nsummary: A Note.\n---\n# A");
+    const copied = (text: string): string[] => text.split(/[\n\r\u0085\u2028\u2029\u000b\u000c]/).filter((line) => /^ {0,3}COPIED/.test(line));
+
+    for (const position of [root, folder, join(folder, `${named("a")}.md`)]) {
+      for (const agreement of ["summary", "full"] as const) {
+        const looked = ok(await assembleContentLook({ position, depth: "children", agreement }));
+        for (const frame of ["full", "short"] as const) expect(copied(renderContentLook(looked, { frame }))).toEqual([]);
+      }
+    }
+    for (const position of [root, folder]) {
+      const ambient = await assembleContentAwareness({ position });
+      expect(ambient.status).toBe("ok");
+      const text = renderContentAwareness(ambient);
+      expect(text).toContain("plan");
+      expect(copied(text)).toEqual([]);
+    }
+  });
+
   it("leaves an ordinary name as it is: spaces, accents, emoji and right-to-left text", async () => {
     const root = await agreementRoot();
     const name = "Ābols  un 👩‍🌾 שלום";

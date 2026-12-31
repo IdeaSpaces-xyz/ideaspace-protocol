@@ -1622,7 +1622,7 @@ function renderContract(
     lines.push(`  Couldn't read ${displayPath(level.path, levelBase)} (${level.code}). Look at it to see why.`);
   }
   for (const entry of entries) {
-    const name = `${entry.name}${levelAnnotation(entry.level, levelBase)}`;
+    const name = `${printedLine(entry.name)}${levelAnnotation(entry.level, levelBase)}`;
     if (entry.representation === "full" && entry.content !== undefined) {
       lines.push(`  ${name} [full]:`);
       for (const line of printedLines(entry.content)) lines.push(`    ${line}`);
