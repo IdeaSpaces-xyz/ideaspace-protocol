@@ -61,7 +61,7 @@ map:
 - `kept_by` is the one who keeps it true: the person who asked, unless they name someone. `as_of` is the date of the newest thing in it, not the day you made the page. Say both in the text as well. Give a single fact its own date only where it is older and a reader could be misled.
 - `map` is where an agent goes next: what this was made from, and each page's text. `root_node_id` is in the header of the repository's `_agent/agreement.md`, and `position` is the path from the repository's top. If there is no such id, leave `map` out and link the sources in the text. Never make an id up.
 
-**2. Make each page from its text.** Design it for the person who will read it. It may leave things out or show them as a picture. It may not say anything its text doesn't.
+**2. Make each page from its text.** Design it for the person who will read it. It may leave things out or show them as a picture. It may not say anything its text doesn't. If a script makes the page, it reads the `.md`. Never make both from a third file: a correction in the text would be lost at the next build.
 
 - It speaks to its reader: nothing about notes, checks or how it was made.
 - Write the words and numbers into the HTML. A script may open, sort or draw, but the page must say the same without it.
@@ -83,6 +83,7 @@ map:
 - **The person changed the text themselves?** Read what changed, then go on from step 2.
 - **A page says something its text doesn't?** The text is right. If the page looks newer, ask before you drop what it says.
 - **The person wants it to look different?** Change the page only.
+- **A script makes the text from another file?** A `source/` folder, the page's first lines or `_agent/agreement.md` may say so. Change that file and build again, or your change is lost. Tell the person, and offer to make the text the source from now on.
 - **Pages with no text?** Write the text from them first.
 - **What it was made from now says something else?** Leave that file alone, tell the person, and offer to change it.
 
