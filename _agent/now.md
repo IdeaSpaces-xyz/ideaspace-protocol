@@ -6,7 +6,7 @@ summary: "v0.40.0 (Agreements load by folders): every Agreement on the path from
 
 ## After v0.40.0, not released
 
-- **A fourteenth skill, `make-a-page`.** It tells an agent how to make and change a board, pages that people
+- **A fourteenth skill, `make-a-board`.** It tells an agent how to make and change a board, pages that people
   open in a browser: the text first, each page from its own text, and nothing sent or shared unless the person
   asks. It is guidance, like `writing`: no spec text, no schema and no case. A host that lists the
   catalog shows one more skill.

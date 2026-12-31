@@ -1,5 +1,5 @@
 ---
-name: make-a-page
+name: make-a-board
 description: >
   Make or change a board: pages that people open in a browser, one or many,
   such as a site, a dashboard or a report to show someone. Use when the person
@@ -8,9 +8,11 @@ description: >
   are made from it. It all stays on this computer.
 ---
 
-# Make a page
+# Make a board
 
 Pages about one subject, with their text, are a **board**. Call it that. People open the pages. Agents read the text beside them. Both say the same, and where they differ, **the text is right and the page is out of date.**
+
+A website or app that already has its own way of working isn't a board: follow that instead.
 
 ## The folder
 
@@ -25,7 +27,7 @@ boards/<short-name>/
   style.css      shared by all the pages
 ```
 
-- **Where:** in `boards/` in the folder you're working in, unless the person names a place. Never in `_local/`, a temporary folder, or a folder whose name starts with `.` or `_`: those are left out when the work is shared or shown.
+- **Where:** in `boards/` in the folder you're working in, unless the person names a place. Never in `_local/` or a temporary folder: those stay behind when the work is shared, `_local/` only where Git ignores it. Nor in any other folder whose name starts with `.` or `_`: pages there may not be shown, but the files can still be shared.
 - **Look first,** in `boards/` and in `artifacts/`, the older name. If the subject is there, work in that folder and leave it where it is. Don't start a second one.
 
 ## Make one

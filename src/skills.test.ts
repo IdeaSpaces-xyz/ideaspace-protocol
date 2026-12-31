@@ -11,7 +11,7 @@ const EXPECTED = [
   "guide-jobs",
   "guide-story",
   "guide-working",
-  "make-a-page",
+  "make-a-board",
   "migrate-to-agreement",
   "purpose-elicitation",
   "repo-context",
