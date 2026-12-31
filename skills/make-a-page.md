@@ -32,7 +32,7 @@ artifacts/<short-name>/
 
 **1. Write the text.** Read what the person pointed to, then write every `.md` before any `.html`.
 
-- `README.md` answers "where does this stand?" alone, and links every page and its text: `[Costs](costs.html), [as text](costs.md)`.
+- `README.md` answers "where does this stand?" alone, and links every page and its text: `[Costs](costs.html), [as text](costs.md)`. It also says, and no page does: "If a page and its text disagree, the text is right."
 - Each `.md` holds everything its page will say: every number, date, name and caveat, also what a picture or chart shows.
 - Say what isn't known, and where two sources disagree, in the reader's words: "no date is set yet", not "the notes don't give a date". Don't fill a gap with a guess.
 - Leave out what is private or isn't for these readers, from the text too: whoever opens the pages can get the text. Tell the person what you left out. Don't write on a page that something was left out.
@@ -95,7 +95,7 @@ map:
 
 ## Check before you answer
 
-- Every `.html` has its `.md`, and `README.md` links them all.
+- Every `.html` has its `.md`. `README.md` links them all and says that the text is right.
 - Every link, also to a part of a page, and every loaded file is there.
 - Go through each page's numbers, dates and names: each is in its text, and says the same.
 - After a change, search for the old fact again. What's left should be history on purpose.
