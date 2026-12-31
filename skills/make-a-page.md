@@ -96,6 +96,6 @@ map:
 
 ## Tell the person
 
-A link to `index.html`, what to check before anyone else sees it, and anything private that's in it. Say that it's only on this computer.
+A link to `index.html`, what to check before anyone else sees it, and anything private that's in it. Say that it's only on this computer. If the folder it's in is already synced or shared (a Git remote is a sign), say that too: the pages go along with the next sync, to everyone who can read that folder.
 
-**Don't send, share, publish or commit it** unless the person asks. Sharing works as for any folder, and whoever is let in can read the text as well as the pages.
+**Don't send, share, publish or commit it** unless the person asks. When they ask you to save it, save each text together with its page: that is how a reader later sees which page is older than its text. Sharing works as for any folder, and whoever is let in can read the text as well as the pages.
