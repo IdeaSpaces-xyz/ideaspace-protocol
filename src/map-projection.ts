@@ -7,6 +7,7 @@ import type {
   MapMember,
   MapPositionMember,
 } from "./maps.js";
+import { printedLine } from "./printed-text.js";
 
 /** Presentation-only facts retained beside a projected tree member. */
 export interface ContentTreeMemberPresentation {
@@ -222,13 +223,13 @@ export function renderContentTreeProjection(
     closeThrough(entry.presentation.level);
     const indent = "  ".repeat(entry.presentation.level);
     const disclosure = entry.member.disclosure;
-    const name = disclosure?.name ?? entry.member.position;
+    const name = printedLine(disclosure?.name ?? entry.member.position);
     const base = entry.presentation.kind === "directory"
       ? counts && entry.presentation.markdownFiles
         ? `${indent}${name}/ (${entry.presentation.markdownFiles})`
         : `${indent}${name}/`
       : `${indent}${name}`;
-    lines.push(disclosure?.summary ? `${base} — ${disclosure.summary}` : base);
+    lines.push(disclosure?.summary ? `${base} — ${printedLine(disclosure.summary)}` : base);
     if (entry.presentation.kind === "directory") {
       openDirectories.push(entry.presentation);
     }

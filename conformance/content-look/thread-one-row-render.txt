@@ -1,0 +1,27 @@
+Focus:
+  target: _threads/garden
+  space root: .
+  contract source: agreement
+  contract role: reference — read, never composed
+
+Agent context:
+  agreement — Reference terms for the Content look fixture.
+    summary only — read _agent/agreement.md in full before writing here
+
+Look:
+  position: _threads/garden
+  kind: directory
+  depth: full
+  revision: sha256:e16a98c6f77333d8450ba7274946c547e31e70a56116fba7366f49b19d31527d
+  placement: history
+  name: Garden
+  summary: What to plant.
+
+Surface:
+    # Garden
+    
+    Plans for spring.
+
+Children:
+  showing 1 of 1 (older)
+  _threads/garden/2026-12-30T10-00-00-000Z-beans.md [msg_00000001-fixture · post · Ada   summary: Peas first.] — Beans   _threads/garden/peas.md [msg_00000002-fixture · post · Bo] — Peas — Beans first.   _threads/garden/corn.md [msg_00000003-fixture · post · Bo] — Corn

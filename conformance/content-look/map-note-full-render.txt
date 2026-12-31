@@ -20,9 +20,9 @@ Look:
   map: 1 member, 0 roots
 
 Surface:
-  # Legend
-  
-  The file is opaque; this Map says what it is and where it came from.
+    # Legend
+    
+    The file is opaque; this Map says what it is and where it came from.
 
 Map:
   https://example.org/source (name) Where the data came from

@@ -29,6 +29,7 @@ import {
 } from "./maps.js";
 import { classifyRepositoryPath } from "./repository-path.js";
 import { readRepositoryImage } from "./repository-image.js";
+import { printedLine, printedLines } from "./printed-text.js";
 import { parseAbout, readMapFromOthers } from "./map-about.js";
 import type { RepositoryImageMediaType, RepositoryImageProblemCode } from "./assets.js";
 import type { ContentRepresentation, ContractSource } from "./agreement.js";
@@ -396,7 +397,7 @@ function nearestTerms<T extends { name: string }>(contract: T[]): T | undefined 
  */
 export function renderContentLook(result: ContentLookResult, opts: RenderContentLookOpts = {}): string {
   if ("postId" in result) {
-    return `Look: ${result.position}\n  post: ${result.postId}\n  status: ${result.status} — ${result.reason}`;
+    return `Look: ${printedLine(result.position)}\n  post: ${printedLine(result.postId)}\n  status: ${result.status} — ${printedLine(result.reason)}`;
   }
   if (result.status !== "ok") {
     return renderContentFocus({ ...result, kind: "content-focus" });
@@ -418,7 +419,7 @@ function renderShortFrame(reference: ContentFocusManifest, omitted: ContentLookO
   const nearest = reference.contract[0];
   const agreement = nearest?.name === "agreement";
   if (nearest) {
-    const where = relative(reference.spaceRoot, nearest.path).split(sep).join("/");
+    const where = printedLine(relative(reference.spaceRoot, nearest.path).split(sep).join("/"));
     // Asked for in full and not printed here: say so, or the reader is told to read what it believes it already has.
     if (nearest.representation === "full") lines.push(`Loaded in full, not printed at this frame: ${where}. Look at it to read it.`);
     else lines.push(`Terms here (reference, not yours): ${where}${agreement ? " — read it in full before writing here." : "."}`);
@@ -796,7 +797,7 @@ function renderMapMember(member: MapMember, roots: MapBlock["roots"]): string {
   const depth = typeof member.depth === "string" ? ` (${member.depth})` : "";
   const name = nonEmptyString(member.name) ?? nonEmptyString(member.disclosure?.name);
   const summary = nonEmptyString(member.summary) ?? nonEmptyString(member.disclosure?.summary);
-  return `  ${where}${depth}${name ? ` ${name}` : ""}${summary ? ` — ${summary}` : ""}`;
+  return `  ${printedLine(`${where}${depth}${name ? ` ${name}` : ""}${summary ? ` — ${summary}` : ""}`)}`;
 }
 
 async function readDirectoryReadme(
@@ -826,29 +827,31 @@ function renderPostHandle(post: ContentLookPostHandle): string {
 }
 
 function renderTarget(target: ContentLookTarget, opts: { placement?: boolean } = {}): string {
+  // Every row that carries authored text goes through `row`: one line, two spaces in. The Surface is four in.
+  const row = (text: string) => `  ${printedLine(text)}`;
   const lines = [
     "Look:",
-    `  position: ${target.position}`,
+    row(`position: ${target.position}`),
     `  kind: ${target.kind}`,
     `  depth: ${target.depth}`,
     `  revision: ${target.revision}`,
     ...(opts.placement === false ? [] : ["  placement: history"]),
-    `  name: ${target.name}`,
+    row(`name: ${target.name}`),
   ];
-  if (target.post) lines.push(`  post: ${renderPostHandle(target.post)}`);
-  if ("summary" in target) lines.push(`  summary: ${target.summary ?? "(none)"}`);
-  if (target.image?.status === "ok") lines.push(`  image: ${target.image.path} (${target.image.mediaType})`);
-  else if (target.image) lines.push(`  image: not shown (${target.image.code}): ${target.image.message}`);
-  if (target.about) lines.push(`  about: ${target.about.join(", ")}`);
+  if (target.post) lines.push(row(`post: ${renderPostHandle(target.post)}`));
+  if ("summary" in target) lines.push(row(`summary: ${target.summary ?? "(none)"}`));
+  if (target.image?.status === "ok") lines.push(row(`image: ${target.image.path} (${target.image.mediaType})`));
+  else if (target.image) lines.push(row(`image: not shown (${target.image.code}): ${target.image.message}`));
+  if (target.about) lines.push(row(`about: ${target.about.join(", ")}`));
   if (target.map) lines.push(`  map: ${target.map.members} ${target.map.members === 1 ? "member" : "members"}, ${target.map.roots} ${target.map.roots === 1 ? "root" : "roots"}${target.map.by_others ? ", by others" : ""}`);
   if (target.warnings?.length) {
     lines.push("", "Warnings:");
-    for (const warning of target.warnings) lines.push(`  ${warning.post}: ${warning.field}: ${warning.warning}`);
+    for (const warning of target.warnings) lines.push(row(`${warning.post}: ${warning.field}: ${warning.warning}`));
   }
   if ("surface" in target) {
     lines.push("", "Surface:");
     if (target.surface === null) lines.push("  (none)");
-    else for (const line of (target.surface ?? "").trimEnd().split("\n")) lines.push(`  ${line}`);
+    else for (const line of printedLines(target.surface ?? "")) lines.push(`    ${line}`);
   }
   if (target.children) {
     lines.push("", "Children:");
@@ -857,7 +860,7 @@ function renderTarget(target: ContentLookTarget, opts: { placement?: boolean } =
     for (const child of target.children) {
       if (child.kind === "section") {
         const duplicate = child.occurrence > 1 ? `, occurrence ${child.occurrence}` : "";
-        lines.push(`  ${"#".repeat(child.level)} ${child.name} (line ${child.line}${duplicate})`);
+        lines.push(row(`${"#".repeat(child.level)} ${child.name} (line ${child.line}${duplicate})`));
       } else {
         const suffix = child.kind === "directory" ? "/" : "";
         const post = child.post ? ` [${renderPostHandle(child.post)}]` : "";
@@ -866,11 +869,11 @@ function renderTarget(target: ContentLookTarget, opts: { placement?: boolean } =
         const own = basename(child.position);
         const named = child.name !== own && child.name !== basename(own, ".md") && child.name !== child.post?.id ? child.name : undefined;
         const label = [named, child.summary !== named ? child.summary : undefined].filter(Boolean).join(" — ");
-        lines.push(`  ${child.position}${suffix}${post}${label ? ` — ${label}` : ""}`);
+        lines.push(row(`${child.position}${suffix}${post}${label ? ` — ${label}` : ""}`));
       }
     }
     if (target.omittedChildren) lines.push(`  … and ${target.omittedChildren} more`);
-    if (target.page?.nextCursor) lines.push(`  next cursor: ${target.page.nextCursor}`);
+    if (target.page?.nextCursor) lines.push(row(`next cursor: ${target.page.nextCursor}`));
   }
   if (target.map?.block) {
     lines.push("", "Map:");

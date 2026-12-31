@@ -4,6 +4,16 @@ summary: "v0.40.0 (Agreements load by folders): every Agreement on the path from
 ---
 # Now
 
+## After v0.40.0, not released
+
+- **The renderers print each row on one line, and a text four spaces in.** A name, a summary, an
+  author, a path or an address with a line break in it used to spread over several lines. The rule is
+  "Rows and text" in `schema/content-look.md`, and it holds for the folder tree and the ambient frame
+  too. Results keep every value as authored, and no revision changes.
+- **What a host that passed before now fails.** The three render fixtures of Content look print the
+  Surface four spaces in, not two, so the cases are now `ideaspaces-content-look/v2`, with two new
+  tags, `one_line_rows` and `indented_surface`.
+
 ## v0.40.0
 
 Agreements load by folders: the human's four rules of 2026-12-22 ("Simpler it is", and "1B 2A"), as
