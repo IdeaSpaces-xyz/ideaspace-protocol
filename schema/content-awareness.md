@@ -246,6 +246,9 @@ local diagnostic walk to leaves with summary handles, not ambient awareness and 
 
 ## Canonical sections
 
+An entry's name, summary, headings and path each print on one line, by the rule in
+[`content-look.md`](content-look.md#rendering) ("Rows and text").
+
 Rendering keeps this fixed order:
 
 1. `position`
@@ -260,7 +263,7 @@ Rendering keeps this fixed order:
 
 A caller may select a subset without reordering it, select ambient `head | tail` placement, or apply
 both filters as an intersection. Empty sections disappear. Full contract entries render their
-complete bytes inside the contract section; Foundation summary rendering remains unchanged.
+complete text inside the contract section, each line four spaces in; Foundation summary rendering remains unchanged.
 Selection diagnostics render actionable text without rendering either candidate.
 
 ## Compatibility and conformance

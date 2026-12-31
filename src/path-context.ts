@@ -7,6 +7,7 @@ import {
   type SpaceContract,
 } from "./space.js";
 import { stripFrontmatter, extractSummary } from "./frontmatter.js";
+import { printedLine } from "./printed-text.js";
 
 /**
  * `walkPathContext` — the single root → cwd walk.
@@ -100,11 +101,11 @@ export function renderPosition({ pos, base, repoRoot, spaceRoot: selectedRoot, c
   const legacyRoot = spaceRootLevel(ctx);
   const branch = currentBranchLevel(ctx);
   const lines = ["Position:"];
-  if (repoRoot) lines.push(`  repo: ${repoRoot}`);
-  lines.push(`  cwd: ${relative(base, pos) || "."}`);
-  if (selectedRoot) lines.push(`  space root: ${relative(base, selectedRoot) || "."}`);
-  else if (legacyRoot) lines.push(`  space root: ${legacyRoot.path || "."}`);
-  if (branch) lines.push(`  active _agent: ${branch.path || "."}`);
+  if (repoRoot) lines.push(`  repo: ${printedLine(repoRoot)}`);
+  lines.push(`  cwd: ${printedLine(relative(base, pos)) || "."}`);
+  if (selectedRoot) lines.push(`  space root: ${printedLine(relative(base, selectedRoot)) || "."}`);
+  else if (legacyRoot) lines.push(`  space root: ${printedLine(legacyRoot.path) || "."}`);
+  if (branch) lines.push(`  active _agent: ${printedLine(branch.path) || "."}`);
   return lines.join("\n");
 }
 

@@ -76,7 +76,7 @@ afterAll(async () => {
 
 describe("Content look conformance vectors", () => {
   it("declare every required behavior", () => {
-    expect(manifest.format).toBe("ideaspaces-content-look/v1");
+    expect(manifest.format).toBe("ideaspaces-content-look/v2");
     const covered = new Set(manifest.vectors.flatMap((vector) => vector.covers));
     for (const required of manifest.required_coverage) expect(covered.has(required)).toBe(true);
   });

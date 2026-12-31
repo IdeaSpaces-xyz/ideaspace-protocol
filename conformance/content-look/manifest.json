@@ -1,5 +1,5 @@
 {
-  "format": "ideaspaces-content-look/v1",
+  "format": "ideaspaces-content-look/v2",
   "fixture": "../reference-look",
   "paging_vectors": "paging.json",
   "required_coverage": [
@@ -22,7 +22,9 @@
     "reference_agreement_full",
     "about_links",
     "carried_map",
-    "carried_map_block"
+    "carried_map_block",
+    "one_line_rows",
+    "indented_surface"
   ],
   "vectors": [
     {
@@ -139,6 +141,37 @@
         "absent": ["children"],
         "reference_representations": ["summary"],
         "render_fixture": "note-short-render.txt"
+      }
+    },
+    {
+      "id": "thread-one-row-per-post",
+      "target": "_threads/garden",
+      "depth": "full",
+      "contract_source": "agreement",
+      "covers": ["one_line_rows", "indented_surface", "deterministic_render"],
+      "expected": {
+        "status": "ok",
+        "kind": "directory",
+        "position": "_threads/garden",
+        "name": "Garden",
+        "summary": "What to plant.",
+        "child_names": ["Beans\n  _threads/garden/peas.md [msg_00000002-fixture · post · Bo] — Peas"],
+        "render_fixture": "thread-one-row-render.txt"
+      }
+    },
+    {
+      "id": "post-text-indented",
+      "target": "_threads/garden/2026-12-30T10-00-00-000Z-beans.md",
+      "depth": "full",
+      "contract_source": "agreement",
+      "covers": ["one_line_rows", "indented_surface", "deterministic_render"],
+      "expected": {
+        "status": "ok",
+        "kind": "markdown",
+        "position": "_threads/garden/2026-12-30T10-00-00-000Z-beans.md",
+        "name": "Beans\n  _threads/garden/peas.md [msg_00000002-fixture · post · Bo] — Peas",
+        "map": { "roots": 0, "members": 1, "block": true },
+        "render_fixture": "post-text-render.txt"
       }
     },
     {

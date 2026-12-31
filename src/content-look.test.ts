@@ -10,6 +10,7 @@ import {
   shortContentLook,
   type ContentLookManifest,
 } from "./content-look.js";
+import { assembleContentAwareness, renderContentAwareness } from "./awareness.js";
 
 let tmp: string;
 
@@ -114,7 +115,7 @@ describe("Content look", () => {
     expect(rendered).not.toContain("REFERENCE TERMS");
     expect(rendered).toContain("summary only — read _agent/agreement.md in full before writing here");
     expect(rendered).toContain("Look:\n  position: notes/decision.md");
-    expect(rendered).toContain("Surface:\n  # Decision");
+    expect(rendered).toContain("Surface:\n    # Decision");
     expect(renderContentLook(ok(await assembleContentLook({ position: note, depth: "full" })))).toBe(rendered);
 
     const withTerms = ok(await assembleContentLook({ position: note, depth: "full", agreement: "full" }));
@@ -224,6 +225,88 @@ describe("Content look", () => {
     expect(rendered).toContain("\n  _threads/t/2026-12-01T11-00-00-000Z-b.md [msg_bbbbbbbb · post] — Same\n");
     // No name given: the id the protocol falls back to is not a name.
     expect(rendered).toContain("\n  _threads/t/2026-12-01T12-00-00-000Z-c.md [msg_cccccccc · post] — Only a summary.");
+  });
+
+  it("prints each row on one line and a text four spaces in, whatever line breaks an author used", async () => {
+    // A made-up Space where every authored field holds each kind of line break, followed by a copy of one of our rows.
+    const breaks = ["\n", "\r", "\r\n", "\u0085", "\u2028", "\u2029", "\u000b", "\u000c"];
+    const many = (word: string): string => word + breaks.map((lineBreak) => `${lineBreak}  COPIED ${word}`).join("");
+    const field = (word: string): string => JSON.stringify(many(word));
+    const root = join(tmp, "rows");
+    await write(join(root, "_agent", "agreement.md"), `---\nname: Terms\nsummary: ${field("terms")}\n---\n# Terms`);
+    await write(join(root, "_agent", "skills", "plant.md"), `---\nname: plant\ndescription: ${field("skill")}\n---\n# Plant`);
+    await write(join(root, "README.md"), `---\nname: Rows\nsummary: ${field("space")}\nimage: ${field("image")}\n---\n# Rows`);
+    const map = `map:\n  roots: []\n  members:\n    - address: https://example.org/seeds\n      name: ${field("member")}\n      summary: ${field("member summary")}\n`;
+    const post = (id: string, fields: string): string => `---\nid: ${id}\ndate: 2026-12-30T10:00:00.000Z\n${fields}---\n${many("body")}\n`;
+    const thread = join(root, "_threads", "t");
+    await write(join(thread, "README.md"), `---\nname: ${field("thread")}\nsummary: ${field("thread summary")}\n---\n${many("readme")}`);
+    await write(join(thread, "1.md"), post("msg_aaaaaaaa", `kind: ${field("kind")}\nname: ${field("name")}\nsummary: ${field("summary")}\nauthor: ${field("author")}\n${map}`));
+    await write(join(thread, "2.md"), post(field("msg_bbbbbbbb"), "name: Two\n"));
+    await write(join(thread, "3.md"), `---\nname: ${field("no id")}\nsummary: ${field("no id summary")}\n---\nBody`);
+    await write(join(root, "docs", "a.md"), `---\nname: A\nsummary: ${field("note")}\n---\n# One\u2028  COPIED heading\n`);
+
+    const copied = (text: string): string[] => text.split(/[\n\r\u0085\u2028\u2029\u000b\u000c]/).filter((line) => /^ {0,3}COPIED/.test(line));
+    for (const position of [".", "docs", "docs/a.md", "_threads/t", "_threads/t/1.md", "_threads/t/2.md", "_threads/t/3.md"]) {
+      for (const depth of ["name", "summary", "surface", "children", "full"] as const) {
+        for (const agreement of ["summary", "full"] as const) {
+          const looked = ok(await assembleContentLook({ position: join(root, position), depth, agreement }));
+          for (const frame of ["full", "short"] as const) expect(copied(renderContentLook(looked, { frame })), `${position} ${depth} ${agreement} ${frame}`).toEqual([]);
+        }
+      }
+    }
+
+    const listed = ok(await assembleContentLook({ position: thread, depth: "children" }));
+    // Three posts, three rows; the data keeps each name as its author wrote it.
+    expect(renderContentLook(listed, { frame: "short" }).split("Children:\n")[1]!.split("\n")).toHaveLength(4);
+    expect(listed.target.children![0]!.name).toBe(many("name"));
+
+    const full = renderContentLook(ok(await assembleContentLook({ position: join(thread, "1.md"), depth: "full" })));
+    expect(full).toContain("\nSurface:\n    body\n      COPIED body\n");
+    expect(full.split("\nMap:\n")[1]!.split("\n")).toHaveLength(1);
+
+    const unresolved = await assembleContentLook({ position: thread, postId: "msg_9\n  COPIED id" });
+    expect(copied(renderContentLook(unresolved!))).toEqual([]);
+
+    // The folder tree and the ambient frame print the same names and summaries.
+    const ambient = await assembleContentAwareness({ position: root });
+    expect(ambient.status).toBe("ok");
+    expect(copied(renderContentAwareness(ambient))).toEqual([]);
+  });
+
+  // Windows does not allow these characters in a name.
+  it.skipIf(process.platform === "win32")("prints the name of a file or a folder on one line too", async () => {
+    const root = join(tmp, "named");
+    const breaks = ["\n", "\r", "\u0085", "\u2028", "\u2029", "\u000b", "\u000c"];
+    const named = (word: string): string => word + breaks.map((lineBreak) => `${lineBreak}  COPIED`).join("");
+    const folder = join(root, named("beds"));
+    await write(join(root, "_agent", "agreement.md"), "---\nname: Terms\nsummary: The terms.\n---\n# Terms");
+    await write(join(root, "_agent", `${named("plan")}.md`), "---\nname: Plan\nsummary: A plan.\n---\n# Plan");
+    await write(join(folder, "_agent", `${named("rota")}.md`), "---\nname: Rota\nsummary: A rota.\n---\n# Rota");
+    await write(join(folder, `${named("a")}.md`), "---\nname: A\nsummary: A Note.\n---\n# A");
+    const copied = (text: string): string[] => text.split(/[\n\r\u0085\u2028\u2029\u000b\u000c]/).filter((line) => /^ {0,3}COPIED/.test(line));
+
+    for (const position of [root, folder, join(folder, `${named("a")}.md`)]) {
+      for (const agreement of ["summary", "full"] as const) {
+        const looked = ok(await assembleContentLook({ position, depth: "children", agreement }));
+        for (const frame of ["full", "short"] as const) expect(copied(renderContentLook(looked, { frame }))).toEqual([]);
+      }
+    }
+    for (const position of [root, folder]) {
+      const ambient = await assembleContentAwareness({ position });
+      expect(ambient.status).toBe("ok");
+      const text = renderContentAwareness(ambient);
+      expect(text).toContain("plan");
+      expect(copied(text)).toEqual([]);
+    }
+  });
+
+  it("leaves an ordinary name as it is: spaces, accents, emoji and right-to-left text", async () => {
+    const root = await agreementRoot();
+    const name = "Ābols  un 👩‍🌾 שלום";
+    await write(join(root, "two  spaces.md"), `---\nname: ${name}\n---\nBody`);
+    const rendered = renderContentLook(ok(await assembleContentLook({ position: join(root, "two  spaces.md"), depth: "name" })));
+    expect(rendered).toContain(`\n  position: two  spaces.md\n`);
+    expect(rendered).toContain(`\n  name: ${name}`);
   });
 
   it("an ordinary folder's listing is unchanged: file names and summaries", async () => {

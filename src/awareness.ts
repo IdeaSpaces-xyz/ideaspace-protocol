@@ -32,6 +32,7 @@ import {
 import { readSeenRef } from "./surface-state.js";
 import { DEFAULT_IGNORED_DIRECTORIES } from "./filesystem.js";
 import { parseRootNodeId } from "./root-identity.js";
+import { printedLine, printedLines } from "./printed-text.js";
 import {
   projectContentTreeMembers,
   renderContentTreeProjection,
@@ -690,10 +691,10 @@ export function renderContentFocus(result: ContentFocusResult): string {
   const target = relative(result.position.base, result.position.path) || ".";
   const spaceRoot = relative(result.position.base, result.spaceRoot) || ".";
   const lines = ["Focus:"];
-  if (result.position.repoRoot) lines.push(`  repo: ${result.position.repoRoot}`);
+  if (result.position.repoRoot) lines.push(`  repo: ${printedLine(result.position.repoRoot)}`);
   lines.push(
-    `  target: ${target}`,
-    `  space root: ${spaceRoot}`,
+    `  target: ${printedLine(target)}`,
+    `  space root: ${printedLine(spaceRoot)}`,
     `  contract source: ${result.contractSource ?? "floor"}`,
     "  contract role: reference — read, never composed",
   );
@@ -728,7 +729,7 @@ function renderContentAwarenessDiagnostic(
   }
   const lines = ["Agreement contract is invalid:"];
   for (const issue of result.issues ?? []) {
-    lines.push(`  ${issue.code}: ${issue.path} — ${issue.detail}`);
+    lines.push(`  ${printedLine(`${issue.code}: ${issue.path} — ${issue.detail}`)}`);
   }
   return lines.join("\n");
 }
@@ -1598,16 +1599,16 @@ function renderTree(tree: ContentAwarenessTree, counts = true): string {
 function levelAnnotation(level: string | undefined, base: string | undefined): string {
   if (!level || !base || level === base) return "";
   const rel = relative(base, level);
-  if (rel && !rel.startsWith("..")) return ` (${rel}/)`;
+  if (rel && !rel.startsWith("..")) return printedLine(` (${rel}/)`);
   // A level above the root has no path inside it: name the folder whole.
-  return rel.startsWith("..") ? ` (${level.split(sep).join("/")}/)` : "";
+  return rel.startsWith("..") ? printedLine(` (${level.split(sep).join("/")}/)`) : "";
 }
 
 /** A path as the render shows it: relative inside the base, whole outside it. */
 function displayPath(path: string, base?: string): string {
-  if (!base) return path.split(sep).join("/");
+  if (!base) return printedLine(path.split(sep).join("/"));
   const rel = relative(base, path);
-  return (rel.startsWith("..") ? path : rel).split(sep).join("/");
+  return printedLine((rel.startsWith("..") ? path : rel).split(sep).join("/"));
 }
 
 function renderContract(
@@ -1621,19 +1622,19 @@ function renderContract(
     lines.push(`  Couldn't read ${displayPath(level.path, levelBase)} (${level.code}). Look at it to see why.`);
   }
   for (const entry of entries) {
-    const name = `${entry.name}${levelAnnotation(entry.level, levelBase)}`;
+    const name = `${printedLine(entry.name)}${levelAnnotation(entry.level, levelBase)}`;
     if (entry.representation === "full" && entry.content !== undefined) {
       lines.push(`  ${name} [full]:`);
-      for (const line of entry.content.trimEnd().split("\n")) lines.push(`    ${line}`);
+      for (const line of printedLines(entry.content)) lines.push(`    ${line}`);
     } else if (entry.representation === "children") {
-      lines.push(entry.summary ? `  ${name} [children] — ${entry.summary}` : `  ${name} [children]`);
+      lines.push(entry.summary ? `  ${name} [children] — ${printedLine(entry.summary)}` : `  ${name} [children]`);
       for (const heading of entry.headings ?? []) {
         const duplicate = heading.occurrence > 1 ? `, occurrence ${heading.occurrence}` : "";
-        lines.push(`    ${"#".repeat(heading.level)} ${heading.text} (line ${heading.line}${duplicate})`);
+        lines.push(`    ${"#".repeat(heading.level)} ${printedLine(heading.text)} (line ${heading.line}${duplicate})`);
       }
       lines.push(`    summary and headings only — read ${displayPath(entry.path, levelBase)} in full before writing here`);
     } else {
-      lines.push(entry.summary ? `  ${name} — ${entry.summary}` : `  ${name}`);
+      lines.push(entry.summary ? `  ${name} — ${printedLine(entry.summary)}` : `  ${name}`);
       // Only a reference read collapses an Agreement; say where its full text is.
       if (entry.name === "agreement") {
         lines.push(`    summary only — read ${displayPath(entry.path, levelBase)} in full before writing here`);
@@ -1650,8 +1651,8 @@ function renderSkills(
   if (!skills.length) return null;
   const lines = ["Operating skills:"];
   for (const skill of skills) {
-    const name = `${skill.name}${levelAnnotation(skill.level, levelBase)}`;
-    lines.push(skill.summary ? `  ${name} — ${skill.summary}` : `  ${name}`);
+    const name = `${printedLine(skill.name)}${levelAnnotation(skill.level, levelBase)}`;
+    lines.push(skill.summary ? `  ${name} — ${printedLine(skill.summary)}` : `  ${name}`);
   }
   return lines.join("\n");
 }

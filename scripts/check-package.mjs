@@ -46,6 +46,8 @@ const expected = [
   "conformance/content-look/paging.json",
   "conformance/content-look/note-full-render.txt",
   "conformance/content-look/note-short-render.txt",
+  "conformance/content-look/post-text-render.txt",
+  "conformance/content-look/thread-one-row-render.txt",
   "conformance/extensions/manifest.json",
   "conformance/local-effects/manifest.json",
   "conformance/map-projection/manifest.json",
@@ -71,6 +73,8 @@ const expected = [
   "conformance/reference-agreement/_agent/skills/ask.md",
   "conformance/reference-agreement/_agent/skills/close-context.md",
   "conformance/reference-agreement/_agent/skills/reach-agreement.md",
+  "conformance/reference-look/_threads/garden/2026-12-30T10-00-00-000Z-beans.md",
+  "conformance/reference-look/_threads/garden/README.md",
   "conformance/reference-look/_agent/agreement.md",
   "conformance/reference-look/_agent/foundation.md",
   "conformance/reference-look/data.txt",
@@ -160,6 +164,10 @@ const expected = [
   "dist/post-links.d.ts.map",
   "dist/post-links.js",
   "dist/post-links.js.map",
+  "dist/printed-text.d.ts",
+  "dist/printed-text.d.ts.map",
+  "dist/printed-text.js",
+  "dist/printed-text.js.map",
   "dist/repository-image.d.ts",
   "dist/repository-image.d.ts.map",
   "dist/repository-image.js",
@@ -487,7 +495,7 @@ try {
     ) {
       throw new Error("Content-awareness conformance manifest did not load");
     }
-    if (contentLook?.format !== "ideaspaces-content-look/v1" || !contentLook.required_coverage?.length) {
+    if (contentLook?.format !== "ideaspaces-content-look/v2" || !contentLook.required_coverage?.length) {
       throw new Error("Content-look conformance manifest did not load");
     }
     const contentLookManifestPath = require.resolve("@ideaspaces/protocol/conformance/content-look");
