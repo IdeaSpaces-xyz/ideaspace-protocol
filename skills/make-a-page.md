@@ -1,0 +1,101 @@
+---
+name: make-a-page
+description: >
+  Make or change pages that people open in a browser: an artifact, a site, a
+  dashboard, a report to show someone, one page or many. Use when the person
+  asks for one, and whenever something changes that an existing page says. The
+  text is written first and is the truth; the pages are made from it. It all
+  stays on this computer.
+---
+
+# Make a page
+
+People open the pages. Agents read the text beside them. Both say the same, and where they differ, **the text is right and the page is out of date.**
+
+## The folder
+
+One subject is one folder, with as many pages as it needs:
+
+```
+artifacts/<short-name>/
+  README.md      the text of the first page
+  index.html     the first page
+  costs.md       the text of a second page
+  costs.html     the second page, same name
+  style.css      shared by all the pages
+```
+
+- **Where:** in `artifacts/` in the folder you're working in, unless the person names a place. Never in `_local/`, a temporary folder, or a folder whose name starts with `.` or `_`: those are left out when the work is shared or shown.
+- **Look first.** If `artifacts/` already has this subject, add the page there. Don't start a second folder.
+
+## Make one
+
+**1. Write the text.** Read what the person pointed to, then write every `.md` before any `.html`.
+
+- `README.md` answers "where does this stand?" alone, and links every page and its text: `[Costs](costs.html), [as text](costs.md)`.
+- Each `.md` holds everything its page will say: every number, date, name and caveat, also what a picture or chart shows.
+- Say what isn't known, and where two sources disagree. Don't fill a gap with a guess.
+- Leave out what is private or isn't for these readers, from the text too: whoever opens the pages can get the text. Tell the person what you left out. Don't write on a page that something was left out.
+- Give a fact one home. Where another text repeats it, use the same words, so a search finds both.
+- Say what you worked out yourself, such as a total, and from what.
+
+Every `.md` starts with a `name` and a one or two sentence `summary`. `README.md` also has:
+
+```yaml
+---
+name: "Kitchen renovation"
+summary: "Where the renovation stands: the floor is done, the electrician isn't booked."
+kept_by: "Marta"
+as_of: 2026-12-31
+map:
+  roots:
+    - root_node_id: n_0123456789abcdef01234567
+  members:
+    - root: 0
+      position: notes/kitchen.md
+      name: "Kitchen, the notes"
+      summary: "What this was made from."
+---
+```
+
+- `kept_by` is the one who keeps it true: the person who asked, unless they name someone. `as_of` is the date of the newest thing in it, not the day you made the page. Say both in the text as well. Give a single fact its own date only where it is older and a reader could be misled.
+- `map` is where an agent goes next: what this was made from, and each page's text. `root_node_id` is in the header of the repository's `_agent/agreement.md`, and `position` is the path from the repository's top. If there is no such id, leave `map` out and link the sources in the text. Never make an id up.
+
+**2. Make each page from its text.** Design it for the person who will read it. It may leave things out or show them as a picture. It may not say anything its text doesn't.
+
+- It speaks to its reader: nothing about notes, checks or how it was made.
+- Write the words and numbers into the HTML. A script may open, sort or draw, but the page must say the same without it.
+- Everything a page loads is in this folder, by relative path: no fonts, scripts or pictures from the web, no `fetch`, no cookies or browser storage.
+- Every page links to all the others by full file name (`costs.html`, `index.html`) and marks the one you're on. A page links to nothing else on this computer: the sources are linked from the text.
+- Show the "as of" date and the keeper on the first page.
+- It works on a phone and a computer, light and dark, and with a keyboard.
+- Keep every file under 200,000 bytes. Make pictures smaller, or split the page.
+
+**3. Check,** as below.
+
+## Change one
+
+1. **Find it everywhere.** Search the whole folder, `.md` and `.html`, for the old fact in each form it takes: `14 January`, `2027-01-14`, "in two weeks".
+2. **Change the text first,** then what follows from it: totals, what's left, what comes next, summaries. Set `as_of`.
+3. **Bring the pages in line,** each from its own text. Change what the text changed and leave the design alone.
+4. **Check,** as below.
+
+- **The person changed the text themselves?** Read what changed, then go on from step 2.
+- **A page says something its text doesn't?** The text is right. If the page looks newer, ask before you drop what it says.
+- **The person wants it to look different?** Change the page only.
+- **Pages with no text?** Write the text from them first.
+- **What it was made from now says something else?** Leave that file alone, tell the person, and offer to change it.
+
+## Check before you answer
+
+- Every `.html` has its `.md`, and `README.md` links them all.
+- Every link and every loaded file is there.
+- Go through each page's numbers, dates and names: each is in its text, and says the same.
+- After a change, search for the old fact again. What's left should be history on purpose.
+- Open every page, narrow and wide, if you can. If you can't, say that you haven't seen it.
+
+## Tell the person
+
+A link to `index.html`, what to check before anyone else sees it, and anything private that's in it. Say that it's only on this computer.
+
+**Don't send, share, publish or commit it** unless the person asks. Sharing works as for any folder, and whoever is let in can read the text as well as the pages.
