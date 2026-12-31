@@ -1,23 +1,23 @@
 ---
 name: make-a-page
 description: >
-  Make or change pages that people open in a browser: an artifact, a site, a
-  dashboard, a report to show someone, one page or many. Use when the person
-  asks for one, and whenever something changes that an existing page says. The
-  text is written first and is the truth; the pages are made from it. It all
-  stays on this computer.
+  Make or change a board: pages that people open in a browser, one or many,
+  such as a site, a dashboard or a report to show someone. Use when the person
+  asks for a board, an artifact or a page, and whenever something changes that
+  an existing page says. The text is written first and is the truth; the pages
+  are made from it. It all stays on this computer.
 ---
 
 # Make a page
 
-People open the pages. Agents read the text beside them. Both say the same, and where they differ, **the text is right and the page is out of date.**
+Pages about one subject, with their text, are a **board**. Call it that. People open the pages. Agents read the text beside them. Both say the same, and where they differ, **the text is right and the page is out of date.**
 
 ## The folder
 
-One subject is one folder, with as many pages as it needs:
+One board is one folder, with as many pages as it needs:
 
 ```
-artifacts/<short-name>/
+boards/<short-name>/
   README.md      the text of the first page
   index.html     the first page
   costs.md       the text of a second page
@@ -25,8 +25,8 @@ artifacts/<short-name>/
   style.css      shared by all the pages
 ```
 
-- **Where:** in `artifacts/` in the folder you're working in, unless the person names a place. Never in `_local/`, a temporary folder, or a folder whose name starts with `.` or `_`: those are left out when the work is shared or shown.
-- **Look first.** If `artifacts/` already has this subject, add the page there. Don't start a second folder.
+- **Where:** in `boards/` in the folder you're working in, unless the person names a place. Never in `_local/`, a temporary folder, or a folder whose name starts with `.` or `_`: those are left out when the work is shared or shown.
+- **Look first,** in `boards/` and in `artifacts/`, the older name. If the subject is there, work in that folder and leave it where it is. Don't start a second one.
 
 ## Make one
 
