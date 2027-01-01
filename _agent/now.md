@@ -9,10 +9,22 @@ summary: "v0.40.0 (Agreements load by folders): every Agreement on the path from
 - **The renderers print each row on one line, and a text four spaces in.** A name, a summary, an
   author, a path or an address with a line break in it used to spread over several lines. The rule is
   "Rows and text" in `schema/content-look.md`, and it holds for the folder tree and the ambient frame
-  too. Results keep every value as authored, and no revision changes.
+  too. Results keep every value as authored, and this changes no revision.
+- **`look` says who wrote a post.** A post's handle carries `written_by: { agent, name }` beside
+  `author`, and the printed line reads `Scout, for Ann Lee` where it read `Ann Lee`. For whoever reads
+  either:
+  - `written_by: null` means the field is there and can't be read, and prints `unknown writer, for
+    Ann Lee`. No field, or an empty one, means no other writer. A program that treats `null` as absent
+    shows the author alone again.
+  - The field is part of the look's revision. So the revision changes for each post that names a
+    writer, and for each page of a list that shows one. No other revision does.
+  - Whose mark or answer an entry is doesn't change: a malformed `written_by` still reads as its
+    author's (`schema/time.md`).
 - **What a host that passed before now fails.** The three render fixtures of Content look print the
   Surface four spaces in, not two, so the cases are now `ideaspaces-content-look/v2`, with two new
-  tags, `one_line_rows` and `indented_surface`.
+  tags, `one_line_rows` and `indented_surface`. Three new cases, `writer-…` in
+  `conformance/content-look/paging.json`, fail in a reader that shows the author alone. No earlier case
+  changed its answer for them.
 
 ## v0.40.0
 

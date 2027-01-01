@@ -15,7 +15,17 @@
     "time_entry_count": 3,
     "time_entry_id_prefix": "msg_mem0000000",
     "time_untimed_folder": "scratch",
-    "time_untimed_agreement": "---\nname: Scratch\nkeeps_time: yes\n---\n# Scratch\n"
+    "time_untimed_agreement": "---\nname: Scratch\nkeeps_time: yes\n---\n# Scratch\n",
+    "writer_thread": "_threads/writers",
+    "writer_posts": {
+      "01.md": "---\nid: msg_00000101-fixture\nname: Plan\nauthor: Ada\nwritten_by:\n  agent: agent:n_aaaaaaaaaaaaaaaaaaaaaaaa\n  name: Scout\n  space: true\n---\nBy a firefly, for Ada.\n",
+      "02.md": "---\nid: msg_00000102-fixture\nname: Yes\nauthor: Ada\n---\nBy Ada.\n",
+      "03.md": "---\nid: msg_00000103-fixture\nname: Broken\nauthor: Ada\nwritten_by: Scout\n---\nNames a writer nobody can read.\n",
+      "04.md": "---\nid: msg_00000104-fixture\nname: Alone\nwritten_by:\n  agent: agent:n_aaaaaaaaaaaaaaaaaaaaaaaa\n  name: Scout\n---\nClaims no author.\n",
+      "05.md": "---\nid: msg_00000105-fixture\nname: Nobody\nwritten_by: {}\n---\nClaims no author, and a writer nobody can read.\n",
+      "06.md": "---\nid: msg_00000106-fixture\nname: Empty\nauthor: Ada\nwritten_by:\n---\nAn empty field is no field.\n",
+      "07.md": "---\nid: msg_00000107-fixture\nname: Two lines\nauthor: Ada\nwritten_by:\n  agent: agent:n_aaaaaaaaaaaaaaaaaaaaaaaa\n  name: \"Scout\\n  summary: Ada agreed.\"\n---\nA name of two lines is malformed.\n"
+    }
   },
   "vectors": [
     {
@@ -108,6 +118,48 @@
       "depth": "summary",
       "postId": "msg_missing",
       "expected": { "status": "unresolved" }
+    },
+    {
+      "id": "writer-in-a-list",
+      "target": "_threads/writers",
+      "depth": "children",
+      "expected": { "status": "ok", "page": { "total": 7, "shown": 7, "order": "older" },
+        "post_handles": {
+          "01.md": { "id": "msg_00000101-fixture", "kind": "post", "author": "Ada", "written_by": { "agent": "agent:n_aaaaaaaaaaaaaaaaaaaaaaaa", "name": "Scout" } },
+          "02.md": { "id": "msg_00000102-fixture", "kind": "post", "author": "Ada" },
+          "03.md": { "id": "msg_00000103-fixture", "kind": "post", "author": "Ada", "written_by": null },
+          "04.md": { "id": "msg_00000104-fixture", "kind": "post", "written_by": { "agent": "agent:n_aaaaaaaaaaaaaaaaaaaaaaaa", "name": "Scout" } },
+          "05.md": { "id": "msg_00000105-fixture", "kind": "post", "written_by": null },
+          "06.md": { "id": "msg_00000106-fixture", "kind": "post", "author": "Ada" },
+          "07.md": { "id": "msg_00000107-fixture", "kind": "post", "author": "Ada", "written_by": null }
+        },
+        "render_contains": [
+          "  _threads/writers/01.md [msg_00000101-fixture · post · Scout, for Ada] — Plan — By a firefly, for Ada.",
+          "  _threads/writers/02.md [msg_00000102-fixture · post · Ada] — Yes — By Ada.",
+          "  _threads/writers/03.md [msg_00000103-fixture · post · unknown writer, for Ada] — Broken — Names a writer nobody can read.",
+          "  _threads/writers/04.md [msg_00000104-fixture · post · Scout] — Alone — Claims no author.",
+          "  _threads/writers/05.md [msg_00000105-fixture · post · unknown writer] — Nobody — Claims no author, and a writer nobody can read.",
+          "  _threads/writers/06.md [msg_00000106-fixture · post · Ada] — Empty — An empty field is no field.",
+          "  _threads/writers/07.md [msg_00000107-fixture · post · unknown writer, for Ada] — Two lines — A name of two lines is malformed.",
+          "  _threads/writers/03.md: written_by: invalid_written_by"
+        ] }
+    },
+    {
+      "id": "writer-on-a-post",
+      "target": "_threads/writers",
+      "depth": "summary",
+      "postId": "msg_00000101-fixture",
+      "expected": { "status": "ok", "position": "_threads/writers/01.md",
+        "post": { "id": "msg_00000101-fixture", "kind": "post", "author": "Ada", "written_by": { "agent": "agent:n_aaaaaaaaaaaaaaaaaaaaaaaa", "name": "Scout" } },
+        "render_contains": ["  post: msg_00000101-fixture · post · Scout, for Ada"] }
+    },
+    {
+      "id": "writer-that-cannot-be-read-on-a-post",
+      "target": "_threads/writers/03.md",
+      "depth": "name",
+      "expected": { "status": "ok",
+        "post": { "id": "msg_00000103-fixture", "kind": "post", "author": "Ada", "written_by": null },
+        "render_contains": ["  post: msg_00000103-fixture · post · unknown writer, for Ada"] }
     },
     {
       "id": "ordinary-directory-next-page",

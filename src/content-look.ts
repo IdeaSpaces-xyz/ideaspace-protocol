@@ -11,7 +11,7 @@ import {
 } from "./awareness.js";
 import { parseFrontmatter, stripFrontmatter } from "./frontmatter.js";
 import { type ThreadPost, type ThreadPostFieldWarning } from "./threads.js";
-import { parseEntry, readsTime, resolveEntryById, type TimeKeeping } from "./time.js";
+import { parseEntry, readsTime, resolveEntryById, type TimeKeeping, type WrittenBy } from "./time.js";
 import {
   inspectMarkdown,
   summarizeMarkdown,
@@ -66,13 +66,18 @@ export interface AssembleContentLookOpts {
 
 /**
  * A Thread post's own identity, as its frontmatter declares it: the id a reply, a supersedes or a
- * `--post` names, the post's kind (default `post`) and its author when it claims one. Present only for
- * a post that parses; a filename is never turned into an id.
+ * `--post` names, the post's kind (default `post`), its author when it claims one, and the firefly that
+ * wrote it when it names one. Present only for a post that parses; a filename is never turned into an id.
  */
 export interface ContentLookPostHandle {
   id: string;
   kind: string;
   author?: string;
+  /**
+   * The firefly that wrote it for its `author`; `null` when the post carries a `written_by` that can't be
+   * read, so a reader never takes the author alone for the writer. Absent when the post carries none.
+   */
+  written_by?: WrittenBy | null;
 }
 
 export interface ContentLookDirectoryChild {
@@ -82,7 +87,7 @@ export interface ContentLookDirectoryChild {
   position: string;
   summary?: string;
   markdownFiles?: number;
-  /** A Thread folder's post child: its id, kind and author. */
+  /** A Thread folder's post child: its id, kind, author and writer. */
   post?: ContentLookPostHandle;
 }
 
@@ -123,7 +128,7 @@ export interface ContentLookTarget {
   page?: { total: number; shown: number; order: "older" | "newer"; nextCursor?: string };
   /** Post diagnostics, with authored position, even when the post cannot be parsed. */
   warnings?: Array<ThreadPostFieldWarning & { post: string }>;
-  /** A Thread post target's id, kind and author, at every rung. */
+  /** A Thread post target's id, kind, author and writer, at every rung. */
   post?: ContentLookPostHandle;
   /**
    * The repository root's identity image (README.md `image:`), from summary upward.
@@ -818,12 +823,15 @@ async function readDirectoryReadme(
 
 function postHandle(post: ThreadPost): ContentLookPostHandle {
   const author = nonEmptyString(post.frontmatter.author);
-  return { id: post.id, kind: post.kind, ...(author ? { author } : {}) };
+  const carried = post.frontmatter.written_by !== undefined && post.frontmatter.written_by !== null;
+  return { id: post.id, kind: post.kind, ...(author ? { author } : {}), ...(carried ? { written_by: post.writtenBy ?? null } : {}) };
 }
 
-/** `msg_… · kind · author`: what a reader needs to cite the post. */
+/** `msg_… · kind · writer`: what a reader needs to cite the post, and not to take a firefly's words for its person's. */
 function renderPostHandle(post: ContentLookPostHandle): string {
-  return [post.id, post.kind, ...(post.author ? [post.author] : [])].join(" · ");
+  const firefly = post.written_by === undefined ? undefined : post.written_by?.name ?? "unknown writer";
+  const writer = firefly && post.author ? `${firefly}, for ${post.author}` : firefly ?? post.author;
+  return [post.id, post.kind, ...(writer ? [writer] : [])].join(" · ");
 }
 
 function renderTarget(target: ContentLookTarget, opts: { placement?: boolean } = {}): string {
