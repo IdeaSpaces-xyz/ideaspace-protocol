@@ -143,7 +143,8 @@ author.
   is still on Anna's sign-in, and it ends an ask to Anna only as a tick (below). An `author` written
   as an `agent:<id>` address is the same writer as a firefly with that address.
 - **A dropped `written_by` names no firefly.** A malformed value warns `invalid_written_by`, and the
-  entry reads as its author's.
+  entry reads as its author's. A reader that shows who wrote the entry never shows the author alone:
+  it says that the writer isn't known, as [`content-look.md`](content-look.md) does.
 - **What reads by it.** `mark` folding, below, and any reading of who claimed, finished or answered
   something. It does not say whose side an entry is on: whose Map counts for reach stays with
   `author` ([the current Map](#the-current-map)'s `authors`), because a firefly writes on its
@@ -477,8 +478,8 @@ selected page (default 50), with `nextCursor` equal to its last filename when mo
 older` is code-unit filename order and `newer` its reverse; pass the page's `nextCursor` as exclusive
 `since` in that folder and order; a missing filename is an error, not a reset. A page never loads
 bodies to display other pages. In a declared folder the page lists entries and Notes alike, in
-filename order; an entry's handle carries its `post: { id, kind, author? }`, a Note's handle carries
-none. See [`content-look.md`](content-look.md).
+filename order; an entry's handle carries its `post: { id, kind, author?, written_by? }`, a Note's
+handle carries none. See [`content-look.md`](content-look.md).
 
 ## Portable operations and conformance
 

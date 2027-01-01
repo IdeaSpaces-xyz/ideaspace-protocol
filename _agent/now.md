@@ -1,18 +1,42 @@
 ---
 name: Now
-summary: "v0.40.0 (Agreements load by folders): every Agreement on the path from the filesystem root to the position loads, outermost first, across repositories, so a code repository under an Agreement now gets one; the root that writes and identity use is unchanged; an Agreement over agreementFullBytes (default 12,288) loads at `children`; a broken Agreement above the root is left out and named in `unreadable`, while one inside the root still returns contract_invalid. v0.39.0 (2026-12-22, a hosted main Thread and the connector kind): a Space Map's `core_thread` also takes a hosted Thread's address, `thread:x_<id>`, which counts only when that Thread names the Space as its home; a remote Space is a hosted repository whose Map names its main Thread, a thin layer of its why, Map and Notes; SPEC names the connector kind (Proposed). v0.38.0 (2026-12-22, a cursor on a Map member): any member may carry `cursor`, the full id of the newest entry its author read in the folder it names, read as time.md's `{ id }` cursor with `since` and `as_of`; Map parsing does not check it; a Map from others keeps it only as `msg_` and hex; new vectors `ideaspaces-map-cursor/v1`. v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian's read of 0.37.0): local-effects cases are now ideaspaces-local-effects/v2; a short look frame says when an Agreement was loaded in full and not printed; the writing skill says a summary is only as good as it is current. v0.37.0, released 2026-12-14: a look's reference frame can be short (`frame: short | full`, default full); a write with no field to set keeps the frontmatter block byte for byte and writes no empty `{}` block; a Thread's listing shows each post's name before its summary; and the Thread context request (`post request: change_context`). v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one."
+summary: "v0.41.0 (one line a row, and who wrote a post): the renderers print each row on one line and a text four spaces in (cases now ideaspaces-content-look/v2); a look's `post` carries `written_by`, and prints `<name>, for <author>`, or `unknown writer, for <author>` where it can't be read; a read runs no filter that the repository's own settings name, and lists a file with one that looks different in `git.undetermined`. v0.40.0 (Agreements load by folders): every Agreement on the path from the filesystem root to the position loads, outermost first, across repositories, so a code repository under an Agreement now gets one; the root that writes and identity use is unchanged; an Agreement over agreementFullBytes (default 12,288) loads at `children`; a broken Agreement above the root is left out and named in `unreadable`, while one inside the root still returns contract_invalid. v0.39.0 (2026-12-22, a hosted main Thread and the connector kind): a Space Map's `core_thread` also takes a hosted Thread's address, `thread:x_<id>`, which counts only when that Thread names the Space as its home; a remote Space is a hosted repository whose Map names its main Thread, a thin layer of its why, Map and Notes; SPEC names the connector kind (Proposed). v0.38.0 (2026-12-22, a cursor on a Map member): any member may carry `cursor`, the full id of the newest entry its author read in the folder it names, read as time.md's `{ id }` cursor with `since` and `as_of`; Map parsing does not check it; a Map from others keeps it only as `msg_` and hex; new vectors `ideaspaces-map-cursor/v1`. v0.37.1 (2026-12-15, wording and a rename after the Protocol guardian's read of 0.37.0): local-effects cases are now ideaspaces-local-effects/v2; a short look frame says when an Agreement was loaded in full and not printed; the writing skill says a summary is only as good as it is current. v0.37.0, released 2026-12-14: a look's reference frame can be short (`frame: short | full`, default full); a write with no field to set keeps the frontmatter block byte for byte and writes no empty `{}` block; a Thread's listing shows each post's name before its summary; and the Thread context request (`post request: change_context`). v0.36.0, released 2026-12-05: an ask is answered by a reply or a mark naming it, not by any later post (cases now ideaspaces-thread-asks/v3). v0.35.0: when an ask is open for a reader, with an agent's tick (cases now ideaspaces-thread-asks/v2); a Thread's own _assets/; and, from main, who wrote a post (`written_by`, and the writer a reader takes for who did this). v0.34.0, released 2026-11-21: who a post asks (`to`); the four verbs map, look, post and write under one ideaspaces namespace, with one answer shape and three guards; lists from the account, an org or a person, and look's access; a Map about anything, carried or beside; a closed folder reopens by one entry, and a declared folder is written to; a Thread's notes/ folder holds Notes. Before it, v0.33.0, released 2026-11-16: time is something a folder keeps and entries set its state by one rule; a Thread's parent and about; cache-stable ambient Tree text; and the 0.32.0 work, a repository's identity image and the current Thread Map, with access version one."
 ---
 # Now
 
-## After v0.40.0, not released
+## v0.41.0
+
+Three changes after `v0.40.0`: how a look prints, who wrote a post, and what a read of Git runs.
 
 - **The renderers print each row on one line, and a text four spaces in.** A name, a summary, an
   author, a path or an address with a line break in it used to spread over several lines. The rule is
   "Rows and text" in `schema/content-look.md`, and it holds for the folder tree and the ambient frame
-  too. Results keep every value as authored, and no revision changes.
+  too. Results keep every value as authored, and this changes no revision.
+- **`look` says who wrote a post.** A post's handle carries `written_by: { agent, name }` beside
+  `author`, and the printed line reads `Scout, for Ann Lee` where it read `Ann Lee`. For whoever reads
+  either:
+  - `written_by: null` means the field is there and can't be read, and prints `unknown writer, for
+    Ann Lee`. No field, or an empty one, means no other writer. A program that treats `null` as absent
+    shows the author alone again.
+  - The field is part of the look's revision. So the revision changes for each post that names a
+    writer, and for each page of a list that shows one. No other revision does.
+  - Whose mark or answer an entry is doesn't change: a malformed `written_by` still reads as its
+    author's (`schema/time.md`).
+- **A read never runs a filter that the repository's own settings name.** One from the person's own
+  settings still runs. A tracked file with such a filter that looks different from the index is
+  neither changed nor unchanged: `git.undetermined` lists it, the tree isn't called dirty for it, and
+  the State line says `couldn't tell for 1 file with a filter of this repository`. Changes inside a
+  submodule aren't reported; the commit it is at is. See "Content tail" in `schema/content-awareness.md`.
+  v0.36.1 has this change too.
 - **What a host that passed before now fails.** The three render fixtures of Content look print the
   Surface four spaces in, not two, so the cases are now `ideaspaces-content-look/v2`, with two new
-  tags, `one_line_rows` and `indented_surface`.
+  tags, `one_line_rows` and `indented_surface`. Three new cases, `writer-…` in
+  `conformance/content-look/paging.json`, fail in a reader that shows the author alone. No earlier case
+  changed its answer for them. `conformance/awareness/manifest.json` has one new case,
+  `tail-undetermined-with-the-repository-s-own-filter`, with the tag `tail_undetermined`. It fails in a
+  reader that runs such a filter, or that calls the file changed.
+- **TypeScript.** `ContentLookPostHandle` gains `written_by?: WrittenBy | null`, `GitState` gains
+  `undetermined?`, and `undeterminedNote` is exported.
 
 ## v0.40.0
 

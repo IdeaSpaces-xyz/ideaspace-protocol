@@ -16,6 +16,7 @@ import {
   gitState,
   recentActivity,
   resolveRepoRoot,
+  undeterminedNote,
   type ChangedFile,
   type GitState,
 } from "./git.js";
@@ -1679,6 +1680,8 @@ function renderGitState(state: GitState): string | null {
     bits.push(`↑${state.ahead} ↓${state.behind}`);
   }
   if (state.dirty) bits.push("dirty");
+  const unknown = undeterminedNote(state);
+  if (unknown) bits.push(unknown);
   if (state.untrackedInTrackedDirs.length) {
     bits.push(`${state.untrackedInTrackedDirs.length} untracked`);
   }

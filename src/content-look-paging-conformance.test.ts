@@ -23,6 +23,10 @@ beforeAll(async () => {
     await fs.writeFile(join(thread, `${String(i).padStart(2, "0")}-post.md`),
       `---\nid: ${id}\n${declared}name: Post ${i}\n---\n${fix ? "Fixed dev run" : `Post ${i}`}\n`);
   }
+  // Posts that name who wrote them in each way a reader meets.
+  const writers = join(root, vectors.fixture.writer_thread);
+  await fs.mkdir(writers, { recursive: true });
+  for (const [file, content] of Object.entries(vectors.fixture.writer_posts)) await fs.writeFile(join(writers, file), content as string);
   const docs = join(root, vectors.fixture.ordinary_directory);
   await fs.mkdir(join(docs, "sub"), { recursive: true });
   await fs.writeFile(join(docs, "README.md"), "# Folder surface\n");
@@ -73,7 +77,7 @@ describe("language-neutral Content look page vectors", () => {
     if (vector.expected.first) expect(names?.[0]).toBe(vector.expected.first);
     if (vector.expected.last) expect(names?.at(-1)).toBe(vector.expected.last);
     if (vector.expected.contains) expect(names).toContain(vector.expected.contains);
-    // A post's own id, kind and author, on its handle in a children list and on the post itself.
+    // A post's own id, kind, author and writer, on its handle in a children list and on the post itself.
     for (const [file, post] of Object.entries(vector.expected.post_handles ?? {})) {
       const child = result.target.children?.find((item) => item.kind !== "section" && item.position.endsWith(`/${file}`));
       expect(child).toBeDefined();
