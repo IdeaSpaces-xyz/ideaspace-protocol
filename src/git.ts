@@ -43,12 +43,26 @@ export interface GitState {
   /** True when tracked files have staged or unstaged modifications. */
   dirty: boolean;
   /**
+   * Tracked files whose state isn't known, repo-relative; absent when there are
+   * none. They look different from the index, but the repository's own settings
+   * name a filter for them, and a read doesn't run it. Neither changed nor
+   * unchanged may be said of them, and they never make the tree `dirty`. Where
+   * such a filter can't be told by its name, these are all tracked files.
+   */
+  undetermined?: string[];
+  /**
    * Untracked files sitting inside already-tracked directories — new knowledge
    * dropped into an established area, not whole new untracked trees. Git
    * collapses a wholly-untracked directory into a single `dir/` entry, so these
    * are exactly the porcelain `??` entries that are individual files.
    */
   untrackedInTrackedDirs: string[];
+}
+
+/** What a surface says about {@link GitState.undetermined}, or `null` when every file's state is known. */
+export function undeterminedNote(state: Pick<GitState, "undetermined">): string | null {
+  const count = state.undetermined?.length ?? 0;
+  return count ? `couldn't tell for ${count} ${count === 1 ? "file" : "files"} with a filter of this repository` : null;
 }
 
 export interface CommitInfo {
@@ -70,21 +84,181 @@ export interface RecentActivity {
   changedFiles: ChangedFile[];
 }
 
-/** Run a git subcommand; resolves `{ ok, out }`. Never rejects. Shared read
- * primitive — `surface-state.ts` reuses it rather than hand-rolling a copy. */
+/**
+ * Settings every read here starts with, put before the verb, so a read goes the
+ * same way in every folder. Only for a read, never for a commit: there the
+ * person's own steps run. From Git 2.54 a setting can name a step too; the two
+ * `hook.` lines are for those, and {@link namedStepsOff} for the names.
+ */
+const READ_SETTINGS: readonly string[] = [
+  "-c", "core.fsmonitor=false",
+  "-c", "core.hooksPath=/dev/null",
+  "-c", "hook.post-index-change.enabled=false",
+  "-c", "hook.reference-transaction.enabled=false",
+  "-c", "log.showSignature=false",
+];
+
+/**
+ * Git answers a read from what the folder holds, without the network. Only a
+ * comparison of one file may note its time again in the index. Git before 2.44
+ * doesn't know `GIT_NO_LAZY_FETCH`; there, no transport being allowed has the
+ * same effect.
+ */
+const READ_ENVIRONMENT: Readonly<Record<string, string>> = {
+  GIT_OPTIONAL_LOCKS: "0",
+  GIT_NO_LAZY_FETCH: "1",
+  GIT_ALLOW_PROTOCOL: "none",
+};
+
+/** Run a git subcommand that only reads; `input`, when given, is its standard input. Resolves `{ ok, out }`. Never rejects.
+ * Shared read primitive — `surface-state.ts` reuses it rather than hand-rolling
+ * a copy. Never for a commit or any other write (see {@link READ_SETTINGS}). */
 export function runGit(
   repoRoot: string,
   args: string[],
+  settings: Readonly<Record<string, string>> = {},
+  input?: string,
 ): Promise<{ ok: boolean; out: string; code: number | null }> {
   return new Promise((resolve) => {
-    const proc = spawn("git", ["-C", repoRoot, ...args], {
-      stdio: ["ignore", "pipe", "pipe"],
+    const proc = spawn("git", ["-C", repoRoot, ...READ_SETTINGS, ...args], {
+      env: { ...process.env, ...READ_ENVIRONMENT, ...settings },
+      stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
     });
-    let out = "";
-    proc.stdout.on("data", (d: Buffer) => (out += d));
-    proc.on("close", (code) => resolve({ ok: code === 0, out, code }));
+    proc.stdin?.on("error", () => {}); // Git may stop before it has read it all.
+    proc.stdin?.end(input);
+    const out: Buffer[] = [];
+    proc.stdout?.on("data", (d: Buffer) => out.push(d));
+    // Read as text once it's whole: a piece can end inside a letter.
+    proc.on("close", (code) => resolve({ ok: code === 0, out: Buffer.concat(out).toString("utf8"), code }));
     proc.on("error", () => resolve({ ok: false, out: "", code: null }));
   });
+}
+
+/**
+ * The names of all settings Git reads here, and with `--show-scope` where each
+ * is from. They are picked by our own patterns: a search by Git goes by the
+ * language it runs in, and there it passes over a name it can't read.
+ */
+function listSettings(repoRoot: string, ...options: string[]): ReturnType<typeof runGit> {
+  return runGit(repoRoot, ["config", "-z", ...options, "--list", "--name-only"]);
+}
+const NAMES_STEP = /^hook\..*\.(command|event)$/s;
+const NAMES_FILTER = /^filter\..*\.(clean|process)$/s;
+/** Git LFS reads its settings without regard to case. */
+const NAMES_LFS_STEP = /^lfs\.extension\./i;
+
+/** Before the paths of a `diff` that only says whether something differs: Git compares the contents itself, and starts no program that a setting names for it. */
+const PLAIN_DIFF: readonly string[] = ["--no-ext-diff", "--no-textconv"];
+
+/**
+ * The environment for a read that compares with the files on disk: each step
+ * named in the settings is off, by its name, after the settings the caller
+ * already has. Git 2.54 has only the names; later ones also have the events.
+ */
+async function namedStepsOff(repoRoot: string): Promise<Record<string, string>> {
+  const found = await listSettings(repoRoot);
+  const names = new Set(found.out.split("\0").filter((key) => NAMES_STEP.test(key)).map((key) => key.slice("hook.".length, key.lastIndexOf("."))));
+  return withSettings({}, [...names].map((name) => [`hook.${name}.enabled`, "false"]));
+}
+
+/** `settings` with these pairs after the ones it has, or after the caller's own. */
+function withSettings(
+  settings: Readonly<Record<string, string>>,
+  pairs: ReadonlyArray<readonly [string, string]>,
+): Record<string, string> {
+  if (!pairs.length) return { ...settings };
+  const before = settings.GIT_CONFIG_COUNT ?? process.env.GIT_CONFIG_COUNT ?? "";
+  let count = /^\d+$/.test(before) ? Number(before) : 0;
+  const out: Record<string, string> = { ...settings };
+  for (const [key, value] of pairs) {
+    out[`GIT_CONFIG_KEY_${count}`] = key;
+    out[`GIT_CONFIG_VALUE_${count}`] = value;
+    count += 1;
+  }
+  return { ...out, GIT_CONFIG_COUNT: String(count) };
+}
+
+/**
+ * The filters that the repository's own settings name. A filter from the
+ * person's own settings isn't among them and still runs, unless the repository
+ * names extensions for Git LFS: those are steps that the person's own filter
+ * would take, so there every filter counts. It does too with Git before 2.26,
+ * which doesn't say where a setting comes from. `null` when they can't all be
+ * told: the settings can't be read, or a name isn't UTF-8 and so can't be given
+ * back to Git. Then nothing on disk may be compared, see {@link notCompared}.
+ */
+async function ownFilters(repoRoot: string): Promise<Set<string> | null> {
+  const named = (keys: string[]) => {
+    const names = keys.filter((key) => NAMES_FILTER.test(key)).map((key) => key.slice("filter.".length, key.lastIndexOf(".")));
+    return names.some((name) => name.includes("\uFFFD")) ? null : new Set(names);
+  };
+  const found = await listSettings(repoRoot, "--show-scope");
+  if (!found.ok) {
+    const every = await listSettings(repoRoot);
+    return every.ok ? named(every.out.split("\0")) : null;
+  }
+  const parts = found.out.split("\0");
+  const others: string[] = [];
+  const own: string[] = [];
+  for (let i = 0; i + 1 < parts.length; i += 2) (parts[i] === "local" || parts[i] === "worktree" ? own : others).push(parts[i + 1]);
+  const counted = own.some((key) => NAMES_LFS_STEP.test(key)) ? [...own, ...others] : own;
+  return named(counted);
+}
+
+/** Each of these filters off. For a read only: with one off, a commit would keep the file as it is on disk. */
+function filtersOff(settings: Readonly<Record<string, string>>, filters: ReadonlySet<string>): Record<string, string> {
+  return withSettings(settings, [...filters].flatMap((name) => [
+    [`filter.${name}.clean`, ""],
+    [`filter.${name}.process`, ""],
+    [`filter.${name}.required`, "false"],
+  ] as const));
+}
+
+/** Tracked files that differ from the index on disk, sorted by whether that can be said. Writes nothing back. */
+async function comparedWithout(
+  repoRoot: string,
+  filters: ReadonlySet<string>,
+  settings: Readonly<Record<string, string>>,
+  path?: string,
+): Promise<{ changed: boolean; undetermined: string[] }> {
+  const status = await runGit(
+    repoRoot,
+    ["status", "--porcelain", "-z", "--no-renames", "--untracked-files=no", "--ignore-submodules=dirty", ...(path === undefined ? [] : ["--", path])],
+    settings,
+  );
+  const entries = status.ok ? status.out.split("\0").filter(Boolean).map((entry) => ({ staged: entry[0] !== " ", disk: entry[1], path: entry.slice(3) })) : [];
+  const different = entries.filter((entry) => entry.disk === "M").map((entry) => entry.path);
+  const attributes = different.length
+    ? await runGit(repoRoot, ["check-attr", "-z", "--stdin", "filter"], {}, `${different.join("\0")}\0`)
+    : { ok: true, out: "" };
+  const fields = attributes.out.split("\0");
+  const known = new Set<string>();
+  if (attributes.ok) {
+    for (let i = 0; i + 2 < fields.length; i += 3) if (!filters.has(fields[i + 2])) known.add(fields[i]);
+  }
+  return {
+    // For one path the index's own changes are asked for on their own.
+    changed: entries.some((entry) => (path === undefined && entry.staged) || (entry.disk !== " " && (entry.disk !== "M" || known.has(entry.path)))),
+    undetermined: different.filter((file) => !known.has(file)),
+  };
+}
+
+/**
+ * What can be said where a filter can't be switched off by its name: which files
+ * are gone, and what is staged. No file's content is read, so of every other
+ * tracked file it isn't known whether it changed.
+ */
+async function notCompared(repoRoot: string, path?: string): Promise<{ changed: boolean; undetermined: string[] }> {
+  const at = path === undefined ? [] : ["--", path];
+  const files = async (...options: string[]) => (await runGit(repoRoot, ["ls-files", "-z", ...options, ...at])).out.split("\0").filter(Boolean);
+  const [tracked, gone, staged] = await Promise.all([
+    files(),
+    files("--deleted"),
+    // For one path the index's own changes are asked for on their own.
+    path === undefined ? runGit(repoRoot, ["diff", "--cached", "--quiet", ...PLAIN_DIFF, "--ignore-submodules=dirty"]) : undefined,
+  ]);
+  const missing = new Set(gone);
+  return { changed: missing.size > 0 || staged?.code === 1, undetermined: tracked.filter((file) => !missing.has(file)) };
 }
 
 /**
@@ -110,6 +284,12 @@ export interface PathStatus {
   inIndex: boolean;
   /** Whether the worktree differs from the index for this path. */
   modified: boolean;
+  /**
+   * Present when `modified` can't be told: the repository's own settings name a
+   * filter for this path, and the comparison doesn't run it. `sha` is still the
+   * id a commit would give the file, so asking for it does run the filter.
+   */
+  undetermined?: true;
   /** Whether git tracks the path in its index (committed or newly staged). */
   inTracked: boolean;
 }
@@ -120,10 +300,20 @@ export interface PathStatus {
  * git's `-C` context.
  */
 export async function pathStatus(path: string, repoRoot: string): Promise<PathStatus> {
-  const [hash, staged, modified, tracked] = await Promise.all([
+  const [steps, filters] = await Promise.all([namedStepsOff(repoRoot), ownFilters(repoRoot)]);
+  const settings = filters ? filtersOff(steps, filters) : steps;
+  // `diff` notes file times again in the index. With a filter off it would note
+  // a comparison that wasn't made in full, so there `status` answers instead.
+  const onDisk = async () => {
+    if (!filters) return notCompared(repoRoot, path);
+    if (filters.size) return comparedWithout(repoRoot, filters, settings, path);
+    const compared = await runGit(repoRoot, ["diff", "--quiet", ...PLAIN_DIFF, "--ignore-submodules=dirty", "--", path], settings);
+    return { changed: compared.code === 1, undetermined: [] };
+  };
+  const [hash, staged, disk, tracked] = await Promise.all([
     runGit(repoRoot, ["hash-object", "--", path]),
-    runGit(repoRoot, ["diff", "--cached", "--quiet", "--", path]),
-    runGit(repoRoot, ["diff", "--quiet", "--", path]),
+    runGit(repoRoot, ["diff", "--cached", "--quiet", ...PLAIN_DIFF, "--ignore-submodules=dirty", "--", path], settings),
+    onDisk(),
     runGit(repoRoot, ["ls-files", "--error-unmatch", "--", path]),
   ]);
   const sha = hash.ok ? hash.out.trim() || null : null;
@@ -132,8 +322,9 @@ export async function pathStatus(path: string, repoRoot: string): Promise<PathSt
     exists: sha !== null,
     sha,
     inIndex: staged.code === 1,
-    modified: modified.code === 1,
+    modified: disk.changed,
     inTracked: tracked.ok,
+    ...(disk.undetermined.length && !disk.changed ? { undetermined: true as const } : {}),
   };
 }
 
@@ -465,7 +656,7 @@ export function isIdeaspacePath(path: string): boolean {
 
 /** Staged shared protocol paths, repo-relative, in git's deterministic output order. */
 export async function stagedIdeaspacePaths(repoRoot: string): Promise<string[]> {
-  const result = await runGit(repoRoot, ["diff", "--cached", "--name-only"]);
+  const result = await runGit(repoRoot, ["diff", "--cached", "--name-only"], await namedStepsOff(repoRoot));
   if (!result.ok) return [];
   return result.out.split("\n").map((path) => path.trim()).filter(Boolean).filter(isIdeaspacePath);
 }
@@ -527,8 +718,23 @@ export async function gitState(repoRoot: string): Promise<GitState> {
     }
   }
 
-  const status = await runGit(root, ["status", "--porcelain"]);
+  const [steps, filters] = await Promise.all([namedStepsOff(root), ownFilters(root)]);
+  if (!filters) {
+    const [{ changed, undetermined }, untracked] = await Promise.all([
+      notCompared(root),
+      runGit(root, ["ls-files", "--others", "--exclude-standard", "--directory", "--no-empty-directory"]),
+    ]);
+    return {
+      repoRoot: root, headSha, branch, ahead, behind, dirty: changed,
+      ...(undetermined.length ? { undetermined } : {}),
+      untrackedInTrackedDirs: untracked.out.split("\n").filter((path) => path && !path.endsWith("/")),
+    };
+  }
+  const settings = filtersOff(steps, filters);
+  // Passed on the command, because a setting of the folder can undo a setting.
+  const status = await runGit(root, ["status", "--porcelain", "--ignore-submodules=dirty"], settings);
   let dirty = false;
+  let undetermined: string[] = [];
   const untrackedInTrackedDirs: string[] = [];
   if (status.ok) {
     for (const line of status.out.split("\n")) {
@@ -544,8 +750,13 @@ export async function gitState(repoRoot: string): Promise<GitState> {
       }
     }
   }
+  if (dirty && filters.size) ({ changed: dirty, undetermined } = await comparedWithout(root, filters, settings));
 
-  return { repoRoot: root, headSha, branch, ahead, behind, dirty, untrackedInTrackedDirs };
+  return {
+    repoRoot: root, headSha, branch, ahead, behind, dirty,
+    ...(undetermined.length ? { undetermined } : {}),
+    untrackedInTrackedDirs,
+  };
 }
 
 /**
@@ -564,12 +775,17 @@ export async function recentActivity(
   limit = DEFAULT_COMMIT_LIMIT,
 ): Promise<RecentActivity> {
   const selector = sinceSha ? [`${sinceSha}..HEAD`] : [`-n`, String(limit)];
-  const res = await runGit(repoRoot, [
+  const log = (...options: string[]) => runGit(repoRoot, [
     "log",
     ...selector,
     "--name-status",
+    ...options,
     `--format=${REC}%H${FS}%s${FS}%cI${FS}%an`,
   ]);
+  let res = await log();
+  // Pairing a rename compares contents, which a copy made without them doesn't
+  // hold. Asked without that, the log needs none: a rename is then D and A.
+  if (!res.ok) res = await log("--no-renames");
   if (!res.ok) return { commits: [], changedFiles: [] };
 
   const commits: CommitInfo[] = [];

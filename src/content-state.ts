@@ -4,7 +4,7 @@ import {
   type ContentAwarenessManifest,
   type ContentAwarenessSection,
 } from "./awareness.js";
-import { gitState, stagedIdeaspacePaths, type GitState } from "./git.js";
+import { gitState, stagedIdeaspacePaths, undeterminedNote, type GitState } from "./git.js";
 
 /**
  * Local repository State at tail placement: the volatile facts a harness keeps
@@ -37,7 +37,8 @@ export function renderContentState(state: ContentState): string {
   } else {
     lines.push("  remote: no upstream");
   }
-  lines.push(`  working tree: ${git.dirty ? "dirty" : "clean"}`);
+  const unknown = undeterminedNote(git);
+  lines.push(`  working tree: ${unknown ? (git.dirty ? `dirty; ${unknown}` : unknown) : git.dirty ? "dirty" : "clean"}`);
   lines.push(`  captures awaiting commit: ${captures.length}`);
   if (git.untrackedInTrackedDirs.length) {
     lines.push(`  untracked knowledge files: ${git.untrackedInTrackedDirs.length}`);
